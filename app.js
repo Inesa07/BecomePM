@@ -136,7 +136,7 @@ const authArea = () => user
   : `<button class="line-btn" data-auth="login" style="font-size:14px;min-height:40px">Войти</button><button class="btn" data-auth="signup" style="padding:9px 18px;min-height:40px;font-size:14px">Регистрация</button>`;
 const header = (extra = '') => `<header class="top">${logo()}<nav class="topnav">${extra}<button class="navlink" data-go="hub">Кейсы</button><button class="navlink" data-lib="glossary">Словарь</button><button class="navlink" data-help="open">Как играть</button>${authArea()}</nav></header>`;
 const saveBtn = (k, label = '+ Сохранить инсайт') => S.ins.includes(k) ? `<button class="done" data-save="${k}">✓ Сохранено</button>` : `<button class="ghost" data-save="${k}">${label}</button>`;
-const footer = () => `<footer class="foot"><div>${logo()}<p>Игра-симулятор для будущих продакт-менеджеров. Все компании и люди в кейсах выдуманы.</p></div><div class="foot-links"><button class="navlink" data-go="hub">Кейсы</button><button class="navlink" data-lib="glossary">Словарь продакта</button><button class="navlink" data-lib="principles">Мышление продакта</button><button class="navlink" data-lib="stories">Истории продуктов</button><a class="navlink" href="https://github.com/Inesa07/BecomePM">GitHub</a></div><p class="foot-small">Сделано Inesa · ${new Date().getFullYear()}</p></footer>`;
+const footer = () => `<footer class="foot"><div>${logo()}<p>Игра-симулятор для будущих продакт-менеджеров. Все компании и люди в кейсах выдуманы.</p></div><p class="foot-small">Сделано Inesa · ${new Date().getFullYear()}</p></footer>`;
 
 /* ---------- actions ---------- */
 function openSource(id) {
@@ -254,7 +254,7 @@ function work() {
   const nudge = S.day >= 10 ? `<div class="nudge">${av(c.ceo, 30)}<span style="font-size:14px"><b>${c.ceoName}:</b> <span style="color:var(--soft)">«${S.day >= 15 ? c.nudges[1] : c.nudges[0]}»</span></span></div>` : '';
   const warn = S.warn ? `<div class="nudge" style="border-color:var(--rose)"><span style="color:var(--rose);font-size:14px">${S.warn}</span></div>` : '';
   const toast = S.last ? `<div class="toast" role="status">${SPARK}<span><b>Инсайт сохранён.</b> <span style="color:var(--soft)">${c.ins[S.last].text}</span></span><b style="color:var(--amber);white-space:nowrap">+10 опыта</b></div>` : '';
-  return `<div class="ws">
+  return `<div class="wshort">
     <nav class="side" aria-label="Источники">
       <span class="hide-m" style="padding:4px 8px 18px">${logo()}</span>
       <span class="label hide-m" style="padding:6px 10px">Источники</span>${nav}
@@ -444,7 +444,7 @@ function home() {
     ['cases', 'Решать кейсы', `${CASES.length} кейсов из реальной работы продакта: казино, доставка еды, мобильные приложения. Каждый открывается после предыдущего.`, played ? `Пройдено: ${played} из ${CASES.length}` : 'Начни с первого'],
     ['glossary', 'Словарь продакта', `${GLOSSARY.length} главных слов продакт-менеджера простым языком: retention, воронка, MVP, A/B-тест…`, 'Читать'],
     ['principles', 'Мышление продакта', `${PRINCIPLES.length} логических правил, которые помогают решать любые продуктовые задачи.`, 'Читать'],
-    ['stories', 'Истории продуктов', 'Как Instagram и Slack нашли успех — и почему провалились Quibi и Google Glass.', 'Читать']
+    ['stories', 'Истории продуктов', `${STORIES.length} реальных историй: как Instagram и Airbnb нашли успех — и почему провалились Quibi и Google Glass.`, 'Читать']
   ];
   return `<div class="pagein">
     <section class="hero">
@@ -471,11 +471,8 @@ function home() {
       <div><span class="serif it" style="font-size:26px;color:var(--amber)">II</span><div class="serif" style="font-size:21px;margin:6px 0">Говорить с людьми</div><p style="margin:0;font-weight:300;color:var(--soft)">Задавать вопросы, на которые люди отвечают честно.</p></div>
       <div><span class="serif it" style="font-size:26px;color:var(--amber)">III</span><div class="serif" style="font-size:21px;margin:6px 0">Защищать решения</div><p style="margin:0;font-weight:300;color:var(--soft)">Спорить с руководителем фактами — с настоящим ИИ-собеседником.</p></div>
     </section>
-    <section class="band"><div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap"><h2 class="h2" style="margin:0">Истории успехов и провалов</h2><button class="navlink" data-lib="stories">Все истории →</button></div>
-      <div class="docards" style="margin-top:20px">${STORIES.slice(0, 3).concat(STORIES.slice(3, 4)).map(st => storyCard(st, true)).join('')}</div></section>
   </div>`;
 }
-const storyCard = (st, short) => `<article class="card story"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center"><span class="label" style="color:${st.kind === 'успех' ? 'var(--teal)' : 'var(--rose)'}">${st.kind} · ${st.year}</span><span style="font-size:13px;color:var(--mute)">${st.name}</span></div><span class="serif" style="font-size:21px;line-height:1.3">${st.title}</span>${short ? '' : `<p style="margin:0;color:var(--soft);line-height:1.7;font-size:15px">${st.text}</p>`}<p class="serif it" style="margin:${short ? 'auto 0 0' : '0'};color:var(--amber);font-size:15px;line-height:1.5">${st.lesson}</p></article>`;
 
 function intro() {
   const st = Math.min(S.step || 0, 1);
@@ -521,40 +518,69 @@ function hub() {
       <h1 class="serif" style="margin:0;font-weight:500;font-size:clamp(34px,5vw,48px);line-height:1.08">${played ? 'С возвращением.' : 'Готова к первому кейсу?'}</h1><p class="lead">Каждый кейс — история реальной продуктовой проблемы. Кейсы открываются по очереди, как уровни. Пройдено: ${played} из ${CASES.length}.</p>
     </section>
     <div class="cases">${CASES.map(card).join('')}</div>
-    <div class="card" style="margin-top:20px;padding:22px 26px;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap"><div style="display:flex;flex-direction:column;gap:4px"><span class="serif" style="font-size:20px">Скоро новые кейсы</span><span style="color:var(--soft);font-size:14px">А пока — выучи пару слов продакта или почитай реальные истории продуктов.</span></div><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="line-btn" data-nav="learn">Учить слова</button><button class="line-btn" data-nav="stories">Истории продуктов</button></div></div>
+    <div class="card" style="margin-top:20px;padding:22px 26px;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap"><div style="display:flex;flex-direction:column;gap:4px"><span class="serif" style="font-size:20px">Скоро новые кейсы</span><span style="color:var(--soft);font-size:14px">А пока — выучи пару слов продакта или почитай реальные истории продуктов.</span></div><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="line-btn" data-nav="learn">Тренировать слова</button><button class="line-btn" data-nav="stories">Истории продуктов</button></div></div>
   </div>`;
 }
 
-/* ---------- learn words (flashcards) ---------- */
+/* ---------- dictionary: all words + training ---------- */
 let KNOWN = store.get('becomepm-words', []) || [];
 const todayN = () => Math.floor(Date.now() / 864e5);
-function learn() {
-  const word = GLOSSARY[todayN() % GLOSSARY.length], tip = PRINCIPLES[todayN() % PRINCIPLES.length];
-  const queue = GLOSSARY.map((g, i) => GLOSSARY[(i + todayN()) % GLOSSARY.length]).filter(g => !KNOWN.includes(g.t));
+const firstSentence = t => { const m = t.match(/^.*?[.!?](\s|$)/); return m ? m[0].trim() : t; };
+const learn = () => { S.tab = 'glossary'; S.gmode = 'train'; return library(); };
+function trainer() {
+  const grp = S.tgroup || '';
+  const pool = GLOSSARY.filter(g => !grp || g.g === grp);
+  const queue = pool.map((g, i) => pool[(i + todayN()) % pool.length]).filter(g => !KNOWN.includes(g.t));
   const cur = queue[(S.fc || 0) % Math.max(1, queue.length)];
-  const pct = Math.round(KNOWN.length / GLOSSARY.length * 100);
-  const cardHtml = !queue.length
-    ? `<div class="card flash"><span class="serif" style="font-size:28px">Ты знаешь все ${GLOSSARY.length} слов!</span><p class="lead">Отличная база для любого кейса.</p><button class="line-btn" data-wreset>Начать заново</button></div>`
-    : `<div class="card flash"><span class="label">Карточка ${KNOWN.length + 1} из ${GLOSSARY.length} · ${cur.g}</span>
-        <span class="serif" style="font-size:clamp(30px,4vw,40px);line-height:1.15">${cur.t}</span><span style="color:var(--mute)">${cur.en}</span>
-        ${S.flip ? `<p style="margin:0;color:#D6DCDC;line-height:1.7;font-size:16px">${cur.d}</p><p style="margin:0;font-size:15px;line-height:1.6;border-left:1px solid var(--amber);padding-left:12px;color:var(--soft)"><span style="color:var(--amber)">Пример:</span> ${cur.ex}</p>
-          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px"><button class="btn" data-wknow="${esc(cur.t)}">Знаю ✓ <span style="opacity:.7">+5 опыта</span></button><button class="line-btn" data-wnext>Повторю позже</button></div>`
-        : `<p style="margin:0;color:var(--mute)">Попробуй вспомнить, что это значит — и проверь себя.</p><button class="btn" data-wflip style="align-self:flex-start">Показать значение</button>`}
-      </div>`;
-  return `<div class="pagein">
-    <h1 class="serif pageh">Учить слова</h1>
-    <p class="lead" style="margin:0 0 24px">Каждый день — новое слово. А карточками можно повторять все слова продакта: вспомни значение, потом проверь себя.</p>
-    <div class="learngrid">
-      <div style="display:flex;flex-direction:column;gap:16px;min-width:0">
-        <div class="card" style="padding:18px 22px;display:flex;flex-direction:column;gap:10px"><div style="display:flex;justify-content:space-between"><span class="label">Выучено</span><b style="color:var(--amber)">${KNOWN.length} из ${GLOSSARY.length}</b></div><div class="bar" style="height:5px"><i style="width:${pct}%;background:var(--teal)"></i></div></div>
-        ${cardHtml}
-      </div>
-      <div style="display:flex;flex-direction:column;gap:16px">
-        <div class="card sidecard" style="border-color:var(--amber)"><span class="label" style="color:var(--amber)">Слово дня</span><div><span class="serif" style="font-size:22px">${word.t}</span> <span style="color:var(--mute);font-size:12px">${word.en}</span></div><p>${word.d}</p><p style="border-left:1px solid var(--amber);padding-left:10px"><span style="color:var(--amber)">Пример:</span> ${word.ex}</p></div>
-        <div class="card sidecard"><span class="label" style="color:var(--teal)">Совет дня</span><span class="serif" style="font-size:19px;line-height:1.3">${tip.t}</span><p>${tip.d}</p><button class="navlink" data-nav="principles" style="padding:0;min-height:0;color:var(--teal)">Все правила →</button></div>
-      </div>
-    </div>
+  const groups = [...new Set(GLOSSARY.map(g => g.g))];
+  const chips = `<div class="chips"><button class="${!grp ? 'on' : ''}" data-tgroup="">Все слова</button>${groups.map(g => `<button class="${grp === g ? 'on' : ''}" data-tgroup="${g}">${g}</button>`).join('')}</div>`;
+  if (!queue.length) return `${chips}<div class="card flash"><span class="serif" style="font-size:28px">Все слова${grp ? ' в разделе «' + grp + '»' : ''} выучены!</span><p class="lead">Отличная база для любого кейса.</p><button class="line-btn" data-wreset style="align-self:flex-start">Начать заново</button></div>`;
+  return `${chips}<div class="card flash"><span class="label">Осталось выучить: ${queue.length} · ${cur.g}</span>
+    <span class="serif" style="font-size:clamp(32px,4.5vw,44px);line-height:1.15">${cur.t}</span><span style="color:var(--mute)">${cur.en}</span>
+    ${S.flip ? `<p style="margin:0;color:#D6DCDC;line-height:1.7;font-size:16px">${cur.d}</p><p class="ex">${cur.ex}</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px"><button class="btn" data-wknow="${esc(cur.t)}">Знаю ✓ <span style="opacity:.7">+5 опыта</span></button><button class="line-btn" data-wnext>Повторю позже</button></div>`
+    : `<p style="margin:0;color:var(--mute)">Вспомни, что это значит, — и проверь себя.</p><button class="btn" data-wflip style="align-self:flex-start">Показать значение</button>`}
   </div>`;
+}
+function dictionary() {
+  const q = (S.q || '').toLowerCase(), grp = S.dgroup || '', mode = S.gmode || 'list';
+  const word = GLOSSARY[todayN() % GLOSSARY.length], pct = Math.round(KNOWN.length / GLOSSARY.length * 100);
+  const groups = [...new Set(GLOSSARY.map(g => g.g))];
+  const top = `<div class="dicttop">
+    <div class="card sidecard wod"><span class="label" style="color:var(--amber)">Слово дня</span><div><span class="serif" style="font-size:24px">${word.t}</span> <span style="color:var(--mute);font-size:13px">${word.en}</span></div><p>${word.d}</p></div>
+    <div class="card sidecard"><span class="label">Выучено</span><span class="serif" style="font-size:30px">${KNOWN.length} <span style="font-size:15px;color:var(--mute)">из ${GLOSSARY.length}</span></span><div class="bar" style="height:5px"><i style="width:${pct}%;background:var(--teal)"></i></div><button class="${mode === 'train' ? 'line-btn' : 'btn'}" data-gmode="${mode === 'train' ? 'list' : 'train'}">${mode === 'train' ? 'К списку слов' : 'Тренироваться'}</button></div>
+  </div>
+  <div class="seg" role="tablist"><button role="tab" aria-selected="${mode === 'list'}" class="${mode === 'list' ? 'on' : ''}" data-gmode="list">Все слова</button><button role="tab" aria-selected="${mode === 'train'}" class="${mode === 'train' ? 'on' : ''}" data-gmode="train">Тренировка</button></div>`;
+  if (mode === 'train') return top + trainer();
+  const items = GLOSSARY.filter(g => (!grp || g.g === grp) && (!q || (g.t + ' ' + g.en + ' ' + g.d).toLowerCase().includes(q)));
+  const row = g => { const open = S.openWord === g.t, known = KNOWN.includes(g.t);
+    return `<div class="wrow ${open ? 'open' : ''}"><button class="whead" data-word="${esc(g.t)}" aria-expanded="${open}"><span class="wterm"><b class="serif">${g.t}</b><small>${g.en}</small></span><span class="wshort">${firstSentence(g.d)}</span>${known ? '<span class="wknown" title="Выучено">✓</span>' : ''}<span class="wchev" aria-hidden="true">${open ? '−' : '+'}</span></button>
+      ${open ? `<div class="wbody">${g.d.slice(firstSentence(g.d).length).trim() ? `<p>${g.d.slice(firstSentence(g.d).length).trim()}</p>` : ''}<p class="ex">${g.ex}</p><button class="line-btn" data-wtoggle="${esc(g.t)}" style="align-self:flex-start;font-size:13px;min-height:36px;padding:6px 14px">${known ? 'Убрать из выученных' : '✓ Я знаю это слово'}</button></div>` : ''}</div>`; };
+  return top + `<div class="dicttools"><label class="search"><span class="sr">Поиск по словарю</span><input id="libq" type="search" placeholder="Найти слово: retention, воронка, MVP…" value="${esc(S.q || '')}"></label>
+    <div class="chips"><button class="${!grp ? 'on' : ''}" data-dgroup="">Все · ${GLOSSARY.length}</button>${groups.map(g => `<button class="${grp === g ? 'on' : ''}" data-dgroup="${g}">${g}</button>`).join('')}</div></div>
+    <div class="wlist card">${items.map(row).join('') || '<p style="color:var(--mute);padding:20px;margin:0">Ничего не нашлось. Попробуй другое слово.</p>'}</div>`;
+}
+function storiesPage() {
+  const f = S.sfilter || 'all', q = (S.q || '').toLowerCase();
+  const wins = STORIES.filter(x => x.kind === 'win').length;
+  const list = STORIES.map((x, i) => [x, i]).filter(([x]) => (f === 'all' || x.kind === f) && (!q || (x.name + ' ' + x.title + ' ' + x.area).toLowerCase().includes(q)));
+  return `<div class="dicttools"><label class="search"><span class="sr">Поиск по историям</span><input id="libq" type="search" placeholder="Найти компанию: Netflix, Airbnb…" value="${esc(S.q || '')}"></label>
+    <div class="chips"><button class="${f === 'all' ? 'on' : ''}" data-sfilter="all">Все · ${STORIES.length}</button><button class="${f === 'win' ? 'on' : ''}" data-sfilter="win">Успехи · ${wins}</button><button class="${f === 'fail' ? 'on' : ''}" data-sfilter="fail">Провалы · ${STORIES.length - wins}</button></div></div>
+    <div class="stgrid">${list.map(([x, i]) => `<button class="card sttile" data-story="${i}"><span class="stbadge ${x.kind}">${x.kind === 'win' ? 'Успех' : 'Провал'} · ${x.year}</span><span class="serif stname">${x.name}</span><span class="sttitle">${x.title}</span><span class="starea">${x.area}</span></button>`).join('') || '<p style="color:var(--mute)">Ничего не нашлось.</p>'}</div>`;
+}
+function storyModal() {
+  if (S.story == null) return '';
+  const i = S.story, x = STORIES[i], n = STORIES.length;
+  const sec = (t, v) => `<div class="stsec"><span class="label">${t}</span><p>${v}</p></div>`;
+  return `<div class="modal-bg" data-story-bg><div class="modal card storymodal" role="dialog" aria-modal="true" aria-label="${esc(x.name)}">
+    <button class="line-btn" data-story="close" aria-label="Закрыть" style="position:absolute;right:14px;top:14px;min-height:36px;padding:4px 12px">✕</button>
+    <span class="stbadge ${x.kind}">${x.kind === 'win' ? 'Успех' : 'Провал'} · ${x.year} · ${x.area}</span>
+    <span class="serif" style="font-size:clamp(30px,4vw,40px);line-height:1.1">${x.name}</span>
+    <span class="serif it" style="font-size:20px;color:var(--soft)">${x.title}</span>
+    ${sec('Что было', x.before)}${sec('Что сделали', x.did)}${sec('Что получилось', x.after)}
+    <div class="ins" style="padding:18px 20px;transform:rotate(-.6deg)"><span style="font-size:11px;letter-spacing:.16em;color:#6B4614;font-weight:700">УРОК ДЛЯ ПРОДАКТА</span><span class="serif" style="font-size:19px">${x.lesson}</span></div>
+    <div style="display:flex;justify-content:space-between;gap:10px;margin-top:4px"><button class="line-btn" data-story="${(i - 1 + n) % n}">← ${STORIES[(i - 1 + n) % n].name}</button><button class="line-btn" data-story="${(i + 1) % n}">${STORIES[(i + 1) % n].name} →</button></div>
+  </div></div>`;
 }
 
 /* ---------- my path ---------- */
@@ -572,7 +598,7 @@ function path() {
       <div class="card" style="padding:24px;display:flex;flex-direction:column;gap:16px"><div class="person">${av('me', 56)}<div style="flex:1;display:flex;flex-direction:column;gap:6px"><span class="label" style="color:var(--amber)">Уровень ${lv.n}</span><span class="serif" style="font-size:24px">${lv.name}</span><div class="bar" style="height:4px"><i style="width:${levelPct()}%"></i></div><span style="font-size:12px;color:var(--mute)">${XP} / ${lv.to} опыта</span></div></div><ol class="road big">${road}</ol></div>
       <div style="display:flex;flex-direction:column;gap:16px">
         <div class="card" style="padding:22px"><span class="label">Кейсы</span>${rows}</div>
-        <div class="card sidecard"><span class="label">Выучено слов</span><span class="serif" style="font-size:26px">${KNOWN.length} <span style="font-size:15px;color:var(--mute)">из ${GLOSSARY.length}</span></span><button class="navlink" data-nav="learn" style="padding:0;min-height:0;color:var(--amber)">Учить слова →</button></div>
+        <div class="card sidecard"><span class="label">Выучено слов</span><span class="serif" style="font-size:26px">${KNOWN.length} <span style="font-size:15px;color:var(--mute)">из ${GLOSSARY.length}</span></span><button class="navlink" data-nav="learn" style="padding:0;min-height:0;color:var(--amber)">Тренировать слова →</button></div>
       </div>
     </div>
   </div>`;
@@ -603,20 +629,16 @@ function brief() {
 
 /* ---------- learning library ---------- */
 function library() {
-  const tab = S.tab, q = (S.q || '').toLowerCase();
+  const tab = S.tab;
   const titles = { glossary:'Словарь продакта', principles:'Мышление продакта', stories:'Истории продуктов' };
+  const leads = { glossary:'Главные слова продакт-менеджера простым языком. Нажми на слово, чтобы прочитать объяснение и пример, или тренируйся на карточках.', principles:'Это не правила из учебника, а привычки мышления. Они помогают в любом кейсе — и в настоящей работе.', stories:'Реальные истории компаний. Нажми на карточку, чтобы прочитать, что случилось и чему это учит продакта.' };
   let body = '';
-  if (tab === 'glossary') {
-    const items = GLOSSARY.filter(g => !q || (g.t + ' ' + g.en + ' ' + g.d).toLowerCase().includes(q));
-    const groups = [...new Set(GLOSSARY.map(g => g.g))];
-    body = `<label class="search"><span class="sr">Поиск по словарю</span><input id="libq" type="search" placeholder="Найти слово: retention, воронка, MVP…" value="${esc(S.q || '')}"></label>
-      ${groups.map(gr => { const list = items.filter(g => g.g === gr); return list.length ? `<h3 class="label" style="margin:22px 0 10px;color:var(--amber)">${gr}</h3><div class="glossary">${list.map(g => `<article class="card term"><div><span class="serif" style="font-size:20px">${g.t}</span> <span style="color:var(--mute);font-size:13px">${g.en}</span></div><p style="margin:0;color:var(--soft);line-height:1.65">${g.d}</p><p style="margin:0;font-size:14px;line-height:1.6;border-left:1px solid var(--amber);padding-left:12px;color:#D6DCDC"><span style="color:var(--amber)">Пример:</span> ${g.ex}</p></article>`).join('')}</div>` : ''; }).join('') || '<p style="color:var(--mute)">Ничего не нашлось. Попробуй другое слово.</p>'}`;
-  }
-  if (tab === 'principles') body = `<p class="lead" style="margin:6px 0 22px">Это не правила из учебника, а привычки мышления. Они помогают в любом кейсе — и в настоящей работе.</p><div class="glossary">${PRINCIPLES.map((p, i) => `<article class="card term"><span class="serif it" style="color:var(--amber);font-size:24px">${i + 1}</span><span class="serif" style="font-size:21px">${p.t}</span><p style="margin:0;color:var(--soft);line-height:1.65">${p.d}</p></article>`).join('')}</div>`;
-  if (tab === 'stories') body = `<p class="lead" style="margin:6px 0 22px">Реальные истории компаний: что они сделали и чему это учит продакта.</p><div class="glossary">${STORIES.map(st => storyCard(st, false)).join('')}</div>`;
+  if (tab === 'glossary') body = dictionary();
+  if (tab === 'principles') body = `<div class="glossary">${PRINCIPLES.map((p, i) => `<article class="card term"><span class="serif it" style="color:var(--amber);font-size:24px">${i + 1}</span><span class="serif" style="font-size:21px">${p.t}</span><p style="margin:0;color:var(--soft);line-height:1.65">${p.d}</p></article>`).join('')}</div>`;
+  if (tab === 'stories') body = storiesPage();
   return `<div class="pagein">
     <h1 class="serif pageh">${titles[tab]}</h1>
-    ${tab === 'glossary' ? '<p class="lead" style="margin:0 0 18px">Главные слова продакт-менеджера простым языком — с примерами. Хочешь запомнить? Открой «Учить слова».</p>' : ''}
+    <p class="lead" style="margin:0 0 22px;max-width:760px">${leads[tab]}</p>
     <div>${body}</div>
   </div>`;
 }
@@ -661,11 +683,11 @@ const IC = {
   stories:'<path d="M5 4h14v16l-7-4-7 4z"/>',
   path:'<path d="M5 19c4 0 3-6 7-6s3-6 7-6"/><circle cx="5" cy="19" r="1.6"/><circle cx="19" cy="7" r="1.6"/>'
 };
-const MENU = [['home', 'Главная'], ['hub', 'Кейсы'], ['learn', 'Учить слова'], ['glossary', 'Словарь'], ['principles', 'Мышление продакта'], ['stories', 'Истории продуктов'], ['path', 'Мой путь']];
+const MENU = [['home', 'Главная'], ['hub', 'Кейсы'], ['glossary', 'Словарь'], ['principles', 'Мышление продакта'], ['stories', 'Истории продуктов'], ['path', 'Мой путь']];
 const SHELL_VIEWS = ['home', 'hub', 'library', 'learn', 'path'];
 function shell(inner) {
   const active = S.view === 'library' ? S.tab : S.view, lv = level();
-  const badge = k => k === 'hub' ? `<small>${Object.keys(PROG).length}/${CASES.length}</small>` : k === 'learn' ? `<small>${KNOWN.length}/${GLOSSARY.length}</small>` : '';
+  const badge = k => k === 'hub' ? `<small>${Object.keys(PROG).length}/${CASES.length}</small>` : k === 'glossary' ? `<small>${KNOWN.length}/${GLOSSARY.length}</small>` : '';
   return `<div class="shell">
     <nav class="menu" aria-label="Меню">
       <span class="menu-logo">${logo()}</span>
@@ -685,7 +707,7 @@ const TITLES = { home:'Become PM — симулятор продакт-мене�
 function render() {
   const focusQ = document.activeElement && document.activeElement.id === 'libq';
   const fresh_ = S.view !== render.last; render.last = S.view;
-  app.innerHTML = (SHELL_VIEWS.includes(S.view) ? shell(VIEWS[S.view]()) : VIEWS[S.view]()) + authModal() + helpModal();
+  app.innerHTML = (SHELL_VIEWS.includes(S.view) ? shell(VIEWS[S.view]()) : VIEWS[S.view]()) + authModal() + helpModal() + storyModal();
   const f = app.querySelector('.modal input'); if (f) f.focus();
   if (focusQ) { const i = document.getElementById('libq'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }
   { const on = app.querySelector('.menu-items .on'); if (on && fresh_ && innerWidth <= 900) on.scrollIntoView({ inline: 'center', block: 'nearest' }); }
@@ -698,6 +720,7 @@ app.addEventListener('input', e => { if (e.target.id === 'libq') { S.q = e.targe
 app.addEventListener('click', e => {
   if (e.target.matches('[data-auth-bg]')) { S.auth = null; return render(); }
   if (e.target.matches('[data-help-bg]')) { S.help = false; return render(); }
+  if (e.target.matches('[data-story-bg]')) { S.story = null; return render(); }
   const b = e.target.closest('button');
   if (!b) return;
   const d = b.dataset;
@@ -706,7 +729,14 @@ app.addEventListener('click', e => {
   if ('authsubmit' in d) return authSubmit();
   if ('logout' in d) return logout();
   if (d.lib) { S.tab = d.lib; S.q = ''; return go('library'); }
-  if (d.nav) { if (['glossary', 'principles', 'stories'].includes(d.nav)) { S.tab = d.nav; S.q = ''; return go('library'); } S.flip = false; return go(d.nav); }
+  if (d.nav) { if (d.nav === 'learn') { S.tab = 'glossary'; S.gmode = 'train'; S.q = ''; return go('library'); } if (['glossary', 'principles', 'stories'].includes(d.nav)) { S.tab = d.nav; S.q = ''; if (d.nav === 'glossary') S.gmode = 'list'; return go('library'); } S.flip = false; return go(d.nav); }
+  if (d.story != null && d.story !== '') { S.story = d.story === 'close' ? null : +d.story; render(); const m = app.querySelector('.storymodal'); if (m) m.scrollTop = 0; return; }
+  if (d.sfilter) { S.sfilter = d.sfilter; return render(); }
+  if (d.gmode) { S.gmode = d.gmode; S.flip = false; return render(); }
+  if (d.dgroup != null) { S.dgroup = d.dgroup; return render(); }
+  if (d.tgroup != null) { S.tgroup = d.tgroup; S.fc = 0; S.flip = false; return render(); }
+  if (d.word) { S.openWord = S.openWord === d.word ? null : d.word; return render(); }
+  if (d.wtoggle) { const k = d.wtoggle; if (KNOWN.includes(k)) { KNOWN = KNOWN.filter(x => x !== k); XP = Math.max(0, XP - 5); } else { KNOWN.push(k); XP += 5; } store.set('becomepm-words', KNOWN); persist(); saveProgress(); return render(); }
   if ('wflip' in d) { S.flip = true; return render(); }
   if ('wnext' in d) { S.flip = false; S.fc = (S.fc || 0) + 1; return render(); }
   if (d.wknow) { if (!KNOWN.includes(d.wknow)) { KNOWN.push(d.wknow); XP += 5; store.set('becomepm-words', KNOWN); persist(); saveProgress(); } S.flip = false; return render(); }
@@ -733,7 +763,7 @@ app.addEventListener('click', e => {
 });
 document.addEventListener('keydown', e => {
   if (e.key === 'Enter' && S.auth && document.activeElement && document.activeElement.closest('.modal') && document.activeElement.tagName === 'INPUT') { e.preventDefault(); authSubmit(); return; }
-  if (e.key === 'Escape' && (S.auth || S.help)) { S.auth = null; S.help = false; render(); }
+  if (e.key === 'Escape' && (S.auth || S.help || S.story != null)) { S.auth = null; S.help = false; S.story = null; render(); }
 });
 render();
 }
