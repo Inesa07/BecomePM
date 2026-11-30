@@ -655,7 +655,7 @@ function quiz() {
   if (!S.qz) return `<div class="card flash">
     <span class="label" style="color:var(--amber)">Тест</span>
     <span class="serif" style="font-size:clamp(26px,3.5vw,34px);line-height:1.2">Проверь, что ты помнишь</span>
-    <p style="margin:0;color:var(--soft);line-height:1.65">10 вопросов: по значению найти слово или по слову найти значение. Ошибки можно вернуть в тренировку.</p>
+    <p style="margin:0;color:var(--soft);line-height:1.65">До 10 вопросов: по значению найти слово или по слову найти значение. Ошибки можно вернуть в тренировку.</p>
     <div class="chips"><button class="${S.qsrc === 'known' ? 'on' : ''}" data-qsrc="known" ${known < 4 ? 'disabled' : ''}><span>Выученные слова</span> · <span>${known}</span></button><button class="${S.qsrc === 'all' ? 'on' : ''}" data-qsrc="all"><span>Все слова</span> · <span>${GLOSSARY.length}</span></button></div>
     ${known < 4 ? '<p style="margin:0;font-size:13px;color:var(--mute)">Отметь хотя бы 4 слова как выученные, чтобы проверить только их.</p>' : ''}
     <button class="btn" data-qstart style="align-self:flex-start">Начать тест</button>
@@ -745,7 +745,7 @@ function storyModal() {
 /* ---------- skill profile: built from how the player solved cases ---------- */
 function skillProfile() {
   const st = Object.values(PROG).map(p => p.stats).filter(Boolean);
-  if (!st.length && !Object.keys(PRAC).length) return `<div class="card" style="padding:22px;margin-bottom:20px;display:flex;flex-direction:column;gap:8px"><span class="label">Профиль навыков</span><p style="margin:0;color:var(--soft)">Пройди первый кейс — здесь появится, что у тебя получается сильнее, а что стоит подтянуть.</p></div>`;
+  if (!st.length && !Object.keys(PRAC).length && !store.get('becomepm-wordtest', null)) return `<div class="card" style="padding:22px;margin-bottom:20px;display:flex;flex-direction:column;gap:8px"><span class="label">Профиль навыков</span><p style="margin:0;color:var(--soft)">Пройди первый кейс — здесь появится, что у тебя получается сильнее, а что стоит подтянуть.</p></div>`;
   const avg = f => st.length ? st.reduce((a, x) => a + f(x), 0) / st.length : null;
   const qs = st.reduce((a, x) => [a[0] + x.qGood, a[1] + x.qGood + x.qBad], [0, 0]);
   const skills = [
@@ -756,7 +756,7 @@ function skillProfile() {
     ['Скорость', st.length ? Math.max(0, Math.min(1, 1.3 - avg(x => x.dayShare))) : null, 'как быстро ты принимаешь решение']
   ];
   const pavg = k => { const v = (PRACTICE[k] || []).map((_, i) => PRAC[k + i]).filter(x => x != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
-  skills.push(['Приоритизация', pavg('prio'), 'задачи «Что делать первым?» в Практике'], ['Решения на данных', (() => { const a = pavg('ab'), f = pavg('feat'); return a == null ? f : f == null ? a : (a + f) / 2; })(), 'A/B-тесты и «Нужна ли фича?» в Практике']);
+  skills.push(['Приоритизация', pavg('prio'), 'задачи «Что делать первым?» в Практике'], ['Решения на данных', (() => { const a = pavg('ab'), f = pavg('feat'); return a == null ? f : f == null ? a : (a + f) / 2; })(), 'A/B-тесты и «Нужна ли фича?» в Практике'], ['Словарь продакта', (store.get('becomepm-wordtest', null) || {}).last ?? null, 'последний тест по словам']);
   const known = skills.filter(x => x[1] != null), best = known.slice().sort((a, b) => b[1] - a[1])[0], weak = known.slice().sort((a, b) => a[1] - b[1])[0];
   return `<div class="card" style="padding:24px;margin-bottom:20px;display:flex;flex-direction:column;gap:14px">
     <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><span class="label">Профиль навыков</span>${st.length ? `<span style="font-size:12px;color:var(--mute)">по ${st.length} кейсам</span>` : ""}</div>
@@ -768,7 +768,7 @@ function skillProfile() {
 
 /* ---------- practice: short PM tasks ---------- */
 const PRACTICE = window.BPM_PRACTICE || { prio: [], ab: [], feat: [] };
-const PTYPES = [['prio', 'Что делать первым?', 'расставь задачи по порядку'], ['ab', 'Решение по A/B-тесту', 'прочитай результат и реши'], ['feat', 'Нужна ли фича?', 'делать, проверить или отказать']];
+const PTYPES = [['prio', 'Что делать первым?', 'расставь задачи по порядку'], ['ab', 'Решение по A/B-тесту', 'прочитай результат и реши'], ['feat', 'Нужна ли фича?', 'делать, проверить или отказать'], ['words', 'Тест по словам', 'проверь, как знаешь слова']];
 function practiceTask() { return S.pi == null ? null : (PRACTICE[S.pt] || [])[S.pi]; }
 function practice() {
   if (!S.pt) S.pt = 'prio';
@@ -778,8 +778,8 @@ function practice() {
     return `<div class="pagein">
       <h1 class="serif pageh">Практика</h1>
       <p class="lead" style="margin:0 0 22px;max-width:760px">Короткие задачи из работы продакта. Каждая занимает пару минут и учит одному решению.</p>
-      <div class="hubtabs ptabs" role="tablist">${PTYPES.map(([k, n, h]) => { const all = PRACTICE[k] || [], dn = all.filter((_, i) => PRAC[k + i] != null).length; return `<button role="tab" aria-selected="${S.pt === k}" class="${S.pt === k ? 'on' : ''}" data-ptype="${k}"><b>${n}</b><small><span>${h}</span> · <span>${dn} из ${all.length}</span></small></button>`; }).join('')}</div>
-      <div class="plist">${list.map((x, i) => { const r = PRAC[S.pt + i]; return `<button class="card ptask" data-ptask="${i}"><span class="serif" style="font-size:19px">${x.title}</span><span style="color:var(--soft);font-size:14px;line-height:1.55">${x.ctx}</span><span style="font-size:13px;color:${r == null ? 'var(--amber)' : r >= 1 ? 'var(--teal)' : 'var(--mute)'}">${r == null ? 'Решить →' : r >= 1 ? '✓ Решено верно' : '✓ Решено · можно попробовать снова'}</span></button>`; }).join('')}</div>
+      <div class="hubtabs ptabs" role="tablist">${PTYPES.map(([k, n, h]) => { const all = PRACTICE[k] || [], dn = all.filter((_, i) => PRAC[k + i] != null).length, wt = store.get('becomepm-wordtest', null); return `<button role="tab" aria-selected="${S.pt === k}" class="${S.pt === k ? 'on' : ''}" data-ptype="${k}"><b>${n}</b><small><span>${h}</span> · ${k === 'words' ? (wt ? `<span>лучший: ${wt.best} из ${wt.total}</span>` : `<span>${GLOSSARY.length} слов</span>`) : `<span>${dn} из ${all.length}</span>`}</small></button>`; }).join('')}</div>
+      ${S.pt === 'words' ? quiz() : `<div class="plist">${list.map((x, i) => { const r = PRAC[S.pt + i]; return `<button class="card ptask" data-ptask="${i}"><span class="serif" style="font-size:19px">${x.title}</span><span style="color:var(--soft);font-size:14px;line-height:1.55">${x.ctx}</span><span style="font-size:13px;color:${r == null ? 'var(--amber)' : r >= 1 ? 'var(--teal)' : 'var(--mute)'}">${r == null ? 'Решить →' : r >= 1 ? '✓ Решено верно' : '✓ Решено · можно попробовать снова'}</span></button>`; }).join('')}</div>`}
     </div>`;
   }
   const list = PRACTICE[S.pt], typeName = PTYPES.find(x => x[0] === S.pt)[1];
@@ -1049,7 +1049,7 @@ app.addEventListener('click', e => {
   if (d.event) { const e = eventOf()[d.event]; S.evDone = d.event; S.day = Math.min(maxDay(), S.day + e.days); S.evScore = e.score; track('case_event', S.caseId, { choice: d.event }); return render(); }
   if (d.diff) { S.diff = d.diff; store.set('becomepm-diff', d.diff); return render(); }
   if (d.hubtab) { S.hubTab = d.hubtab; return render(); }
-  if (d.ptype) { S.pt = d.ptype; S.pi = null; return render(); }
+  if (d.ptype) { S.pt = d.ptype; S.pi = null; S.qz = null; return render(); }
   if (d.ptask != null) { S.pi = +d.ptask; S.pord = []; S.pdone = false; S.pchoice = null; scrollTo(0, 0); return render(); }
   if (b.hasAttribute('data-pback')) { S.pi = null; S.pdone = false; scrollTo(0, 0); return render(); }
   if (b.hasAttribute('data-pnext')) { S.pi += 1; S.pord = []; S.pdone = false; S.pchoice = null; scrollTo(0, 0); return render(); }
@@ -1067,8 +1067,8 @@ app.addEventListener('click', e => {
   if (b.hasAttribute('data-qstart')) { quizStart(); return render(); }
   if (b.hasAttribute('data-qnew')) { S.qz = null; return render(); }
   if (d.qopt != null && S.qz && S.qz.picked == null) { const z = S.qz, q = z.list[z.i]; z.picked = +d.qopt; if (q.opts[z.picked] === q.w) { z.right++; XP += 2; persist(); } else z.wrong.push(q.w); return render(); }
-  if (b.hasAttribute('data-qnext') && S.qz) { const z = S.qz; z.i++; z.picked = null; if (z.i >= z.list.length) { track('word_quiz', null, { src: S.qsrc, right: z.right, total: z.list.length }); saveProgress(); } return render(); }
-  if (b.hasAttribute('data-qback') && S.qz) { KNOWN = KNOWN.filter(t => !S.qz.wrong.includes(t)); store.set('becomepm-words', KNOWN); persist(); saveProgress(); S.gmode = 'train'; S.flip = false; S.fc = 0; return render(); }
+  if (b.hasAttribute('data-qnext') && S.qz) { const z = S.qz; z.i++; z.picked = null; if (z.i >= z.list.length) { track('word_quiz', null, { src: S.qsrc, right: z.right, total: z.list.length }); const wt = store.get('becomepm-wordtest', null) || { best: 0, total: z.list.length, runs: 0 }; if (z.right / z.list.length >= wt.best / wt.total) { wt.best = z.right; wt.total = z.list.length; } wt.last = z.right / z.list.length; wt.runs++; store.set('becomepm-wordtest', wt); saveProgress(); } return render(); }
+  if (b.hasAttribute('data-qback') && S.qz) { KNOWN = KNOWN.filter(t => !S.qz.wrong.includes(t)); store.set('becomepm-words', KNOWN); persist(); saveProgress(); S.qz = null; S.tab = 'glossary'; S.gmode = 'train'; S.flip = false; S.fc = 0; S.q = ''; return go('library'); }
   if (d.dgroup != null) { S.dgroup = d.dgroup; return render(); }
   if (d.tgroup != null) { S.tgroup = d.tgroup; S.fc = 0; S.flip = false; return render(); }
   if (d.word) { S.openWord = S.openWord === d.word ? null : d.word; return render(); }
