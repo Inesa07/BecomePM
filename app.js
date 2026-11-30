@@ -624,13 +624,13 @@ const todayN = () => Math.floor(Date.now() / 864e5);
 const firstSentence = t => { const m = t.match(/^.*?[.!?](\s|$)/); return m ? m[0].trim() : t; };
 const learn = () => { S.tab = 'glossary'; S.gmode = 'train'; return library(); };
 function trainer() {
-  if (S.tgroup === 'later' && !LATER.length) S.tgroup = '';
   const grp = S.tgroup || '';
   const pool = grp === 'later' ? GLOSSARY.filter(g => LATER.includes(g.t)) : GLOSSARY.filter(g => !grp || g.g === grp);
   const queue = pool.map((g, i) => pool[(i + todayN()) % pool.length]).filter(g => grp === 'later' || !KNOWN.includes(g.t));
   const cur = queue[(S.fc || 0) % Math.max(1, queue.length)];
   const groups = [...new Set(GLOSSARY.map(g => g.g))];
-  const chips = `<div class="chips">${LATER.length ? `<button class="${grp === 'later' ? 'on' : ''}" data-tgroup="later">★ <span>Учить позже</span> · <span>${LATER.length}</span></button>` : ''}<button class="${!grp ? 'on' : ''}" data-tgroup="">Все слова</button>${groups.map(g => `<button class="${grp === g ? 'on' : ''}" data-tgroup="${g}">${g}</button>`).join('')}</div>`;
+  const chips = `<div class="chips"><button class="${grp === 'later' ? 'on' : ''}" data-tgroup="later">★ <span>Учить позже</span> · <span>${LATER.length}</span></button><button class="${!grp ? 'on' : ''}" data-tgroup="">Все слова</button>${groups.map(g => `<button class="${grp === g ? 'on' : ''}" data-tgroup="${g}">${g}</button>`).join('')}</div>`;
+  if (grp === 'later' && !queue.length) return `${chips}<div class="card flash"><span class="serif" style="font-size:26px">★ Список «Учить позже» пока пуст</span><p style="margin:0;color:var(--soft);line-height:1.65">Нажимай <b>☆ Учить позже</b> на словах, которые хочешь выучить: в тесте, на карточке тренировки или в списке слов. Они соберутся здесь.</p></div>`;
   if (!queue.length) return `${chips}<div class="card flash"><span class="serif" style="font-size:28px">Все слова${grp ? ' в разделе «' + grp + '»' : ''} выучены!</span><p class="lead">Отличная база для любого кейса.</p><button class="line-btn" data-wreset style="align-self:flex-start">Начать заново</button></div>`;
   return `${chips}<div class="card flash"><span class="label"><span>${grp === 'later' ? 'В списке «Учить позже»' : 'Осталось выучить'}: ${queue.length}</span> · <span>${cur.g}</span></span>
     <span class="serif" style="font-size:clamp(32px,4.5vw,44px);line-height:1.15">${cur.t}</span><span style="color:var(--mute)">${cur.en}</span>
@@ -664,7 +664,7 @@ function quiz() {
     <span class="label" style="color:var(--amber)">Тест</span>
     <span class="serif" style="font-size:clamp(26px,3.5vw,34px);line-height:1.2">Проверь, что ты помнишь</span>
     <p style="margin:0;color:var(--soft);line-height:1.65">До 10 вопросов: по значению найти слово или по слову найти значение. Ошибки можно вернуть в тренировку.</p>
-    <div class="chips"><button class="${S.qsrc === 'known' ? 'on' : ''}" data-qsrc="known" ${known < 4 ? 'disabled' : ''}><span>Выученные слова</span> · <span>${known}</span></button><button class="${S.qsrc === 'all' ? 'on' : ''}" data-qsrc="all"><span>Все слова</span> · <span>${GLOSSARY.length}</span></button>${LATER.length ? `<button class="${S.qsrc === 'later' ? 'on' : ''}" data-qsrc="later"><span>Учить позже</span> · <span>${LATER.length}</span></button>` : ''}</div>
+    <div class="chips"><button class="${S.qsrc === 'known' ? 'on' : ''}" data-qsrc="known" ${known < 4 ? 'disabled' : ''}><span>Выученные слова</span> · <span>${known}</span></button><button class="${S.qsrc === 'all' ? 'on' : ''}" data-qsrc="all"><span>Все слова</span> · <span>${GLOSSARY.length}</span></button><button class="${S.qsrc === 'later' ? 'on' : ''}" data-qsrc="later" ${LATER.length ? '' : 'disabled'}>★ <span>Учить позже</span> · <span>${LATER.length}</span></button></div>
     ${known < 4 ? '<p style="margin:0;font-size:13px;color:var(--mute)">Отметь хотя бы 4 слова как выученные, чтобы проверить только их.</p>' : ''}
     <button class="btn" data-qstart style="align-self:flex-start">Начать тест</button>
   </div>`;
@@ -692,13 +692,12 @@ function quiz() {
   </div>`;
 }
 function dictionary() {
-  if (S.dgroup === 'later' && !LATER.length) S.dgroup = '';
   const q = (S.q || '').toLowerCase(), grp = S.dgroup || '', mode = S.gmode || 'list';
   const word = GLOSSARY[todayN() % GLOSSARY.length], pct = Math.round(KNOWN.length / GLOSSARY.length * 100);
   const groups = [...new Set(GLOSSARY.map(g => g.g))];
   const top = `<div class="dicttop">
     <div class="card sidecard wod"><span class="label" style="color:var(--amber)">Слово дня</span><div><span class="serif" style="font-size:24px">${word.t}</span> <span style="color:var(--mute);font-size:13px">${word.en}</span></div><p>${word.d}</p></div>
-    <div class="card sidecard"><span class="label">Выучено</span><span class="serif" style="font-size:30px">${KNOWN.length} <span style="font-size:15px;color:var(--mute)">из ${GLOSSARY.length}</span></span><div class="bar" style="height:5px"><i style="width:${pct}%;background:var(--teal)"></i></div><button class="${mode === 'train' ? 'line-btn' : 'btn'}" data-gmode="${mode === 'train' ? 'list' : 'train'}">${mode === 'train' ? 'К списку слов' : 'Тренироваться'}</button></div>
+    <div class="card sidecard"><span class="label">Выучено</span><span class="serif" style="font-size:30px">${KNOWN.length} <span style="font-size:15px;color:var(--mute)">из ${GLOSSARY.length}</span></span><div class="bar" style="height:5px"><i style="width:${pct}%;background:var(--teal)"></i></div><button class="${mode === 'train' ? 'line-btn' : 'btn'}" data-gmode="${mode === 'train' ? 'list' : 'train'}">${mode === 'train' ? 'К списку слов' : 'Тренироваться'}</button><button class="laterbtn ${LATER.length ? 'on' : ''}" data-golater>★ <span>Учить позже</span> · <span>${LATER.length}</span></button></div>
   </div>
   <div class="seg" role="tablist"><button role="tab" aria-selected="${mode === 'list'}" class="${mode === 'list' ? 'on' : ''}" data-gmode="list">Все слова</button><button role="tab" aria-selected="${mode === 'train'}" class="${mode === 'train' ? 'on' : ''}" data-gmode="train">Тренировка</button><button role="tab" aria-selected="${mode === 'quiz'}" class="${mode === 'quiz' ? 'on' : ''}" data-gmode="quiz">Тест</button></div>`;
   if (mode === 'train') return top + trainer();
@@ -708,8 +707,8 @@ function dictionary() {
     return `<div class="wrow ${open ? 'open' : ''}"><button class="whead" data-word="${esc(g.t)}" aria-expanded="${open}"><span class="wterm"><b class="serif">${g.t}</b><small>${g.en}</small></span><span class="wshort">${firstSentence(g.d)}</span>${known ? '<span class="wknown" title="Выучено">✓</span>' : ''}${LATER.includes(g.t) ? '<span class="wknown" style="color:var(--amber)" title="Учить позже">★</span>' : ''}<span class="wchev" aria-hidden="true">${open ? '−' : '+'}</span></button>
       ${open ? `<div class="wbody">${g.d.slice(firstSentence(g.d).length).trim() ? `<p>${g.d.slice(firstSentence(g.d).length).trim()}</p>` : ''}<p class="ex">${g.ex}</p><button class="line-btn" data-wtoggle="${esc(g.t)}" style="align-self:flex-start;font-size:13px;min-height:36px;padding:6px 14px">${known ? 'Убрать из выученных' : '✓ Я знаю это слово'}</button>${laterBtn(g.t, 1)}</div>` : ''}</div>`; };
   return top + `<div class="dicttools"><label class="search"><span class="sr">Поиск по словарю</span><input id="libq" type="search" placeholder="Найти слово: retention, воронка, MVP…" value="${esc(S.q || '')}"></label>
-    <div class="chips"><button class="${!grp ? 'on' : ''}" data-dgroup="">Все · ${GLOSSARY.length}</button>${LATER.length ? `<button class="${grp === 'later' ? 'on' : ''}" data-dgroup="later">★ <span>Учить позже</span> · <span>${LATER.length}</span></button>` : ''}${groups.map(g => `<button class="${grp === g ? 'on' : ''}" data-dgroup="${g}">${g}</button>`).join('')}</div></div>
-    <div class="wlist card">${items.map(row).join('') || '<p style="color:var(--mute);padding:20px;margin:0">Ничего не нашлось. Попробуй другое слово.</p>'}</div>`;
+    <div class="chips"><button class="${!grp ? 'on' : ''}" data-dgroup="">Все · ${GLOSSARY.length}</button><button class="${grp === 'later' ? 'on' : ''}" data-dgroup="later">★ <span>Учить позже</span> · <span>${LATER.length}</span></button>${groups.map(g => `<button class="${grp === g ? 'on' : ''}" data-dgroup="${g}">${g}</button>`).join('')}</div></div>
+    <div class="wlist card">${items.map(row).join('') || (grp === 'later' ? '<p style="color:var(--mute);padding:20px;margin:0;line-height:1.6">Список «Учить позже» пока пуст. Открой слово и нажми «☆ Учить позже» — или отметь слова в тесте.</p>' : '<p style="color:var(--mute);padding:20px;margin:0">Ничего не нашлось. Попробуй другое слово.</p>')}</div>`;
 }
 function storiesPage() {
   const f = S.sfilter || 'all', q = (S.q || '').toLowerCase();
@@ -1078,6 +1077,7 @@ app.addEventListener('click', e => {
   if (d.qopt != null && S.qz && S.qz.picked == null) { const z = S.qz, q = z.list[z.i]; z.picked = +d.qopt; if (q.opts[z.picked] === q.w) { z.right++; XP += 2; persist(); } else z.wrong.push(q.w); return render(); }
   if (b.hasAttribute('data-qnext') && S.qz) { const z = S.qz; z.i++; z.picked = null; if (z.i >= z.list.length) { track('word_quiz', null, { src: S.qsrc, right: z.right, total: z.list.length }); const wt = store.get('becomepm-wordtest', null) || { best: 0, total: z.list.length, runs: 0 }; if (z.right / z.list.length >= wt.best / wt.total) { wt.best = z.right; wt.total = z.list.length; } wt.last = z.right / z.list.length; wt.runs++; store.set('becomepm-wordtest', wt); saveProgress(); } return render(); }
   if (b.hasAttribute('data-qback') && S.qz) { KNOWN = KNOWN.filter(t => !S.qz.wrong.includes(t)); store.set('becomepm-words', KNOWN); persist(); saveProgress(); S.qz = null; S.tab = 'glossary'; S.gmode = 'train'; S.tgroup = 'later'; S.flip = false; S.fc = 0; S.q = ''; return go('library'); }
+  if (b.hasAttribute('data-golater')) { S.tab = 'glossary'; S.gmode = 'train'; S.tgroup = 'later'; S.fc = 0; S.flip = false; return S.view === 'library' ? render() : go('library'); }
   if (d.later) { setLater(d.later, !LATER.includes(d.later)); persist(); saveProgress(); return render(); }
   if (b.hasAttribute('data-qlaterall') && S.qz) { S.qz.wrong.forEach(t => setLater(t, true)); persist(); saveProgress(); return render(); }
   if (d.dgroup != null) { S.dgroup = d.dgroup; return render(); }
