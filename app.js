@@ -57,8 +57,8 @@ const app = document.getElementById('app');
 const go = v => { S.view = v; S.last = null; render(); window.scrollTo(0, 0); };
 const level = () => { let i = 0; LEVELS.forEach((l, k) => { if (XP >= l[0]) i = k; }); const next = LEVELS[i + 1]; return { n: i + 1, name: LEVELS[i][1], from: LEVELS[i][0], to: next ? next[0] : LEVELS[i][0] + 300 }; };
 const levelPct = () => { const lv = level(); return Math.min(100, Math.round((XP - lv.from) / (lv.to - lv.from) * 100)); };
-const unlocked = c => c.n === 1 || !!PROG[CASES[c.n - 2].id];
-const nextCase = () => CASES.find(c => !PROG[c.id] && unlocked(c)) || CASES[0];
+const unlocked = c => c.real || c.n === 1 || !!PROG[CASES[c.n - 2].id];
+const nextCase = () => CASES.find(c => !c.real && !PROG[c.id] && unlocked(c)) || CASES[0];
 const supportOf = h => { let pro = 0, con = 0; S.ins.forEach(k => { const i = INS()[k]; if (i.hyp === h) { i.s > 0 ? pro++ : con++; } }); return { pro, con }; };
 const daysLeft = () => MAX_DAY - S.day;
 const startCase = id => { S = Object.assign(fresh(id), { view:'brief', auth:null }); render(); window.scrollTo(0, 0); };
@@ -549,16 +549,19 @@ function hub() {
   const card = c => {
     const p = PROG[c.id], open = unlocked(c), cur = open && !p && nextCase().id === c.id;
     if (!open) return `<div class="card casecard locked"><div class="cc-top"><span class="label">Кейс ${c.n}</span><span style="font-size:12px;color:var(--mute)">откроется после кейса ${c.n - 1}</span></div><span class="serif" style="font-size:22px;line-height:1.25;color:var(--soft)">${c.title}</span><p>${c.short}</p><div class="cc-foot">Навык: ${c.skill}</div></div>`;
-    return `<div class="card casecard ${cur ? 'current' : ''}"><div class="cc-top"><span class="label" style="color:var(--amber)">Кейс ${c.n} · ${c.company}</span>${p ? `<span class="pill" style="background:var(--teal)">пройден · ${p.grade}</span>` : '<span class="pill" style="background:var(--amber)">доступен</span>'}</div>
+    return `<div class="card casecard ${cur ? 'current' : ''}"><div class="cc-top"><span class="label" style="color:${c.real ? 'var(--teal)' : 'var(--amber)'}">${c.real ? `<span>Реальная история</span> · ${c.company} · ${c.year}` : `Кейс ${c.n} · ${c.company}`}</span>${p ? `<span class="pill" style="background:var(--teal)">пройден · ${p.grade}</span>` : '<span class="pill" style="background:var(--amber)">доступен</span>'}</div>
       <span class="serif" style="font-size:23px;line-height:1.25">${c.title}</span><p>${c.short}</p>
       <div style="display:flex;align-items:center;gap:10px"><div style="display:flex">${c.cast.map((x, i) => `<span style="margin-left:${i ? -8 : 0}px;display:flex">${av(x, 30)}</span>`).join('')}</div><span style="font-size:12px;color:var(--mute)">~${c.minutes} минут · навык: ${c.skill}</span></div>
       <button class="${p ? 'line-btn' : 'btn'}" data-case="${c.id}" style="margin-top:auto;text-align:center">${p ? 'Пройти заново' : 'Начать кейс'}</button></div>`;
   };
   return `<div class="pagein">
     <section style="display:flex;flex-direction:column;gap:12px;padding:8px 0 28px">
-      <h1 class="serif" style="margin:0;font-weight:500;font-size:clamp(34px,5vw,48px);line-height:1.08">${played ? 'С возвращением.' : 'Готова к первому кейсу?'}</h1><p class="lead">Каждый кейс — история реальной продуктовой проблемы. Кейсы открываются по очереди, как уровни. Пройдено: ${played} из ${CASES.length}.</p>
+      <h1 class="serif" style="margin:0;font-weight:500;font-size:clamp(34px,5vw,48px);line-height:1.08">${played ? 'С возвращением.' : 'Готова к первому кейсу?'}</h1><p class="lead">Каждый кейс — история продуктовой проблемы. Кейсы-симуляции открываются по очереди, как уровни. Пройдено: ${played} из ${CASES.length}.</p>
     </section>
-    <div class="cases">${CASES.map(card).join('')}</div>
+    <h2 class="h2" style="font-size:26px">Кейсы-симуляции</h2>
+    <div class="cases">${CASES.filter(c => !c.real).map(card).join('')}</div>
+    <div style="display:flex;flex-direction:column;gap:8px;margin:44px 0 18px"><h2 class="h2" style="font-size:26px;margin:0">Реальные истории</h2><p class="lead" style="margin:0;max-width:760px">Настоящие ситуации из продуктовых команд известных компаний. История и её итог — реальные; люди, диалоги и часть цифр в игре придуманы. Эти кейсы открыты сразу.</p></div>
+    <div class="cases">${CASES.filter(c => c.real).map(card).join('')}</div>
     <div class="card" style="margin-top:20px;padding:22px 26px;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap"><div style="display:flex;flex-direction:column;gap:4px"><span class="serif" style="font-size:20px">Скоро новые кейсы</span><span style="color:var(--soft);font-size:14px">А пока — выучи пару слов продакта или почитай реальные истории продуктов.</span></div><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="line-btn" data-nav="learn">Тренировать слова</button><button class="line-btn" data-nav="stories">Истории продуктов</button></div></div>
   </div>`;
 }
@@ -648,7 +651,7 @@ function path() {
 function brief() {
   const c = C(), st = Math.min(S.step || 0, 1);
   const pages = [
-    { label:'Компания и команда', html:`<span class="label" style="color:var(--amber)">Кейс ${c.n} · твой первый день</span>
+    { label:'Компания и команда', html:`${c.real ? `<span class="label" style="color:var(--teal)"><span>Реальная история</span> · ${c.company} · ${c.year}</span><p style="margin:0;font-size:13px;color:var(--mute)">История и итог — настоящие. Люди, диалоги и часть цифр придуманы для игры.</p>` : `<span class="label" style="color:var(--amber)">Кейс ${c.n} · твой первый день</span>`}
       <h1 class="serif" style="margin:0;font-weight:500;font-size:clamp(32px,5vw,46px);line-height:1.1">Это <span class="it" style="color:var(--amber)">${c.company}</span></h1>
       <p class="lead">${c.about}</p>
       <div class="kpis" style="max-width:640px">${c.kpis.map(([l, v]) => `<div class="card kpi"><span>${l}</span><b>${v}</b></div>`).join('')}</div>
