@@ -2877,5 +2877,8 @@ window.BPM_EN = {
 "Всё так же путаюсь. Сижу в Instagram.": "I still get lost. I'm on Instagram.",
 "Спросить, как люди теперь находят истории друзей": "Ask how people find their friends' stories now",
 "Ну что, с какими звёздами договариваемся?": "So, which stars are we signing?",
-"Посмотри графики — когда началось падение и что говорят люди?": "Look at the charts — when did the drop start and what are people saying?"
+"Посмотри графики — когда началось падение и что говорят люди?": "Look at the charts — when did the drop start and what are people saying?",
+"# из # · открываются по очереди": "# of # · unlock one by one",
+"# из # · открыты сразу": "# of # · open right away",
+"Настоящие ситуации из продуктовых команд известных компаний. История и её итог — реальные; люди, диалоги и часть цифр в игре придуманы.": "Real situations from product teams at well-known companies. The story and its outcome are real; people, dialogues and some numbers in the game are made up."
 };

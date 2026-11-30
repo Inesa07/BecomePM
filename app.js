@@ -558,10 +558,14 @@ function hub() {
     <section style="display:flex;flex-direction:column;gap:12px;padding:8px 0 28px">
       <h1 class="serif" style="margin:0;font-weight:500;font-size:clamp(34px,5vw,48px);line-height:1.08">${played ? 'С возвращением.' : 'Готова к первому кейсу?'}</h1><p class="lead">Каждый кейс — история продуктовой проблемы. Кейсы-симуляции открываются по очереди, как уровни. Пройдено: ${played} из ${CASES.length}.</p>
     </section>
-    <h2 class="h2" style="font-size:26px">Кейсы-симуляции</h2>
-    <div class="cases">${CASES.filter(c => !c.real).map(card).join('')}</div>
-    <div style="display:flex;flex-direction:column;gap:8px;margin:44px 0 18px"><h2 class="h2" style="font-size:26px;margin:0">Реальные истории</h2><p class="lead" style="margin:0;max-width:760px">Настоящие ситуации из продуктовых команд известных компаний. История и её итог — реальные; люди, диалоги и часть цифр в игре придуманы. Эти кейсы открыты сразу.</p></div>
-    <div class="cases">${CASES.filter(c => c.real).map(card).join('')}</div>
+    ${(() => { const sim = CASES.filter(c => !c.real), real = CASES.filter(c => c.real), isReal = S.hubTab === 'real';
+      const done = l => l.filter(c => PROG[c.id]).length;
+      return `<div class="hubtabs" role="tablist">
+        <button role="tab" aria-selected="${!isReal}" class="${!isReal ? 'on' : ''}" data-hubtab="sim"><b>Кейсы-симуляции</b><small>${done(sim)} из ${sim.length} · открываются по очереди</small></button>
+        <button role="tab" aria-selected="${isReal}" class="${isReal ? 'on' : ''}" data-hubtab="real"><b>Реальные истории</b><small>${done(real)} из ${real.length} · открыты сразу</small></button>
+      </div>
+      ${isReal ? '<p class="lead" style="margin:0 0 18px;max-width:760px">Настоящие ситуации из продуктовых команд известных компаний. История и её итог — реальные; люди, диалоги и часть цифр в игре придуманы.</p>' : ''}
+      <div class="cases">${(isReal ? real : sim).map(card).join('')}</div>`; })()}
     <div class="card" style="margin-top:20px;padding:22px 26px;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap"><div style="display:flex;flex-direction:column;gap:4px"><span class="serif" style="font-size:20px">Скоро новые кейсы</span><span style="color:var(--soft);font-size:14px">А пока — выучи пару слов продакта или почитай реальные истории продуктов.</span></div><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="line-btn" data-nav="learn">Тренировать слова</button><button class="line-btn" data-nav="stories">Истории продуктов</button></div></div>
   </div>`;
 }
@@ -750,17 +754,18 @@ const langSwitch = () => `<div class="lang" role="group" aria-label="Язык"><
 const IC = {
   home:'<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>',
   hub:'<rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 10h16"/>',
+  real:'<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>',
   learn:'<rect x="5" y="4" width="11" height="15" rx="2"/><path d="M9 20h9a1 1 0 0 0 1-1V8"/>',
   glossary:'<path d="M5 5h6a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H5zM19 5h-3"/><path d="M14 8a3 3 0 0 1 3-3h2v13h-5"/>',
   principles:'<circle cx="12" cy="10" r="5"/><path d="M10 18h4M10.5 21h3"/>',
   stories:'<path d="M5 4h14v16l-7-4-7 4z"/>',
   path:'<path d="M5 19c4 0 3-6 7-6s3-6 7-6"/><circle cx="5" cy="19" r="1.6"/><circle cx="19" cy="7" r="1.6"/>'
 };
-const MENU = [['home', 'Главная'], ['hub', 'Кейсы'], ['glossary', 'Словарь'], ['principles', 'Мышление продакта'], ['stories', 'Истории продуктов'], ['path', 'Мой путь']];
+const MENU = [['home', 'Главная'], ['hub', 'Кейсы'], ['real', 'Реальные истории'], ['glossary', 'Словарь'], ['principles', 'Мышление продакта'], ['stories', 'Истории продуктов'], ['path', 'Мой путь']];
 const SHELL_VIEWS = ['home', 'hub', 'library', 'learn', 'path'];
 function shell(inner) {
-  const active = S.view === 'library' ? S.tab : S.view, lv = level();
-  const badge = k => k === 'hub' ? `<small>${Object.keys(PROG).length}/${CASES.length}</small>` : k === 'glossary' ? `<small>${KNOWN.length}/${GLOSSARY.length}</small>` : '';
+  const active = S.view === 'library' ? S.tab : S.view === 'hub' && S.hubTab === 'real' ? 'real' : S.view, lv = level();
+  const badge = k => k === 'hub' ? `<small>${CASES.filter(c => !c.real && PROG[c.id]).length}/${CASES.filter(c => !c.real).length}</small>` : k === 'real' ? `<small>${CASES.filter(c => c.real && PROG[c.id]).length}/${CASES.filter(c => c.real).length}</small>` : k === 'glossary' ? `<small>${KNOWN.length}/${GLOSSARY.length}</small>` : '';
   return `<div class="shell">
     <nav class="menu" aria-label="Меню">
       <span class="menu-logo">${logo()}</span>
@@ -805,7 +810,8 @@ app.addEventListener('click', e => {
   if ('authsubmit' in d) return authSubmit();
   if ('logout' in d) return logout();
   if (d.lib) { S.tab = d.lib; S.q = ''; return go('library'); }
-  if (d.nav) { if (d.nav === 'learn') { S.tab = 'glossary'; S.gmode = 'train'; S.q = ''; return go('library'); } if (['glossary', 'principles', 'stories'].includes(d.nav)) { S.tab = d.nav; S.q = ''; if (d.nav === 'glossary') S.gmode = 'list'; return go('library'); } S.flip = false; return go(d.nav); }
+  if (d.hubtab) { S.hubTab = d.hubtab; return render(); }
+  if (d.nav) { if (d.nav === 'real' || d.nav === 'hub') { S.hubTab = d.nav === 'real' ? 'real' : 'sim'; return go('hub'); } if (d.nav === 'learn') { S.tab = 'glossary'; S.gmode = 'train'; S.q = ''; return go('library'); } if (['glossary', 'principles', 'stories'].includes(d.nav)) { S.tab = d.nav; S.q = ''; if (d.nav === 'glossary') S.gmode = 'list'; return go('library'); } S.flip = false; return go(d.nav); }
   if (d.story != null && d.story !== '') { S.story = d.story === 'close' ? null : +d.story; render(); const m = app.querySelector('.storymodal'); if (m) m.scrollTop = 0; return; }
   if (d.sfilter) { S.sfilter = d.sfilter; return render(); }
   if (d.gmode) { S.gmode = d.gmode; S.flip = false; return render(); }
