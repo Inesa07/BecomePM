@@ -57,7 +57,8 @@ const app = document.getElementById('app');
 const go = v => { S.view = v; S.last = null; render(); window.scrollTo(0, 0); };
 const level = () => { let i = 0; LEVELS.forEach((l, k) => { if (XP >= l[0]) i = k; }); const next = LEVELS[i + 1]; return { n: i + 1, name: LEVELS[i][1], from: LEVELS[i][0], to: next ? next[0] : LEVELS[i][0] + 300 }; };
 const levelPct = () => { const lv = level(); return Math.min(100, Math.round((XP - lv.from) / (lv.to - lv.from) * 100)); };
-const unlocked = c => c.real || c.n === 1 || !!PROG[CASES[c.n - 2].id];
+const SIMS = () => CASES.filter(c => !c.real), REALS = () => CASES.filter(c => c.real);
+const unlocked = c => { if (c.real) { const k = REALS().indexOf(c), sim = SIMS()[k]; return !sim || k === 0 || !!PROG[SIMS()[k - 1].id]; } return c.n === 1 || !!PROG[CASES[c.n - 2].id]; };
 const nextCase = () => CASES.find(c => !c.real && !PROG[c.id] && unlocked(c)) || CASES[0];
 const supportOf = h => { let pro = 0, con = 0; S.ins.forEach(k => { const i = INS()[k]; if (i.hyp === h) { i.s > 0 ? pro++ : con++; } }); return { pro, con }; };
 const daysLeft = () => MAX_DAY - S.day;
@@ -548,7 +549,7 @@ function hub() {
   const lv = level(), played = Object.keys(PROG).length;
   const card = c => {
     const p = PROG[c.id], open = unlocked(c), cur = open && !p && nextCase().id === c.id;
-    if (!open) return `<div class="card casecard locked"><div class="cc-top"><span class="label">Кейс ${c.n}</span><span style="font-size:12px;color:var(--mute)">откроется после кейса ${c.n - 1}</span></div><span class="serif" style="font-size:22px;line-height:1.25;color:var(--soft)">${c.title}</span><p>${c.short}</p><div class="cc-foot">Навык: ${c.skill}</div></div>`;
+    if (!open) return `<div class="card casecard locked"><div class="cc-top"><span class="label">${c.real ? `<span>Реальная история</span> · ${c.year}` : `Кейс ${c.n}`}</span><span style="font-size:12px;color:var(--mute)">откроется после кейса ${c.real ? REALS().indexOf(c) : c.n - 1}</span></div><span class="serif" style="font-size:22px;line-height:1.25;color:var(--soft)">${c.title}</span><p>${c.short}</p><div class="cc-foot">Навык: ${c.skill}</div></div>`;
     return `<div class="card casecard ${cur ? 'current' : ''}"><div class="cc-top"><span class="label" style="color:${c.real ? 'var(--teal)' : 'var(--amber)'}">${c.real ? `<span>Реальная история</span> · ${c.company} · ${c.year}` : `Кейс ${c.n} · ${c.company}`}</span>${p ? `<span class="pill" style="background:var(--teal)">пройден · ${p.grade}</span>` : '<span class="pill" style="background:var(--amber)">доступен</span>'}</div>
       <span class="serif" style="font-size:23px;line-height:1.25">${c.title}</span><p>${c.short}</p>
       <div style="display:flex;align-items:center;gap:10px"><div style="display:flex">${c.cast.map((x, i) => `<span style="margin-left:${i ? -8 : 0}px;display:flex">${av(x, 30)}</span>`).join('')}</div><span style="font-size:12px;color:var(--mute)">~${c.minutes} минут · навык: ${c.skill}</span></div>
@@ -562,9 +563,9 @@ function hub() {
       const done = l => l.filter(c => PROG[c.id]).length;
       return `<div class="hubtabs" role="tablist">
         <button role="tab" aria-selected="${!isReal}" class="${!isReal ? 'on' : ''}" data-hubtab="sim"><b>Кейсы-симуляции</b><small>${done(sim)} из ${sim.length} · открываются по очереди</small></button>
-        <button role="tab" aria-selected="${isReal}" class="${isReal ? 'on' : ''}" data-hubtab="real"><b>Реальные истории</b><small>${done(real)} из ${real.length} · открыты сразу</small></button>
+        <button role="tab" aria-selected="${isReal}" class="${isReal ? 'on' : ''}" data-hubtab="real"><b>Реальные истории</b><small>${done(real)} из ${real.length} · открываются вместе с симуляциями</small></button>
       </div>
-      ${isReal ? '<p class="lead" style="margin:0 0 18px;max-width:760px">Настоящие ситуации из продуктовых команд известных компаний. История и её итог — реальные; люди, диалоги и часть цифр в игре придуманы.</p>' : ''}
+      ${isReal ? '<p class="lead" style="margin:0 0 18px;max-width:760px">Настоящие ситуации из продуктовых команд известных компаний. История и её итог — реальные; люди, диалоги и часть цифр в игре придуманы. Каждый пройденный кейс-симуляция открывает одну реальную историю.</p>' : ''}
       <div class="cases">${(isReal ? real : sim).map(card).join('')}</div>`; })()}
     <div class="card" style="margin-top:20px;padding:22px 26px;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap"><div style="display:flex;flex-direction:column;gap:4px"><span class="serif" style="font-size:20px">Скоро новые кейсы</span><span style="color:var(--soft);font-size:14px">А пока — выучи пару слов продакта или почитай реальные истории продуктов.</span></div><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="line-btn" data-nav="learn">Тренировать слова</button><button class="line-btn" data-nav="stories">Истории продуктов</button></div></div>
   </div>`;
