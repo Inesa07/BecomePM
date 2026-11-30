@@ -15,14 +15,15 @@
    COLOUR and TYPE: night teal-black, amber light, teal accent, paper cards; Playfair Display + Manrope.
    LAYOUT: sources left, work center, insights right; stacks into one column on phones. */
 :root{color-scheme:dark;--bg:#0D1416;--bg2:#0F181A;--panel:#121C1F;--panel2:#162225;--line:#233236;--line2:#2C3D41;--ink:#EEF0EC;--body:var(--body);--soft:#B5C0C1;--mute:#9AA8A9;--amber:#F2B56B;--onacc:#0D1416;--teal:#5FB3A8;--rose:#E39A8C;--paper:#EFE6D6;--paperink:var(--paperink);--bar:#2B4145;--display:'Playfair Display',Georgia,serif;--dw:500}
-:root[data-theme=midnight]{--bg:#0A0D13;--bg2:#0C1018;--panel:#111622;--panel2:#161D2C;--line:#1E2638;--line2:#2B3550;--ink:#E7EAF0;--body:#CDD3DF;--soft:#A9B2C4;--mute:#8B95AA;--amber:#9DBBF5;--onacc:#0A0D13;--teal:#7FD1B9;--rose:#F0A3A3;--paper:#E6ECF7;--paperink:#141A26;--bar:#26324A;--display:Inter,system-ui,sans-serif;--dw:600}
-:root[data-theme=graphite]{--bg:#000000;--bg2:#070707;--panel:#0E0E0E;--panel2:#161616;--line:#222222;--line2:#333333;--ink:#EDEDED;--body:#D4D4D4;--soft:#B0B0B0;--mute:#8F8F8F;--amber:#EDEDED;--onacc:#000000;--teal:#3FB68B;--rose:#E5484D;--paper:#EDEDED;--paperink:#111111;--bar:#2A2A2A;--display:Inter,system-ui,sans-serif;--dw:600}
-:root[data-theme=dusk]{--bg:#110F1C;--bg2:#141223;--panel:#1A1729;--panel2:#221D38;--line:#2A2540;--line2:#3A3358;--ink:#ECEAF5;--body:#D6D3E6;--soft:#B5B0CC;--mute:#9C97B5;--amber:#C4B5FD;--onacc:#110F1C;--teal:#86E0C3;--rose:#F5A3B5;--paper:#EDE8FB;--paperink:#1B1530;--bar:#3A3358;--display:Manrope,system-ui,sans-serif;--dw:800}
+:root[data-theme=midnight]{--bg:#0A0D13;--bg2:#0C1018;--panel:#111622;--panel2:#161D2C;--line:#1E2638;--line2:#2B3550;--ink:#E7EAF0;--body:#CDD3DF;--soft:#A9B2C4;--mute:#8B95AA;--amber:#9DBBF5;--onacc:#0A0D13;--teal:#7FD1B9;--rose:#F0A3A3;--paper:#E6ECF7;--paperink:#141A26;--bar:#26324A;--display:Inter,system-ui,sans-serif;--dw:600;--dadj:.45}
+:root[data-theme=graphite]{--bg:#000000;--bg2:#070707;--panel:#0E0E0E;--panel2:#161616;--line:#222222;--line2:#333333;--ink:#EDEDED;--body:#D4D4D4;--soft:#B0B0B0;--mute:#8F8F8F;--amber:#EDEDED;--onacc:#000000;--teal:#3FB68B;--rose:#E5484D;--paper:#EDEDED;--paperink:#111111;--bar:#2A2A2A;--display:Inter,system-ui,sans-serif;--dw:600;--dadj:.45}
+:root[data-theme=dusk]{--bg:#110F1C;--bg2:#141223;--panel:#1A1729;--panel2:#221D38;--line:#2A2540;--line2:#3A3358;--ink:#ECEAF5;--body:#D6D3E6;--soft:#B5B0CC;--mute:#9C97B5;--amber:#C4B5FD;--onacc:#110F1C;--teal:#86E0C3;--rose:#F5A3B5;--paper:#EDE8FB;--paperink:#1B1530;--bar:#3A3358;--display:Manrope,system-ui,sans-serif;--dw:700;--dadj:.45}
 :root[data-theme=forest]{--bg:#0C1410;--bg2:#0E1712;--panel:#121D17;--panel2:#17251D;--line:#22332A;--line2:#2D4437;--ink:#ECF1EC;--body:#D3DED6;--soft:#B1C2B6;--mute:#93A698;--amber:#A8D5A2;--onacc:#0C1410;--teal:#E8C27A;--rose:#E7A08E;--paper:#EAF0E2;--paperink:#18201A;--bar:#2A4034;--display:'Playfair Display',Georgia,serif;--dw:500}
-:root[data-theme=morning]{color-scheme:light;--bg:#F6F2EA;--bg2:#EFE9DE;--panel:#FFFDF8;--panel2:#F3EDE2;--line:#E3DACB;--line2:#D3C7B4;--ink:#1F1B16;--body:#3A342C;--soft:#564E44;--mute:#6E665B;--amber:#B5562F;--onacc:#FFFFFF;--teal:#2F7D6D;--rose:#B5473A;--paper:#FFF3D6;--paperink:#2A2419;--bar:#E3DACB;--display:'Playfair Display',Georgia,serif;--dw:600}
+:root[data-theme=morning]{color-scheme:light;--bg:#F6F2EA;--bg2:#EFE9DE;--panel:#FFFDF8;--panel2:#F3EDE2;--line:#E3DACB;--line2:#D3C7B4;--ink:#1F1B16;--body:#3A342C;--soft:#564E44;--mute:#6E665B;--amber:#B5562F;--onacc:#FFFFFF;--teal:#2F7D6D;--rose:#B5473A;--paper:#FFF3D6;--paperink:#2A2419;--bar:#E3DACB;--display:'Playfair Display',Georgia,serif;--dw:500}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip}
 .serif{font-family:var(--display);font-weight:var(--dw)}
+.serif,.logo span,.hero h1,.kpi b,.tip,.quote,.grade,.h2,.hubtabs button b{font-size-adjust:var(--dadj,none)}
 .it{font-style:italic}
 button{font:inherit;color:inherit;cursor:pointer}
 button:focus-visible,a:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
@@ -383,7 +384,7 @@ input:focus{outline:2px solid var(--amber);outline-offset:1px}
 </style>
 <script>
 /* If the browser shows an old saved copy of the site, load the newest version automatically. */
-(function () { var V = '24';
+(function () { var V = '25';
   fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
     t = (t || '').trim(); var key = 'bpm-upd-' + t;
     try { if (t && t !== V && !sessionStorage.getItem(key)) { sessionStorage.setItem(key, '1'); location.replace(location.pathname + '?v=' + t); } } catch (e) {}
@@ -393,12 +394,12 @@ input:focus{outline:2px solid var(--amber);outline-offset:1px}
 <body>
 <div id="app"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="cases.js?v=24"></script>
-<script src="library.js?v=24"></script>
-<script src="stories.js?v=24"></script>
-<script src="stories_long.js?v=24"></script>
-<script src="practice.js?v=24"></script>
-<script src="en.js?v=24"></script>
-<script src="app.js?v=24"></script>
+<script src="cases.js?v=25"></script>
+<script src="library.js?v=25"></script>
+<script src="stories.js?v=25"></script>
+<script src="stories_long.js?v=25"></script>
+<script src="practice.js?v=25"></script>
+<script src="en.js?v=25"></script>
+<script src="app.js?v=25"></script>
 </body>
 </html>
