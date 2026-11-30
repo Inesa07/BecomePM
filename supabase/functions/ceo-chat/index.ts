@@ -152,6 +152,26 @@ cause (выбери один id): ${c.cause}.
 fix (выбери один id): ${c.fix}.
 quality: насколько убедительно игрок рассуждал и опирался на факты (0 — без аргументов, 10 — сильные факты, ответил на возражения).`;
 
+
+// The player asks their own question in a user interview. The person answers in character,
+// and we classify the question so the game can teach good interview habits.
+type Person = { who?: string; note?: string; facts?: { q: string; a: string }[]; insights?: { key: string; text: string }[] };
+const interviewPrompt = (c: Case, p: Person = {}, en = false) => `Ты играешь роль пользователя в учебной игре для продакт-менеджеров. Компания: ${c.company}.
+Ты — ${String(p.who ?? "").slice(0, 80)} (${String(p.note ?? "").slice(0, 120)}).
+Что ты знаешь и пережил(а) — отвечай только в рамках этого, ничего важного не выдумывай:
+${(p.facts ?? []).slice(0, 6).map((f) => "- На вопрос «" + String(f.q).slice(0, 200) + "» ты отвечал(а): «" + String(f.a).slice(0, 400) + "»").join("\n")}
+Правила:
+- Отвечай как живой человек, 1–3 предложения, ${en ? "на английском языке (English)" : "по-русски"}.
+- Если спрашивают о мнении («нравится ли», «что думаете») — отвечай вежливо и расплывчато.
+- Если спрашивают о будущем или «а если бы…» — легко соглашайся («наверное, да»), это мало что значит.
+- Если вопрос наводящий — соглашайся с подсказкой.
+- Если спрашивают прямо «почему» — давай вежливую отговорку.
+- Если спрашивают, что ты конкретно ДЕЛАЛ(А), что происходило, как это было в последний раз — расскажи честно и подробно, используя факты выше.
+- Если вопрос не по теме — коротко верни разговор к приложению.
+Ответь ТОЛЬКО JSON: {"reply": "твой ответ", "kind": "good|opinion|future|leading|why|offtopic", "ins": "ключ или null"}
+kind — тип вопроса игрока. ins — ключ инсайта, если твой ответ раскрыл этот факт, иначе null. Возможные инсайты:
+${(p.insights ?? []).slice(0, 6).map((i) => "- " + String(i.key).slice(0, 30) + ": " + String(i.text).slice(0, 200)).join("\n")}`;
+
 const cors = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, apikey, content-type",
@@ -163,7 +183,7 @@ const json = (data: unknown, status = 200) => new Response(JSON.stringify(data),
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   try {
-    const { mode, messages, caseId, lang } = await req.json();
+    const { mode, messages, caseId, lang, person } = await req.json();
     const en = lang === "en";
     const EN_CHAT = "\n\nВАЖНО: игрок играет на английском. Отвечай ТОЛЬКО на английском языке (English), коротко, 1–3 предложения.";
     const EN_EVAL = "\n\nВАЖНО: поле feedback напиши на английском языке (English), обращение на «you».";
@@ -174,15 +194,17 @@ Deno.serve(async (req) => {
       role: m.role === "assistant" ? "assistant" : "user",
       content: String(m.content ?? "").slice(0, 1200),
     }));
-    const evaluate = mode === "evaluate";
+    const evaluate = mode === "evaluate", interview = mode === "interview";
     const base: Record<string, unknown> = {
       temperature: evaluate ? 0.2 : 0.7,
-      max_tokens: evaluate ? 500 : 260,
-      messages: evaluate
+      max_tokens: evaluate ? 500 : interview ? 350 : 260,
+      messages: interview
+        ? [{ role: "system", content: interviewPrompt(c, person, en) }, ...clean]
+        : evaluate
         ? [{ role: "system", content: evalPrompt(c) + (en ? EN_EVAL : "") }, { role: "user", content: clean.map((m) => (m.role === "assistant" ? "CEO: " : "Игрок: ") + m.content).join("\n") }]
         : [{ role: "system", content: ceoPrompt(c) + (en ? EN_CHAT : "") }, ...clean],
     };
-    if (evaluate) base.response_format = { type: "json_object" };
+    if (evaluate || interview) base.response_format = { type: "json_object" };
     const key = Deno.env.get("GROQ_API_KEY");
     if (!key) return json({ error: "GROQ_API_KEY secret is missing" }, 500);
     let reply = "", lastError = "";

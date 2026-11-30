@@ -152,7 +152,38 @@ function talk(id) {
     if (daysLeft() < 1) { S.warn = 'Не хватает дней на новое интервью. Пора принимать решение.'; render(); return; }
     S.day += 1; S.talked[id] = true;
   }
-  S.person = id; S.warn = ''; S.last = null; render();
+  S.person = id; S.warn = ''; S.last = null; S.freeErr = ''; S.freeDraft = ''; render();
+}
+const FREE_MAX = 5;
+const KIND_TIP = {
+  opinion: 'Вопрос о мнении — вежливый ответ ничего не объясняет.',
+  future: 'Вопрос о будущем: люди легко говорят «да», но это не значит, что так и будет.',
+  leading: 'Наводящий вопрос: ты подсказала ответ.',
+  why: 'Прямое «почему» часто даёт вежливую отговорку вместо причины.',
+  offtopic: 'Вопрос не по теме — человек мало что расскажет.'
+};
+async function askFree() {
+  const inp = document.getElementById('freeq'), q = (inp && inp.value || '').trim();
+  if (!q || S.freeBusy) return;
+  const c = C(), pid = S.person, iv = c.people[pid];
+  S.free = S.free || {}; const list = S.free[pid] = S.free[pid] || [];
+  S.freeBusy = true; S.freeErr = ''; S.freeDraft = ''; render();
+  const keys = [...new Set(iv.qs.map(x => x.ins).filter(Boolean))];
+  const person = { who: iv.who, note: iv.note, facts: iv.qs.map(x => ({ q: x.q, a: x.a })), insights: keys.map(k => ({ key: k, text: c.ins[k].text })) };
+  const messages = list.flatMap(f => [{ role: 'user', content: f.q }, { role: 'assistant', content: f.a }]).concat([{ role: 'user', content: q }]);
+  const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), 25000);
+  try {
+    if (!AI_URL || window.BPM_NO_AI) throw new Error('no ai');
+    const r = await fetch(AI_URL, { method:'POST', signal: ctrl.signal, headers:{ 'Content-Type':'application/json', apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY }, body: JSON.stringify({ mode: 'interview', caseId: S.caseId, lang: LANG, person, messages }) });
+    if (!r.ok) throw new Error('http ' + r.status);
+    const raw = (await r.json()).reply || '';
+    const j = JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1));
+    const ins = keys.includes(j.ins) ? j.ins : null;
+    list.push({ q, a: String(j.reply || '…'), kind: KIND_TIP[j.kind] ? j.kind : 'good', ins });
+  } catch (e) {
+    console.warn('interview AI failed', e);
+    S.freeDraft = q; S.freeErr = 'ИИ сейчас недоступен — выбери готовый вопрос ниже.';
+  } finally { clearTimeout(t); S.freeBusy = false; render(); }
 }
 function save(k) {
   if (S.ins.includes(k)) { S.ins = S.ins.filter(x => x !== k); S.last = null; XP = Math.max(0, XP - 10); }
@@ -205,10 +236,20 @@ function sourceView() {
       const iv = c.people[S.person], key = q => S.person + '|' + q;
       const chat = iv.qs.map((q, i) => S.asked[key(i)] ? `<div class="bubble-q">${q.q}</div><div class="bubble-a ${q.ins && !q.tip ? 'good' : ''}">${q.a}</div>${q.tip ? `<span class="tip">${q.tip}</span>` : ''}${q.extra ? `<span class="tip" style="color:var(--teal)">${q.extra}</span>` : ''}${q.ins ? `<div>${saveBtn(q.ins)}</div>` : ''}` : '').join('');
       const left = iv.qs.map((q, i) => S.asked[key(i)] ? '' : `<button class="line-btn" data-ask="${S.person}|${i}">${q.q}</button>`).join('');
+      const free = (S.free || {})[S.person] || [], freeLeft = FREE_MAX - free.length;
+      const freeChat = free.map(f => `<div class="bubble-q" data-notr>${esc(f.q)}</div><div class="bubble-a ${f.ins && f.kind === 'good' ? 'good' : ''}" data-notr>${esc(f.a)}</div>${KIND_TIP[f.kind] ? `<span class="tip">${KIND_TIP[f.kind]}</span>` : ''}${f.ins ? `<div>${saveBtn(f.ins)}</div>` : ''}`).join('');
       body += `<div style="border-top:1px solid var(--line);padding-top:16px;display:flex;flex-direction:column;gap:12px">
         <div class="person">${av(S.person, 48, iv.mood)}<div><b style="font-weight:600">${iv.who}</b><div style="font-size:12px;color:var(--mute)">${iv.note}</div></div></div>
-        ${chat || '<span style="color:var(--mute)">Выбери, с какого вопроса начать.</span>'}
-        ${left ? `<div style="display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:12px"><span class="label">Спросить</span><div style="display:flex;gap:8px;flex-wrap:wrap">${left}</div></div>` : ''}
+        ${chat}${freeChat}
+        ${!chat && !freeChat ? '<span style="color:var(--mute)">Напиши свой вопрос или выбери готовый.</span>' : ''}
+        <div style="display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--line);padding-top:12px">
+          <span class="label">Задай свой вопрос</span>
+          ${S.freeBusy ? `<div class="person" style="color:var(--mute)">${av(S.person, 28, iv.mood)}<span>${esc(PEOPLE[S.person].name)} думает…</span></div>`
+            : freeLeft > 0 ? `<div class="askrow"><input id="freeq" type="text" maxlength="300" placeholder="Например: «Что вы делали, когда…?»" value="${esc(S.freeDraft || '')}"><button class="btn" data-freeask>Спросить</button></div><span style="font-size:12px;color:var(--mute)">Своих вопросов осталось: ${freeLeft}. Совет: спрашивай о том, что человек делал, а не что он думает.</span>`
+            : '<span style="font-size:13px;color:var(--mute)">Ты задала все свои вопросы этому человеку.</span>'}
+          ${S.freeErr ? `<span style="font-size:13px;color:var(--rose)">${S.freeErr}</span>` : ''}
+          ${left ? `<span class="label" style="margin-top:4px">Или выбери готовый</span><div style="display:flex;gap:8px;flex-wrap:wrap">${left}</div>` : ''}
+        </div>
       </div>`;
     } else body += `<p class="serif it" style="color:var(--mute);margin:0">Выбери, с кем поговорить. Каждый разговор занимает один рабочий день.</p>`;
   }
@@ -747,7 +788,7 @@ function render() {
   document.documentElement.lang = LANG;
   document.title = LANG === 'en' ? trText(TITLES[S.view]) : TITLES[S.view];
 }
-app.addEventListener('input', e => { if (e.target.id === 'libq') { S.q = e.target.value; render(); } });
+app.addEventListener('input', e => { if (e.target.id === 'freeq') { S.freeDraft = e.target.value; return; } if (e.target.id === 'libq') { S.q = e.target.value; render(); } });
 app.addEventListener('click', e => {
   if (e.target.matches('[data-auth-bg]')) { S.auth = null; return render(); }
   if (e.target.matches('[data-help-bg]')) { S.help = false; return render(); }
@@ -789,11 +830,13 @@ app.addEventListener('click', e => {
   if (d.scause) return scriptAnswer('cause', d.scause);
   if (d.sfix) return scriptAnswer('fix', d.sfix);
   if ('sev' in d) return scriptAnswer('ev');
+  if ('freeask' in d) return askFree();
   if ('send' in d) return aiSend();
   if ('finish' in d) return aiFinish();
   if ('submit' in d) { if (S.cause && S.fix) { evaluate(); go('result'); } }
 });
 document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'freeq') { e.preventDefault(); askFree(); return; }
   if (e.key === 'Enter' && S.auth && document.activeElement && document.activeElement.closest('.modal') && document.activeElement.tagName === 'INPUT') { e.preventDefault(); authSubmit(); return; }
   if (e.key === 'Escape' && (S.auth || S.help || S.story != null)) { S.auth = null; S.help = false; S.story = null; render(); }
 });
