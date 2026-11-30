@@ -351,10 +351,19 @@ input:focus{outline:2px solid var(--amber);outline-offset:1px}
 .pfacts{margin:0;padding-left:20px;color:var(--soft);line-height:1.65;font-size:14px}
 .plesson{border-left:2px solid var(--amber);padding:4px 0 4px 16px;display:flex;flex-direction:column;gap:6px}
 @media (max-width:700px){.ptabs{grid-template-columns:1fr}}
+.qprompt{margin:0;font-size:clamp(17px,2vw,20px);line-height:1.6;color:var(--ink)}
+.qopt.ok{border-color:var(--teal);background:rgba(95,179,168,.12)}
+.qopt.bad{border-color:var(--rose);background:rgba(227,154,140,.1)}
+.qopt.dim{opacity:.55}
+.qopt:disabled{cursor:default}
+.qwrong{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.qwrong small{color:var(--mute)}
+.qwrong p{margin:6px 0 0;color:var(--soft);font-size:14px;line-height:1.55}
+.chips button:disabled{opacity:.45;cursor:not-allowed}
 </style>
 <script>
 /* If the browser shows an old saved copy of the site, load the newest version automatically. */
-(function () { var V = '19';
+(function () { var V = '20';
   fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
     t = (t || '').trim(); var key = 'bpm-upd-' + t;
     try { if (t && t !== V && !sessionStorage.getItem(key)) { sessionStorage.setItem(key, '1'); location.replace(location.pathname + '?v=' + t); } } catch (e) {}
@@ -364,12 +373,12 @@ input:focus{outline:2px solid var(--amber);outline-offset:1px}
 <body>
 <div id="app"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="cases.js?v=19"></script>
-<script src="library.js?v=19"></script>
-<script src="stories.js?v=19"></script>
-<script src="stories_long.js?v=19"></script>
-<script src="practice.js?v=19"></script>
-<script src="en.js?v=19"></script>
-<script src="app.js?v=19"></script>
+<script src="cases.js?v=20"></script>
+<script src="library.js?v=20"></script>
+<script src="stories.js?v=20"></script>
+<script src="stories_long.js?v=20"></script>
+<script src="practice.js?v=20"></script>
+<script src="en.js?v=20"></script>
+<script src="app.js?v=20"></script>
 </body>
 </html>

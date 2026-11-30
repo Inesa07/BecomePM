@@ -637,6 +637,52 @@ function trainer() {
     : `<p style="margin:0;color:var(--mute)">Вспомни, что это значит, — и проверь себя.</p><button class="btn" data-wflip style="align-self:flex-start">Показать значение</button>`}
   </div>`;
 }
+/* ---------- word test: check the words you already know ---------- */
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+function quizStart() {
+  const pool = S.qsrc === 'all' ? GLOSSARY : GLOSSARY.filter(g => KNOWN.includes(g.t));
+  const words = shuffle(pool).slice(0, 10);
+  S.qz = { i: 0, picked: null, right: 0, wrong: [], list: words.map((w, n) => {
+    const same = shuffle(GLOSSARY.filter(g => g.t !== w.t && g.g === w.g)), other = shuffle(GLOSSARY.filter(g => g.t !== w.t && g.g !== w.g));
+    const opts = shuffle([w, ...same.concat(other).slice(0, 3)]);
+    return { w: w.t, type: n % 2 ? 'term' : 'def', opts: opts.map(o => o.t) };
+  }) };
+}
+function quiz() {
+  const known = GLOSSARY.filter(g => KNOWN.includes(g.t)).length;
+  if (!S.qsrc) S.qsrc = known >= 4 ? 'known' : 'all';
+  const W = t => GLOSSARY.find(g => g.t === t);
+  if (!S.qz) return `<div class="card flash">
+    <span class="label" style="color:var(--amber)">Тест</span>
+    <span class="serif" style="font-size:clamp(26px,3.5vw,34px);line-height:1.2">Проверь, что ты помнишь</span>
+    <p style="margin:0;color:var(--soft);line-height:1.65">10 вопросов: по значению найти слово или по слову найти значение. Ошибки можно вернуть в тренировку.</p>
+    <div class="chips"><button class="${S.qsrc === 'known' ? 'on' : ''}" data-qsrc="known" ${known < 4 ? 'disabled' : ''}><span>Выученные слова</span> · <span>${known}</span></button><button class="${S.qsrc === 'all' ? 'on' : ''}" data-qsrc="all"><span>Все слова</span> · <span>${GLOSSARY.length}</span></button></div>
+    ${known < 4 ? '<p style="margin:0;font-size:13px;color:var(--mute)">Отметь хотя бы 4 слова как выученные, чтобы проверить только их.</p>' : ''}
+    <button class="btn" data-qstart style="align-self:flex-start">Начать тест</button>
+  </div>`;
+  const z = S.qz;
+  if (z.i >= z.list.length) {
+    const n = z.list.length, wrongKnown = z.wrong.filter(t => KNOWN.includes(t));
+    return `<div class="card flash">
+      <span class="label" style="color:var(--amber)">Результат теста</span>
+      <span class="serif" style="font-size:clamp(30px,4vw,40px)"><span>${z.right} из ${n}</span></span>
+      <p style="margin:0;color:var(--soft)">${z.right === n ? 'Идеально — ты знаешь все эти слова.' : z.right >= n * 0.7 ? 'Хороший результат. Повтори слова с ошибками.' : 'Стоит ещё потренироваться — это нормально.'}</p>
+      ${z.wrong.length ? `<div style="display:flex;flex-direction:column;gap:8px"><span class="label">Ошибки</span>${z.wrong.map(t => { const g = W(t); return `<div class="qwrong"><b class="serif">${g.t}</b> <small>${g.en}</small><p>${firstSentence(g.d)}</p></div>`; }).join('')}</div>` : ''}
+      <div style="display:flex;gap:10px;flex-wrap:wrap">${wrongKnown.length ? `<button class="btn" data-qback><span>Вернуть ошибки в тренировку</span> · <span>${wrongKnown.length}</span></button>` : ''}<button class="${wrongKnown.length ? 'line-btn' : 'btn'}" data-qstart>Пройти ещё раз</button><button class="line-btn" data-qnew>Выбрать слова</button></div>
+    </div>`;
+  }
+  const q = z.list[z.i], w = W(q.w), done = z.picked != null;
+  const mask = t => { let r = t; [w.t, ...w.en.split(/[,/]/)].map(x => x.trim()).filter(x => x.length > 2).forEach(x => { r = r.replace(new RegExp(x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'), '…'); }); return r; };
+  const prompt = q.type === 'def' ? `<span class="label">Какое слово подходит?</span><p class="qprompt">${mask(firstSentence(w.d))}</p>` : `<span class="label">Что значит это слово?</span><span class="serif" style="font-size:clamp(30px,4vw,40px);line-height:1.15">${w.t}</span><span style="color:var(--mute)">${w.en}</span>`;
+  const opt = (t, k) => { const g = W(t), cls = !done ? '' : t === w.t ? 'ok' : k === z.picked ? 'bad' : 'dim'; return `<button class="pitem qopt ${cls}" data-qopt="${k}" ${done ? 'disabled' : ''}>${q.type === 'def' ? `<span><b>${g.t}</b> <small style="color:var(--mute)">${g.en}</small></span>` : `<span>${firstSentence(g.d)}</span>`}</button>`; };
+  return `<div class="card flash">
+    <div style="display:flex;justify-content:space-between;gap:10px;align-items:center"><span class="label" style="color:var(--amber)"><span>Вопрос ${z.i + 1} из ${z.list.length}</span></span><span style="font-size:13px;color:var(--mute)"><span>Верно:</span> <span>${z.right}</span></span></div>
+    <div class="bar" style="height:4px"><i style="width:${Math.round(z.i / z.list.length * 100)}%"></i></div>
+    ${prompt}
+    <div class="popts">${q.opts.map(opt).join('')}</div>
+    ${done ? `<div class="presult ${q.opts[z.picked] === w.t ? 'good' : 'bad'}"><span class="serif" style="font-size:20px">${q.opts[z.picked] === w.t ? 'Верно!' : 'Не совсем'}</span><p style="margin:0;line-height:1.65"><b>${w.t}</b> — <span>${w.d}</span></p><p class="ex" style="margin:0">${w.ex}</p></div><button class="btn" data-qnext style="align-self:flex-start">${z.i + 1 < z.list.length ? 'Дальше →' : 'Посмотреть результат'}</button>` : ''}
+  </div>`;
+}
 function dictionary() {
   const q = (S.q || '').toLowerCase(), grp = S.dgroup || '', mode = S.gmode || 'list';
   const word = GLOSSARY[todayN() % GLOSSARY.length], pct = Math.round(KNOWN.length / GLOSSARY.length * 100);
@@ -645,8 +691,9 @@ function dictionary() {
     <div class="card sidecard wod"><span class="label" style="color:var(--amber)">Слово дня</span><div><span class="serif" style="font-size:24px">${word.t}</span> <span style="color:var(--mute);font-size:13px">${word.en}</span></div><p>${word.d}</p></div>
     <div class="card sidecard"><span class="label">Выучено</span><span class="serif" style="font-size:30px">${KNOWN.length} <span style="font-size:15px;color:var(--mute)">из ${GLOSSARY.length}</span></span><div class="bar" style="height:5px"><i style="width:${pct}%;background:var(--teal)"></i></div><button class="${mode === 'train' ? 'line-btn' : 'btn'}" data-gmode="${mode === 'train' ? 'list' : 'train'}">${mode === 'train' ? 'К списку слов' : 'Тренироваться'}</button></div>
   </div>
-  <div class="seg" role="tablist"><button role="tab" aria-selected="${mode === 'list'}" class="${mode === 'list' ? 'on' : ''}" data-gmode="list">Все слова</button><button role="tab" aria-selected="${mode === 'train'}" class="${mode === 'train' ? 'on' : ''}" data-gmode="train">Тренировка</button></div>`;
+  <div class="seg" role="tablist"><button role="tab" aria-selected="${mode === 'list'}" class="${mode === 'list' ? 'on' : ''}" data-gmode="list">Все слова</button><button role="tab" aria-selected="${mode === 'train'}" class="${mode === 'train' ? 'on' : ''}" data-gmode="train">Тренировка</button><button role="tab" aria-selected="${mode === 'quiz'}" class="${mode === 'quiz' ? 'on' : ''}" data-gmode="quiz">Тест</button></div>`;
   if (mode === 'train') return top + trainer();
+  if (mode === 'quiz') return top + quiz();
   const items = GLOSSARY.filter(g => (!grp || g.g === grp) && (!q || (g.t + ' ' + g.en + ' ' + g.d).toLowerCase().includes(q)));
   const row = g => { const open = S.openWord === g.t, known = KNOWN.includes(g.t);
     return `<div class="wrow ${open ? 'open' : ''}"><button class="whead" data-word="${esc(g.t)}" aria-expanded="${open}"><span class="wterm"><b class="serif">${g.t}</b><small>${g.en}</small></span><span class="wshort">${firstSentence(g.d)}</span>${known ? '<span class="wknown" title="Выучено">✓</span>' : ''}<span class="wchev" aria-hidden="true">${open ? '−' : '+'}</span></button>
@@ -1015,7 +1062,13 @@ app.addEventListener('click', e => {
   if (d.spage != null) { S.spage = +d.spage; render(); const m = app.querySelector('.storymodal'); if (m) m.scrollTop = 0; return; }
   if (d.story != null && d.story !== '') { S.story = d.story === 'close' ? null : +d.story; S.spage = 0; render(); const m = app.querySelector('.storymodal'); if (m) m.scrollTop = 0; return; }
   if (d.sfilter) { S.sfilter = d.sfilter; return render(); }
-  if (d.gmode) { S.gmode = d.gmode; S.flip = false; return render(); }
+  if (d.gmode) { S.gmode = d.gmode; S.flip = false; if (d.gmode === 'quiz') S.qz = null; return render(); }
+  if (d.qsrc) { S.qsrc = d.qsrc; return render(); }
+  if (b.hasAttribute('data-qstart')) { quizStart(); return render(); }
+  if (b.hasAttribute('data-qnew')) { S.qz = null; return render(); }
+  if (d.qopt != null && S.qz && S.qz.picked == null) { const z = S.qz, q = z.list[z.i]; z.picked = +d.qopt; if (q.opts[z.picked] === q.w) { z.right++; XP += 2; persist(); } else z.wrong.push(q.w); return render(); }
+  if (b.hasAttribute('data-qnext') && S.qz) { const z = S.qz; z.i++; z.picked = null; if (z.i >= z.list.length) { track('word_quiz', null, { src: S.qsrc, right: z.right, total: z.list.length }); saveProgress(); } return render(); }
+  if (b.hasAttribute('data-qback') && S.qz) { KNOWN = KNOWN.filter(t => !S.qz.wrong.includes(t)); store.set('becomepm-words', KNOWN); persist(); saveProgress(); S.gmode = 'train'; S.flip = false; S.fc = 0; return render(); }
   if (d.dgroup != null) { S.dgroup = d.dgroup; return render(); }
   if (d.tgroup != null) { S.tgroup = d.tgroup; S.fc = 0; S.flip = false; return render(); }
   if (d.word) { S.openWord = S.openWord === d.word ? null : d.word; return render(); }
