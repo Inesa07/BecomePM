@@ -150,7 +150,7 @@ const authArea = () => user
   : `<button class="line-btn" data-auth="login" style="font-size:14px;min-height:40px">Войти</button><button class="btn" data-auth="signup" style="padding:9px 18px;min-height:40px;font-size:14px">Регистрация</button>`;
 const header = (extra = '') => `<header class="top">${logo()}<nav class="topnav">${extra}<button class="navlink" data-go="hub">Кейсы</button><button class="navlink" data-lib="glossary">Словарь</button><button class="navlink" data-help="open">Как играть</button>${authArea()}</nav></header>`;
 const saveBtn = (k, label = '+ Сохранить инсайт') => S.ins.includes(k) ? `<button class="done" data-save="${k}">✓ Сохранено</button>` : `<button class="ghost" data-save="${k}">${label}</button>`;
-const footer = () => `<footer class="foot"><div>${logo()}<p>Игра-симулятор для будущих продакт-менеджеров. Все компании и люди в кейсах выдуманы.</p></div><p class="foot-small">Сделано Inesa · ${new Date().getFullYear()}</p></footer>`;
+const footer = () => `<footer class="foot"><div>${logo()}<p>Игра-симулятор для будущих продакт-менеджеров. Все компании и люди в кейсах выдуманы.</p></div><div style="display:flex;flex-direction:column;gap:8px;align-items:flex-start"><p class="foot-small" style="margin:0">Сделано Inesa · ${new Date().getFullYear()}</p><button class="navlink" data-fb="open" style="padding:0;min-height:0;font-size:13px;color:var(--amber)">Сообщить о проблеме или идее</button></div></footer>`;
 
 /* ---------- actions ---------- */
 function openSource(id) {
@@ -315,7 +315,7 @@ function work() {
     <nav class="side" aria-label="Источники">
       <span class="hide-m" style="padding:4px 8px 18px">${logo()}</span>
       <span class="label hide-m" style="padding:6px 10px">Источники</span>${nav}
-      <div class="hide-m" style="margin-top:auto;display:flex;flex-direction:column;gap:8px"><button class="line-btn" data-lib="glossary" style="font-size:13px">Словарь продакта</button><button class="line-btn" data-help="open" style="font-size:13px">Как играть</button><button class="line-btn" data-go="hub" style="font-size:13px">← Все кейсы</button></div>
+      <div class="hide-m" style="margin-top:auto;display:flex;flex-direction:column;gap:8px"><button class="line-btn" data-lib="glossary" style="font-size:13px">Словарь продакта</button><button class="line-btn" data-help="open" style="font-size:13px">Как играть</button><button class="line-btn" data-fb="open" style="font-size:13px">Идея или проблема?</button><button class="line-btn" data-go="hub" style="font-size:13px">← Все кейсы</button></div>
     </nav>
     <main class="main">${topBar()}${mentorTip()}${nudge}${warn}${sourceView()}</main>
     <aside class="aside">${insightsPanel()}</aside>
@@ -913,6 +913,33 @@ function authModal() {
     <button class="btn" data-authsubmit ${S.authBusy ? 'disabled' : ''}>${S.authBusy ? 'Подожди…' : signup ? 'Создать аккаунт' : 'Войти'}</button>
     <span style="font-size:12px;color:var(--mute);text-align:center">${signup ? 'Пароль — минимум 6 символов. Играть можно и без аккаунта.' : 'Нет аккаунта? Переключись на «Регистрация»'}</span>`);
 }
+function feedbackModal() {
+  if (!S.fb) return '';
+  const kinds = [['problem', 'Проблема'], ['idea', 'Идея'], ['other', 'Другое']];
+  const wrap = inner => `<div class="modal-bg" data-fb-bg><div class="modal card" role="dialog" aria-modal="true" aria-label="Сообщить о проблеме или идее" style="width:min(520px,100%)"><button class="line-btn" data-fb="close" aria-label="Закрыть" style="position:absolute;right:14px;top:14px;min-height:36px;padding:4px 12px">✕</button>${inner}</div></div>`;
+  if (S.fb === 'sent') return wrap(`<div style="display:flex;flex-direction:column;gap:14px;align-items:flex-start">${SPARK}<span class="serif" style="font-size:24px">Спасибо!</span><p style="margin:0;color:var(--soft);line-height:1.7">Сообщение отправлено. Я читаю каждое и стараюсь сделать Become PM лучше.</p><button class="btn" data-fb="close">Закрыть</button></div>`);
+  const k = S.fbKind || 'idea';
+  return wrap(`<span class="serif" style="font-size:24px;padding-right:44px">Нашла проблему или есть идея?</span>
+    <p style="margin:0;color:var(--soft);line-height:1.6;font-size:14px">Напиши, что сломалось, что неудобно или что добавить. Это читает автор сайта.</p>
+    <div class="chips" role="radiogroup" aria-label="Тип сообщения">${kinds.map(([v, n]) => `<button role="radio" aria-checked="${k === v}" class="${k === v ? 'on' : ''}" data-fbkind="${v}">${n}</button>`).join('')}</div>
+    <label for="fb-text" style="display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--soft)">${k === 'problem' ? 'Что случилось? Где это было?' : k === 'idea' ? 'Какая идея?' : 'Сообщение'}<textarea id="fb-text" class="inp" rows="5" maxlength="2000" style="resize:vertical;min-height:110px;font:inherit;line-height:1.5">${esc(S.fbText || '')}</textarea></label>
+    <label for="fb-mail" style="display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--soft)">Email для ответа — по желанию<input id="fb-mail" type="email" autocomplete="email" class="inp" value="${esc(S.fbMail ?? (user && user.email) ?? '')}"></label>
+    ${S.fbErr ? `<p class="fberr" style="margin:0;color:var(--rose);font-size:14px">${S.fbErr}</p>` : ''}
+    <button class="btn" data-fbsend ${S.fbBusy ? 'disabled' : ''} style="align-self:flex-start">${S.fbBusy ? 'Отправляю…' : 'Отправить'}</button>`);
+}
+async function sendFeedback() {
+  const text = (S.fbText || '').trim();
+  if (text.length < 5) { S.fbErr = 'Напиши хотя бы пару слов.'; return render(); }
+  if (!sb) { S.fbErr = 'Не получилось отправить. Попробуй позже.'; return render(); }
+  S.fbBusy = true; S.fbErr = ''; render();
+  const mail = (S.fbMail ?? (user && user.email) ?? '').trim().slice(0, 200);
+  try {
+    const { error } = await sb.from('becomepm_feedback').insert({ visitor: VISITOR, user_id: user ? user.id : null, kind: S.fbKind || 'idea', message: text.slice(0, 2000), email: mail || null, page: S.view, case_id: ['brief', 'work', 'decide', 'result'].includes(S.view) ? S.caseId : null, lang: LANG, theme: THEME, agent: navigator.userAgent.slice(0, 200) });
+    if (error) throw error;
+    S.fb = 'sent'; S.fbText = ''; S.fbMail = undefined;
+  } catch (e) { console.warn('feedback failed', e); S.fbErr = 'Не получилось отправить. Попробуй позже.'; }
+  S.fbBusy = false; render();
+}
 function helpModal() {
   if (!S.help) return '';
   return `<div class="modal-bg" data-help-bg><div class="modal card" role="dialog" aria-modal="true" aria-label="Как играть" style="width:min(560px,100%);max-height:calc(100vh - 32px);overflow:auto">
@@ -983,6 +1010,7 @@ function shell(inner) {
       <div class="menu-foot">
         <button class="menu-lv" data-nav="path">${av('me', 34)}<span style="flex:1;display:flex;flex-direction:column;gap:5px;text-align:left"><span style="font-size:12px"><b>Ур. ${lv.n}</b> <span style="color:var(--mute)">· ${lv.name}</span></span><span class="bar"><i style="width:${levelPct()}%"></i></span></span></button>
         <button class="menu-help" data-help="open">Как играть</button>
+        <button class="menu-help" data-fb="open">Идея или проблема?</button>
       </div>
     </nav>
     <div class="shell-main"><div class="shell-top">${themePick()}${langSwitch()}${authArea()}</div>${inner}${footer()}</div>
@@ -1031,12 +1059,14 @@ function render() {
   const focusQ = document.activeElement && document.activeElement.id === 'libq';
   const fresh_ = S.view !== render.last; render.last = S.view;
   const storyStay = S.story != null && render.lastStory != null; render.lastStory = S.story;
-  app.innerHTML = (SHELL_VIEWS.includes(S.view) ? shell(VIEWS[S.view]()) : VIEWS[S.view]()) + authModal() + helpModal() + storyModal() + eventModal();
-  const f = app.querySelector('.modal input'); if (f) f.focus();
+  const fbStay = !!S.fb && !!render.lastFb; render.lastFb = S.fb;
+  app.innerHTML = (SHELL_VIEWS.includes(S.view) ? shell(VIEWS[S.view]()) : VIEWS[S.view]()) + authModal() + helpModal() + feedbackModal() + storyModal() + eventModal();
+  const f = app.querySelector('.modal input, .modal textarea'); if (f && !S.fbFocused) { f.focus(); if (S.fb) S.fbFocused = true; }
   if (focusQ) { const i = document.getElementById('libq'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }
   { const on = app.querySelector('.menu-items .on'); if (on && fresh_ && innerWidth <= 900) on.scrollIntoView({ inline: 'center', block: 'nearest' }); }
   if (storyStay) app.querySelectorAll('.storymodal, .storymodal').forEach(e => { e.style.animation = 'none'; if (e.parentNode) e.parentNode.style.animation = 'none'; });
   if (!fresh_) app.querySelectorAll('.pagein').forEach(e => e.style.animation = 'none');
+  if (fbStay) app.querySelectorAll('[data-fb-bg], [data-fb-bg] .modal').forEach(e => e.style.animation = 'none');
   const t = app.querySelector('.toast');
   if (t) setTimeout(() => { t.style.transition = 'opacity .4s'; t.style.opacity = '0'; setTimeout(() => t.remove(), 400); }, 2600);
   translateDom(app);
@@ -1044,17 +1074,21 @@ function render() {
   document.documentElement.lang = LANG;
   document.title = LANG === 'en' ? trText(TITLES[S.view]) : TITLES[S.view];
 }
-app.addEventListener('input', e => { if (e.target.id === 'freeq') { S.freeDraft = e.target.value; return; } if (e.target.id === 'libq') { S.q = e.target.value; render(); } });
+app.addEventListener('input', e => { if (e.target.id === 'fb-text') { S.fbText = e.target.value; if (S.fbErr) { S.fbErr = ''; const x = app.querySelector('.fberr'); if (x) x.remove(); } return; } if (e.target.id === 'fb-mail') { S.fbMail = e.target.value; return; } if (e.target.id === 'freeq') { S.freeDraft = e.target.value; return; } if (e.target.id === 'libq') { S.q = e.target.value; render(); } });
 app.addEventListener('click', e => {
   if (S.themeOpen && !e.target.closest('.themewrap')) { S.themeOpen = false; render(); }
   if (e.target.matches('[data-auth-bg]')) { S.auth = null; return render(); }
   if (e.target.matches('[data-help-bg]')) { S.help = false; return render(); }
+  if (e.target.matches('[data-fb-bg]')) { S.fb = null; S.fbFocused = false; return render(); }
   if (e.target.matches('[data-story-bg]')) { S.story = null; return render(); }
   const b = e.target.closest('button');
   if (!b) return;
   const d = b.dataset;
   if (b.hasAttribute('data-themeopen')) { S.themeOpen = !S.themeOpen; return render(); }
   if (d.theme) { setTheme(d.theme); track('theme', null, { to: d.theme }); return render(); }
+  if (d.fb) { if (d.fb === 'open') { S.fb = 'form'; S.fbErr = ''; S.fbFocused = false; track('feedback_open', S.caseId); } else { S.fb = null; S.fbFocused = false; } return render(); }
+  if (d.fbkind) { S.fbKind = d.fbkind; return render(); }
+  if (b.hasAttribute('data-fbsend')) { sendFeedback(); return; }
   if (d.lang) { track('lang', null, { to: d.lang }); LANG = d.lang; try { localStorage.setItem('becomepm-lang', LANG); } catch (e) {} return render(); }
   if (d.help) { S.help = d.help === 'open'; return render(); }
   if (d.auth) { S.auth = d.auth === 'close' ? null : d.auth; S.authErr = ''; return render(); }
@@ -1120,7 +1154,7 @@ document.addEventListener('keydown', e => {
   if (S.story != null && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { const max = storyPages(STORIES[S.story]).length - 1; S.spage = Math.max(0, Math.min(max, (S.spage || 0) + (e.key === 'ArrowRight' ? 1 : -1))); return render(); }
   if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'freeq') { e.preventDefault(); askFree(); return; }
   if (e.key === 'Enter' && S.auth && document.activeElement && document.activeElement.closest('.modal') && document.activeElement.tagName === 'INPUT') { e.preventDefault(); authSubmit(); return; }
-  if (e.key === 'Escape' && (S.auth || S.help || S.story != null)) { S.auth = null; S.help = false; S.story = null; render(); }
+  if (e.key === 'Escape' && (S.auth || S.help || S.fb || S.themeOpen || S.story != null)) { S.auth = null; S.help = false; S.fb = null; S.fbFocused = false; S.themeOpen = false; S.story = null; render(); }
 });
 track('page_view', null, { view: S.view, lang: LANG, first: true });
 render();

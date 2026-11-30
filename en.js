@@ -3761,5 +3761,21 @@ window.BPM_EN = {
 "Графит": "Graphite",
 "Сумерки": "Dusk",
 "Лес": "Forest",
-"Утро": "Morning"
+"Утро": "Morning",
+"Email для ответа — по желанию": "Email for a reply — optional",
+"Идея": "Idea",
+"Проблема": "Problem",
+"Идея или проблема?": "Idea or problem?",
+"Какая идея?": "What’s the idea?",
+"Сообщение": "Message",
+"Напиши хотя бы пару слов.": "Write at least a few words.",
+"Напиши, что сломалось, что неудобно или что добавить. Это читает автор сайта.": "Tell me what broke, what’s inconvenient or what to add. The site’s author reads this.",
+"Нашла проблему или есть идея?": "Found a problem or have an idea?",
+"Отправляю…": "Sending…",
+"Сообщение отправлено. Я читаю каждое и стараюсь сделать Become PM лучше.": "Your message was sent. I read every one and try to make Become PM better.",
+"Сообщить о проблеме или идее": "Report a problem or idea",
+"Спасибо!": "Thank you!",
+"Тип сообщения": "Message type",
+"Что случилось? Где это было?": "What happened? Where was it?",
+"Не получилось отправить. Попробуй позже.": "Couldn’t send. Please try again later."
 };
