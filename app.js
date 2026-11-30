@@ -54,7 +54,7 @@ const persist = () => { store.set('becomepm-xp2', XP); store.set('becomepm-cases
 const C = () => CASES.find(c => c.id === S.caseId) || CASES[0];
 const INS = () => C().ins;
 const app = document.getElementById('app');
-const go = v => { S.view = v; S.last = null; render(); window.scrollTo(0, 0); };
+const go = v => { if (v !== S.view) { track('page_view', ['brief', 'work', 'decide', 'result'].includes(v) ? S.caseId : null, { view: v, lang: LANG }); if (v === 'work' && S.view === 'brief') track('case_work', S.caseId); if (v === 'decide') track('case_decide', S.caseId); } S.view = v; S.last = null; render(); window.scrollTo(0, 0); };
 const level = () => { let i = 0; LEVELS.forEach((l, k) => { if (XP >= l[0]) i = k; }); const next = LEVELS[i + 1]; return { n: i + 1, name: LEVELS[i][1], from: LEVELS[i][0], to: next ? next[0] : LEVELS[i][0] + 300 }; };
 const levelPct = () => { const lv = level(); return Math.min(100, Math.round((XP - lv.from) / (lv.to - lv.from) * 100)); };
 const SIMS = () => CASES.filter(c => !c.real), REALS = () => CASES.filter(c => c.real);
@@ -62,7 +62,7 @@ const unlocked = c => { if (c.real) { const k = REALS().indexOf(c), sim = SIMS()
 const nextCase = () => CASES.find(c => !c.real && !PROG[c.id] && unlocked(c)) || CASES[0];
 const supportOf = h => { let pro = 0, con = 0; S.ins.forEach(k => { const i = INS()[k]; if (i.hyp === h) { i.s > 0 ? pro++ : con++; } }); return { pro, con }; };
 const daysLeft = () => MAX_DAY - S.day;
-const startCase = id => { S = Object.assign(fresh(id), { view:'brief', auth:null }); render(); window.scrollTo(0, 0); };
+const startCase = id => { track('case_start', id, { lang: LANG }); S = Object.assign(fresh(id), { view:'brief', auth:null }); render(); window.scrollTo(0, 0); };
 
 /* ---------- accounts (Supabase) ---------- */
 const SB_URL = 'https://hugsvebdqfmvpleqitym.supabase.co';
@@ -130,6 +130,14 @@ if (sb) {
   sb.auth.onAuthStateChange((ev, session) => { if (ev === 'SIGNED_IN' || ev === 'SIGNED_OUT') setUser(session && session.user); });
 }
 
+
+/* ---------- product analytics (anonymous events → Supabase table becomepm_events) ---------- */
+const VISITOR = (() => { let v = store.get('becomepm-visitor', null); if (!v) { v = Math.random().toString(36).slice(2) + Date.now().toString(36); store.set('becomepm-visitor', v); } return v; })();
+function track(name, caseId, props) {
+  if (!sb || window.BPM_NO_TRACK) return;
+  try { sb.from('becomepm_events').insert({ visitor: VISITOR, name, case_id: caseId || null, props: props || {} }).then(() => {}, () => {}); } catch (e) {}
+}
+
 /* ---------- shared pieces ---------- */
 const logo = () => `<button class="logo" data-go="home"><b>B</b><span>Become PM</span></button>`;
 const authArea = () => user
@@ -180,6 +188,7 @@ async function askFree() {
     const raw = (await r.json()).reply || '';
     const j = JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1));
     const ins = keys.includes(j.ins) ? j.ins : null;
+    track('free_question', S.caseId, { kind: j.kind });
     list.push({ q, a: String(j.reply || '…'), kind: KIND_TIP[j.kind] ? j.kind : 'good', ins });
   } catch (e) {
     console.warn('interview AI failed', e);
@@ -434,6 +443,7 @@ function evaluate() {
   const p = PROG[c.id] || {};
   PROG[c.id] = { grade: better(p.grade, grade), bestScore: Math.max(p.bestScore || 0, score), plays: (p.plays || 0) + 1, last: new Date().toISOString() };
   persist(); saveProgress();
+  track('case_finish', c.id, { grade, score, days: S.day, insights: S.ins.length, ai: S.aiQuality != null });
 }
 function result() {
   const c = C(), R = S.result, good = S.fix === c.bestFix, o = c.outcome;
@@ -796,6 +806,41 @@ function shell(inner) {
   </div>`;
 }
 
+
+/* ---------- dictionary hints inside cases: underline PM words, show meaning on hover/tap ---------- */
+const GL_PATTERNS = [
+  ['Удержание', 'удержани[а-яё]*|retention'], ['Отток', 'отток[а-яё]*|churn'], ['Конверсия', 'конверси[а-яё]*|conversion'],
+  ['Воронка', 'воронк[а-яё]*|funnel'], ['Когорта', 'когорт[а-яё]*|cohorts?'], ['Сегмент', 'сегмент[а-яё]*|segments?'],
+  ['DAU / MAU', 'DAU|MAU'], ['LTV', 'LTV'], ['CAC', 'CAC'], ['Инсайт', 'инсайт[а-яё]*|insights?'], ['Гипотеза', 'гипотез[а-яё]*|hypothes[ie]s'],
+  ['MVP', 'MVP'], ['A/B-тест', 'A/B-тест[а-яё]*|A/B tests?'], ['Фича', 'фич[а-яё]*|features?'], ['Онбординг', 'онбординг[а-яё]*|onboarding'],
+  ['Стейкхолдер', 'стейкхолдер[а-яё]*|stakeholders?'], ['Вейджер', 'вейджер[а-яё]*|wager'], ['Free chips / фриспины', 'free chips|фриспин[а-яё]*'], ['Спринт', 'спринт[а-яё]*|sprints?']
+];
+const GL_RE = GL_PATTERNS.map(([t, p]) => [t, new RegExp('(^|[^A-Za-zА-Яа-яЁё/])(' + p + ')(?![A-Za-zА-Яа-яЁё])', 'i')]);
+function glossaryHints(root) {
+  if (!root) return;
+  const used = new Set();
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), nodes = [];
+  while (w.nextNode()) nodes.push(w.currentNode);
+  nodes.forEach(n => {
+    const el = n.parentNode;
+    if (!el || el.closest('button,textarea,input,.label,.gl,.tip,[data-notr]')) return;
+    for (const [t, re] of GL_RE) {
+      if (used.has(t)) continue;
+      const m = n.nodeValue.match(re); if (!m) continue;
+      const g = GLOSSARY.find(x => x.t === t); if (!g) continue;
+      used.add(t);
+      const start = m.index + m[1].length, word = m[2];
+      const def = LANG === 'en' ? firstSentence(trText(g.d)) : firstSentence(g.d);
+      const after = n.splitText(start); after.nodeValue = after.nodeValue.slice(word.length);
+      const span = document.createElement('span');
+      span.className = 'gl'; span.tabIndex = 0; span.textContent = word;
+      span.setAttribute('data-tip', (LANG === 'en' ? g.en.split(',')[0] : g.t) + ' — ' + def);
+      el.insertBefore(span, after);
+      break;
+    }
+  });
+}
+
 /* ---------- render & events ---------- */
 const VIEWS = { home, intro, hub, brief, work, decide, result, library, learn, path };
 const TITLES = { home:'Become PM — симулятор продакт-менеджера', intro:'Как играть — Become PM', hub:'Кейсы — Become PM', brief:'Брифинг — Become PM', work:'Работа над кейсом — Become PM', decide:'Защита решения — Become PM', result:'Итог кейса — Become PM', library:'Библиотека продакта — Become PM', learn:'Учить слова — Become PM', path:'Мой путь — Become PM' };
@@ -812,6 +857,7 @@ function render() {
   const t = app.querySelector('.toast');
   if (t) setTimeout(() => { t.style.transition = 'opacity .4s'; t.style.opacity = '0'; setTimeout(() => t.remove(), 400); }, 2600);
   translateDom(app);
+  if (['work', 'brief'].includes(S.view)) app.querySelectorAll('.main section, .main .nudge, .step').forEach(glossaryHints);
   document.documentElement.lang = LANG;
   document.title = LANG === 'en' ? trText(TITLES[S.view]) : TITLES[S.view];
 }
@@ -823,7 +869,7 @@ app.addEventListener('click', e => {
   const b = e.target.closest('button');
   if (!b) return;
   const d = b.dataset;
-  if (d.lang) { LANG = d.lang; try { localStorage.setItem('becomepm-lang', LANG); } catch (e) {} return render(); }
+  if (d.lang) { track('lang', null, { to: d.lang }); LANG = d.lang; try { localStorage.setItem('becomepm-lang', LANG); } catch (e) {} return render(); }
   if (d.help) { S.help = d.help === 'open'; return render(); }
   if (d.auth) { S.auth = d.auth === 'close' ? null : d.auth; S.authErr = ''; return render(); }
   if ('authsubmit' in d) return authSubmit();
@@ -870,5 +916,6 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Enter' && S.auth && document.activeElement && document.activeElement.closest('.modal') && document.activeElement.tagName === 'INPUT') { e.preventDefault(); authSubmit(); return; }
   if (e.key === 'Escape' && (S.auth || S.help || S.story != null)) { S.auth = null; S.help = false; S.story = null; render(); }
 });
+track('page_view', null, { view: S.view, lang: LANG, first: true });
 render();
 }

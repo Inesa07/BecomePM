@@ -313,10 +313,13 @@ input:focus{outline:2px solid var(--amber);outline-offset:1px}
 .stcount{color:var(--mute);font-size:13px}
 .stlong{color:var(--amber);font-weight:600}
 @media(max-width:560px){.stnav{grid-template-columns:1fr 1fr}.stcount{display:none}}
+
+.gl{border-bottom:1px dashed var(--amber);cursor:help;position:relative;outline:none}
+.gl:hover::after,.gl:focus::after{content:attr(data-tip);position:absolute;left:0;top:calc(100% + 8px);z-index:30;width:min(300px,80vw);background:var(--paper);color:#1E1B16;font:400 13px/1.5 Manrope,sans-serif;font-style:normal;letter-spacing:0;text-transform:none;padding:10px 12px;border-radius:8px;box-shadow:0 12px 30px rgba(0,0,0,.5);white-space:normal}
 </style>
 <script>
 /* If the browser shows an old saved copy of the site, load the newest version automatically. */
-(function () { var V = '16';
+(function () { var V = '17';
   fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
     t = (t || '').trim(); var key = 'bpm-upd-' + t;
     try { if (t && t !== V && !sessionStorage.getItem(key)) { sessionStorage.setItem(key, '1'); location.replace(location.pathname + '?v=' + t); } } catch (e) {}
@@ -326,11 +329,11 @@ input:focus{outline:2px solid var(--amber);outline-offset:1px}
 <body>
 <div id="app"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="cases.js?v=16"></script>
-<script src="library.js?v=16"></script>
-<script src="stories.js?v=16"></script>
-<script src="stories_long.js?v=16"></script>
-<script src="en.js?v=16"></script>
-<script src="app.js?v=16"></script>
+<script src="cases.js?v=17"></script>
+<script src="library.js?v=17"></script>
+<script src="stories.js?v=17"></script>
+<script src="stories_long.js?v=17"></script>
+<script src="en.js?v=17"></script>
+<script src="app.js?v=17"></script>
 </body>
 </html>
