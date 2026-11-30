@@ -400,10 +400,23 @@ input:focus{outline:2px solid var(--amber);outline-offset:1px}
 .ivrubric li i{flex:none;width:22px;height:22px;border-radius:50%;border:1px solid var(--line2);display:grid;place-items:center;font-style:normal;font-size:12px}
 .ivrubric li.ok{color:var(--ink)}
 .ivrubric li.ok i{background:var(--teal);border-color:var(--teal);color:var(--onacc)}
+.atiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;margin-bottom:16px}
+.atile{padding:16px 18px;display:flex;flex-direction:column;gap:6px}
+.atile small{font-size:12px;color:var(--mute)}
+.apanel{padding:20px 22px;display:flex;flex-direction:column;gap:12px;margin-bottom:16px}
+.adaily{display:flex;align-items:flex-end;gap:4px;height:140px}
+.adaily div{flex:1;min-width:0;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px}
+.adaily i{display:block;width:100%;max-width:26px;background:var(--amber);border-radius:4px 4px 0 0}
+.adaily small{font-size:10px;color:var(--mute)}
+.agrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+.agrid .apanel{margin-bottom:16px}
+.apages{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px}
+.apages li{display:flex;justify-content:space-between;gap:10px;font-size:14px;color:var(--soft);border-bottom:1px solid var(--line);padding-bottom:6px}
+.apages b{color:var(--ink)}
 </style>
 <script>
 /* If the browser shows an old saved copy of the site, load the newest version automatically. */
-(function () { var V = '29';
+(function () { var V = '30';
   fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
     t = (t || '').trim(); var key = 'bpm-upd-' + t;
     try { if (t && t !== V && !sessionStorage.getItem(key)) { sessionStorage.setItem(key, '1'); location.replace(location.pathname + '?v=' + t); } } catch (e) {}
@@ -413,13 +426,13 @@ input:focus{outline:2px solid var(--amber);outline-offset:1px}
 <body>
 <div id="app"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="cases.js?v=29"></script>
-<script src="library.js?v=29"></script>
-<script src="stories.js?v=29"></script>
-<script src="stories_long.js?v=29"></script>
-<script src="practice.js?v=29"></script>
-<script src="interview.js?v=29"></script>
-<script src="en.js?v=29"></script>
-<script src="app.js?v=29"></script>
+<script src="cases.js?v=30"></script>
+<script src="library.js?v=30"></script>
+<script src="stories.js?v=30"></script>
+<script src="stories_long.js?v=30"></script>
+<script src="practice.js?v=30"></script>
+<script src="interview.js?v=30"></script>
+<script src="en.js?v=30"></script>
+<script src="app.js?v=30"></script>
 </body>
 </html>

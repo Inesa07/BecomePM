@@ -86,7 +86,19 @@ const bestOverall = () => Object.values(PROG).reduce((b, p) => better(b, p.grade
 async function setUser(u) {
   user = u ? { id: u.id, email: u.email, name: (u.user_metadata && u.user_metadata.name) || u.email.split('@')[0] } : null;
   if (user) await syncProgress();
+  IS_ADMIN = false; S.adminData = null;
+  if (user) await loadAdmin();
   render();
+}
+/* ---------- owner analytics: the database itself only answers for the owner's account ---------- */
+let IS_ADMIN = false;
+async function loadAdmin() {
+  if (!sb || !user) return;
+  try {
+    const { data, error } = await sb.rpc('becomepm_admin_stats', { p_days: S.adminDays || 30 });
+    if (error) throw error;
+    IS_ADMIN = true; S.adminData = data; S.adminErr = '';
+  } catch (e) { if (IS_ADMIN) S.adminErr = 'Не получилось загрузить данные. Попробуй обновить.'; }
 }
 function mergeCases(remote) {
   Object.entries(remote || {}).forEach(([id, r]) => {
@@ -146,7 +158,7 @@ function track(name, caseId, props) {
 /* ---------- shared pieces ---------- */
 const logo = () => `<button class="logo" data-go="home"><b>B</b><span>Become PM</span></button>`;
 const authArea = () => user
-  ? `<div style="display:flex;gap:10px;align-items:center">${av('me', 32)}<span style="font-size:14px;font-weight:600">${esc(user.name)}</span><button class="line-btn" data-logout style="font-size:13px;min-height:36px;padding:6px 12px">Выйти</button></div>`
+  ? `<div style="display:flex;gap:10px;align-items:center">${av('me', 32)}<span data-notr style="font-size:14px;font-weight:600">${esc(user.name)}</span><button class="line-btn" data-logout style="font-size:13px;min-height:36px;padding:6px 12px">Выйти</button></div>`
   : `<button class="line-btn" data-auth="login" style="font-size:14px;min-height:40px">Войти</button><button class="btn" data-auth="signup" style="padding:9px 18px;min-height:40px;font-size:14px">Регистрация</button>`;
 const header = (extra = '') => `<header class="top">${logo()}<nav class="topnav">${extra}<button class="navlink" data-go="hub">Кейсы</button><button class="navlink" data-lib="glossary">Словарь</button><button class="navlink" data-help="open">Как играть</button>${authArea()}</nav></header>`;
 const saveBtn = (k, label = '+ Сохранить инсайт') => S.ins.includes(k) ? `<button class="done" data-save="${k}">✓ Сохранено</button>` : `<button class="ghost" data-save="${k}">${label}</button>`;
@@ -940,6 +952,34 @@ function mock() {
   return `<div class="pagein">${head}<div class="card" style="padding:clamp(20px,3vw,28px);display:flex;flex-direction:column;gap:16px;max-width:820px">${bar}${asker}${body}</div></div>`;
 }
 
+function admin() {
+  if (!IS_ADMIN) return `<div class="pagein"><h1 class="serif pageh">Аналитика</h1><p class="lead">Эта страница доступна только владельцу сайта.</p></div>`;
+  const a = S.adminData || {}, t = a.totals || {}, days = S.adminDays || 30;
+  const pct = (x, y) => y ? Math.round(x / y * 100) + '%' : '—';
+  const tile = (label, v, sub) => `<div class="card atile"><span class="label">${label}</span><span class="serif" style="font-size:30px">${v ?? 0}</span>${sub ? `<small>${sub}</small>` : ''}</div>`;
+  const daily = a.daily || [], maxV = Math.max(1, ...daily.map(x => x.visitors));
+  const caseName = id => { const c = CASES.find(x => x.id === id); return c ? `${c.n}. ${c.company}` : id; };
+  const funnel = (a.funnel || []).map(f => `<tr><td>${caseName(f.case)}</td><td>${f.start}</td><td>${f.work}</td><td>${f.decide}</td><td>${f.finish}</td><td><b style="color:var(--amber)">${pct(f.finish, f.start)}</b></td></tr>`).join('');
+  const grades = ['S', 'A', 'B', 'C', 'D'].map(g => `<span class="pill" style="background:var(--panel2);color:var(--ink)">${g}: ${(a.grades || {})[g] || 0}</span>`).join(' ');
+  const PN = { home:'Главная', hub:'Кейсы', practice:'Практика', mock:'Собеседование', library:'Библиотека', path:'Мой путь', brief:'Брифинг', work:'Работа над кейсом', decide:'Защита решения', result:'Итог кейса', intro:'Как играть', learn:'Учить слова' };
+  const pages = (a.pages || []).slice(0, 10).map(p => `<li><span>${PN[p.page] || p.page}</span><b>${p.n}</b></li>`).join('');
+  const KN = { problem:'Проблема', idea:'Идея', other:'Другое' };
+  const fb = (a.feedback || []).map(f => `<div class="qwrong"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><span class="pill" style="background:${f.kind === 'problem' ? 'var(--rose)' : f.kind === 'idea' ? 'var(--teal)' : 'var(--line2)'};color:var(--onacc)">${KN[f.kind] || f.kind}</span><small><span data-notr>${new Date(f.at).toLocaleString(LANG === 'en' ? 'en-GB' : 'ru-RU', { day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' })}</span>${f.page ? ' · <span>' + (PN[f.page] || esc(f.page)) + '</span>' : ''}${f.case ? ' · <span>' + caseName(f.case) + '</span>' : ''}</small></div><p data-notr style="white-space:pre-wrap">${esc(f.message)}</p>${f.email ? `<small data-notr><a href="mailto:${esc(f.email)}">${esc(f.email)}</a></small>` : ''}</div>`).join('');
+  return `<div class="pagein">
+    <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:20px"><div><h1 class="serif pageh" style="margin-bottom:6px">Аналитика</h1><p class="lead" style="margin:0">Видно только тебе. Данные анонимные: случайный номер посетителя, без имён.</p></div>
+      <div class="chips">${[7, 30, 90].map(n => `<button class="${days === n ? 'on' : ''}" data-adays="${n}">${n} <span>дней</span></button>`).join('')}<button data-areload>Обновить</button></div></div>
+    ${S.adminErr ? `<p style="color:var(--rose)">${S.adminErr}</p>` : ''}
+    <div class="atiles">${tile('Посетители', t.visitors, `<span>за 7 дней:</span> ${t.visitors7 || 0}`)}${tile('Начали кейс', t.starts)}${tile('Закончили кейс', t.finishes, `<span>доходимость:</span> ${pct(t.finishes, t.starts)}`)}${tile('Ответы на собеседовании', t.mock)}${tile('Задачи практики', t.practice)}${tile('Тесты по словам', t.quiz)}${tile('Свои вопросы в интервью', t.free, `<span>голосом:</span> ${t.voice || 0}`)}${tile('Сообщения', (a.feedback || []).length)}</div>
+    <section class="card apanel"><span class="label">Посетители по дням</span>${daily.length ? `<div class="adaily">${daily.map(x => `<div title="${x.day}: ${x.visitors}"><i style="height:${Math.max(4, Math.round(x.visitors / maxV * 100))}%"></i><small>${new Date(x.day).getDate()}</small></div>`).join('')}</div>` : '<p style="color:var(--mute);margin:0">Пока нет данных.</p>'}</section>
+    <section class="card apanel"><span class="label">Воронка по кейсам (уникальные посетители)</span>${funnel ? `<div class="ptable"><table><thead><tr><th>Кейс</th><th>Начали</th><th>Работа</th><th>Защита</th><th>Итог</th><th>Дошли</th></tr></thead><tbody>${funnel}</tbody></table></div>` : '<p style="color:var(--mute);margin:0">Пока нет данных.</p>'}</section>
+    <div class="agrid">
+      <section class="card apanel"><span class="label">Оценки</span><div style="display:flex;gap:8px;flex-wrap:wrap">${grades}</div><span class="label" style="margin-top:8px">Язык</span><div style="display:flex;gap:8px;flex-wrap:wrap"><span class="pill" style="background:var(--panel2);color:var(--ink)">RU: ${(a.langs || {}).ru || 0}</span><span class="pill" style="background:var(--panel2);color:var(--ink)">EN: ${(a.langs || {}).en || 0}</span></div></section>
+      <section class="card apanel"><span class="label">Популярные страницы</span><ul class="apages">${pages || '<li><span>Пока нет данных.</span></li>'}</ul></section>
+    </div>
+    <section class="card apanel"><span class="label">Сообщения «Идея или проблема?»</span>${fb || '<p style="color:var(--mute);margin:0">Пока нет сообщений.</p>'}</section>
+  </div>`;
+}
+
 /* ---------- my path ---------- */
 function path() {
   const lv = level();
@@ -1099,15 +1139,17 @@ const IC = {
   real:'<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>',
   learn:'<rect x="5" y="4" width="11" height="15" rx="2"/><path d="M9 20h9a1 1 0 0 0 1-1V8"/>',
   glossary:'<path d="M5 5h6a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H5zM19 5h-3"/><path d="M14 8a3 3 0 0 1 3-3h2v13h-5"/>',
+  admin:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
   mock:'<path d="M4 5h16v10H9l-5 4z"/><path d="M8 9h8M8 12h5"/>',
   practice:'<path d="M4 6h10M4 12h7M4 18h10"/><path d="m15 11 2.5 2.5L22 9"/>',
   principles:'<circle cx="12" cy="10" r="5"/><path d="M10 18h4M10.5 21h3"/>',
   stories:'<path d="M5 4h14v16l-7-4-7 4z"/>',
   path:'<path d="M5 19c4 0 3-6 7-6s3-6 7-6"/><circle cx="5" cy="19" r="1.6"/><circle cx="19" cy="7" r="1.6"/>'
 };
-const MENU = [['home', 'Главная'], ['hub', 'Кейсы'], ['practice', 'Практика'], ['mock', 'Собеседование'], ['glossary', 'Словарь'], ['principles', 'Мышление продакта'], ['stories', 'Истории продуктов'], ['path', 'Мой путь']];
-const SHELL_VIEWS = ['home', 'hub', 'practice', 'mock', 'library', 'learn', 'path'];
+const MENU_BASE = [['home', 'Главная'], ['hub', 'Кейсы'], ['practice', 'Практика'], ['mock', 'Собеседование'], ['glossary', 'Словарь'], ['principles', 'Мышление продакта'], ['stories', 'Истории продуктов'], ['path', 'Мой путь']];
+const SHELL_VIEWS = ['home', 'hub', 'practice', 'mock', 'admin', 'library', 'learn', 'path'];
 function shell(inner) {
+  const MENU = IS_ADMIN ? MENU_BASE.concat([['admin', 'Аналитика']]) : MENU_BASE;
   const active = S.view === 'library' ? S.tab : S.view, lv = level();
   const badge = k => k === 'practice' ? `<small>${Object.keys(PRAC).length}/${PTYPES.reduce((a, [t]) => a + (PRACTICE[t] || []).length, 0)}</small>` : k === 'hub' ? `<small>${CASES.filter(c => PROG[c.id]).length}/${CASES.length}</small>` : k === 'real' ? `<small>${CASES.filter(c => c.real && PROG[c.id]).length}/${CASES.filter(c => c.real).length}</small>` : k === 'glossary' ? `<small>${KNOWN.length}/${GLOSSARY.length}</small>` : '';
   return `<div class="shell">
@@ -1160,8 +1202,8 @@ function glossaryHints(root) {
 }
 
 /* ---------- render & events ---------- */
-const VIEWS = { home, intro, hub, practice, mock, brief, work, decide, result, library, learn, path };
-const TITLES = { home:'Become PM — симулятор продакт-менеджера', intro:'Как играть — Become PM', hub:'Кейсы — Become PM', practice:'Практика — Become PM', mock:'Собеседование — Become PM', brief:'Брифинг — Become PM', work:'Работа над кейсом — Become PM', decide:'Защита решения — Become PM', result:'Итог кейса — Become PM', library:'Библиотека продакта — Become PM', learn:'Учить слова — Become PM', path:'Мой путь — Become PM' };
+const VIEWS = { home, intro, hub, practice, mock, admin, brief, work, decide, result, library, learn, path };
+const TITLES = { home:'Become PM — симулятор продакт-менеджера', intro:'Как играть — Become PM', hub:'Кейсы — Become PM', practice:'Практика — Become PM', mock:'Собеседование — Become PM', admin:'Аналитика — Become PM', brief:'Брифинг — Become PM', work:'Работа над кейсом — Become PM', decide:'Защита решения — Become PM', result:'Итог кейса — Become PM', library:'Библиотека продакта — Become PM', learn:'Учить слова — Become PM', path:'Мой путь — Become PM' };
 function render() {
   const focusQ = document.activeElement && document.activeElement.id === 'libq';
   const fresh_ = S.view !== render.last; render.last = S.view;
@@ -1205,6 +1247,8 @@ app.addEventListener('click', e => {
   if (d.event) { const e = eventOf()[d.event]; S.evDone = d.event; S.day = Math.min(maxDay(), S.day + e.days); S.evScore = e.score; track('case_event', S.caseId, { choice: d.event }); return render(); }
   if (d.diff) { S.diff = d.diff; store.set('becomepm-diff', d.diff); return render(); }
   if (d.hubtab) { S.hubTab = d.hubtab; return render(); }
+  if (d.adays) { S.adminDays = +d.adays; loadAdmin().then(render); return; }
+  if (b.hasAttribute('data-areload')) { loadAdmin().then(render); return; }
   if (d.ivtopic) { ivStart(d.ivtopic); scrollTo(0, 0); return render(); }
   if (b.hasAttribute('data-ivexit')) { if (REC) try { REC.stop(); } catch (e) {} S.iv = null; return render(); }
   if (b.hasAttribute('data-ivhint')) { S.ivHint = true; return render(); }
