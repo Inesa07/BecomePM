@@ -381,10 +381,17 @@ input:focus{outline:2px solid var(--amber);outline-offset:1px}
 .themegrid button:hover{border-color:var(--line2);color:var(--ink)}
 .themegrid button.on{border-color:var(--amber);color:var(--ink)}
 .themegrid b{width:44px;height:44px;border-radius:50%;display:block;box-shadow:inset 0 0 0 1px rgba(127,127,127,.35)}
+.micbtn{flex:none;width:46px;height:46px;border-radius:50%;border:1px solid var(--line2);background:var(--bg);color:var(--soft);display:grid;place-items:center}
+.micbtn:hover{color:var(--ink);border-color:var(--amber)}
+.micbtn.on{background:var(--rose);border-color:var(--rose);color:var(--onacc);animation:micpulse 1.4s ease-in-out infinite}
+@keyframes micpulse{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--rose) 45%,transparent)}50%{box-shadow:0 0 0 8px color-mix(in srgb,var(--rose) 0%,transparent)}}
+.miclive{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--soft)}
+.miclive i{width:8px;height:8px;border-radius:50%;background:var(--rose);animation:flick 1.2s infinite}
+@media (prefers-reduced-motion:reduce){.micbtn.on,.miclive i{animation:none}}
 </style>
 <script>
 /* If the browser shows an old saved copy of the site, load the newest version automatically. */
-(function () { var V = '27';
+(function () { var V = '28';
   fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
     t = (t || '').trim(); var key = 'bpm-upd-' + t;
     try { if (t && t !== V && !sessionStorage.getItem(key)) { sessionStorage.setItem(key, '1'); location.replace(location.pathname + '?v=' + t); } } catch (e) {}
@@ -394,12 +401,12 @@ input:focus{outline:2px solid var(--amber);outline-offset:1px}
 <body>
 <div id="app"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="cases.js?v=27"></script>
-<script src="library.js?v=27"></script>
-<script src="stories.js?v=27"></script>
-<script src="stories_long.js?v=27"></script>
-<script src="practice.js?v=27"></script>
-<script src="en.js?v=27"></script>
-<script src="app.js?v=27"></script>
+<script src="cases.js?v=28"></script>
+<script src="library.js?v=28"></script>
+<script src="stories.js?v=28"></script>
+<script src="stories_long.js?v=28"></script>
+<script src="practice.js?v=28"></script>
+<script src="en.js?v=28"></script>
+<script src="app.js?v=28"></script>
 </body>
 </html>

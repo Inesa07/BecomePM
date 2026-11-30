@@ -176,6 +176,26 @@ const KIND_TIP = {
   why: 'Прямое «почему» часто даёт вежливую отговорку вместо причины.',
   offtopic: 'Вопрос не по теме — человек мало что расскажет.'
 };
+/* ---------- voice: speak a question instead of typing (browser speech recognition, free) ---------- */
+const SPEECH = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+let REC = null;
+function micToggle() {
+  if (!SPEECH) return;
+  if (REC) { try { REC.stop(); } catch (e) {} return; }
+  const r = new SPEECH(); REC = r;
+  r.lang = LANG === 'en' ? 'en-US' : 'ru-RU'; r.interimResults = true; r.continuous = false;
+  const base = (S.freeDraft || '').trim();
+  S.listening = true; S.micErr = ''; render();
+  r.onresult = ev => {
+    let t = ''; for (let i = 0; i < ev.results.length; i++) t += ev.results[i][0].transcript;
+    S.freeDraft = (base ? base + ' ' : '') + t.trim();
+    const inp = document.getElementById('freeq'); if (inp) inp.value = S.freeDraft;
+  };
+  r.onerror = ev => { S.micErr = ev.error === 'not-allowed' || ev.error === 'service-not-allowed' ? 'Разреши доступ к микрофону в настройках браузера.' : ev.error === 'no-speech' ? 'Ничего не слышно. Попробуй ещё раз.' : 'Не получилось распознать речь. Попробуй ещё раз или напиши текстом.'; };
+  r.onend = () => { REC = null; S.listening = false; render(); const inp = document.getElementById('freeq'); if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); } if (S.freeDraft && !S.micErr) track('voice_question', S.caseId); };
+  try { r.start(); } catch (e) { REC = null; S.listening = false; S.micErr = 'Не получилось включить микрофон.'; render(); }
+}
+const MIC_SVG = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
 async function askFree() {
   const inp = document.getElementById('freeq'), q = (inp && inp.value || '').trim();
   if (!q || S.freeBusy) return;
@@ -260,7 +280,7 @@ function sourceView() {
         <div style="display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--line);padding-top:12px">
           <span class="label">Задай свой вопрос</span>
           ${S.freeBusy ? `<div class="person" style="color:var(--mute)">${av(S.person, 28, iv.mood)}<span>${esc(PEOPLE[S.person].name)} думает…</span></div>`
-            : freeLeft > 0 ? `<div class="askrow"><input id="freeq" type="text" maxlength="300" placeholder="Например: «Что вы делали, когда…?»" value="${esc(S.freeDraft || '')}"><button class="btn" data-freeask>Спросить</button></div><span style="font-size:12px;color:var(--mute)">Своих вопросов осталось: ${freeLeft}. Совет: спрашивай о том, что человек делал, а не что он думает.</span>`
+            : freeLeft > 0 ? `<div class="askrow"><input id="freeq" type="text" maxlength="300" placeholder="${S.listening ? 'Говори — я слушаю…' : 'Например: «Что вы делали, когда…?»'}" value="${esc(S.freeDraft || '')}">${SPEECH ? `<button class="micbtn ${S.listening ? 'on' : ''}" data-mic aria-pressed="${!!S.listening}" aria-label="${S.listening ? 'Остановить запись' : 'Сказать голосом'}" title="${S.listening ? 'Остановить запись' : 'Сказать голосом'}">${MIC_SVG}</button>` : ''}<button class="btn" data-freeask>Спросить</button></div>${S.listening ? '<span class="miclive"><i></i>Говори вопрос. Нажми на микрофон ещё раз, чтобы закончить.</span>' : ''}${S.micErr ? `<span style="font-size:13px;color:var(--rose)">${S.micErr}</span>` : ''}<span style="font-size:12px;color:var(--mute)">Своих вопросов осталось: ${freeLeft}. Совет: спрашивай о том, что человек делал, а не что он думает.</span>`
             : '<span style="font-size:13px;color:var(--mute)">Ты задала все свои вопросы этому человеку.</span>'}
           ${S.freeErr ? `<span style="font-size:13px;color:var(--rose)">${S.freeErr}</span>` : ''}
           ${left ? `<span class="label" style="margin-top:4px">Или выбери готовый</span><div style="display:flex;gap:8px;flex-wrap:wrap">${left}</div>` : ''}
@@ -1145,7 +1165,8 @@ app.addEventListener('click', e => {
   if (d.scause) return scriptAnswer('cause', d.scause);
   if (d.sfix) return scriptAnswer('fix', d.sfix);
   if ('sev' in d) return scriptAnswer('ev');
-  if ('freeask' in d) return askFree();
+  if ('mic' in d) return micToggle();
+  if ('freeask' in d) { if (REC) try { REC.stop(); } catch (e) {} return askFree(); }
   if ('send' in d) return aiSend();
   if ('finish' in d) return aiFinish();
   if ('submit' in d) { if (S.cause && S.fix) { evaluate(); go('result'); } }

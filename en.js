@@ -4532,5 +4532,13 @@ window.BPM_EN = {
 "навык: персонализация": "skill: personalization",
 "навык: ценообразование": "skill: pricing",
 ". Через полгода — почти на треть меньше, чем в первый месяц.": ". After six months — almost a third less than in the first month.",
-". В обычное время машину вызывают #%, а в часы пик — только #%.": ". At normal times #% order a car, but at peak times only #%."
+". В обычное время машину вызывают #%, а в часы пик — только #%.": ". At normal times #% order a car, but at peak times only #%.",
+"Говори вопрос. Нажми на микрофон ещё раз, чтобы закончить.": "Say your question. Tap the microphone again to finish.",
+"Говори — я слушаю…": "Speak — I’m listening…",
+"Остановить запись": "Stop recording",
+"Сказать голосом": "Say it out loud",
+"Разреши доступ к микрофону в настройках браузера.": "Allow microphone access in your browser settings.",
+"Ничего не слышно. Попробуй ещё раз.": "I couldn’t hear anything. Try again.",
+"Не получилось распознать речь. Попробуй ещё раз или напиши текстом.": "Couldn’t recognize speech. Try again or type your question.",
+"Не получилось включить микрофон.": "Couldn’t turn on the microphone."
 };
