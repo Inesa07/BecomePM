@@ -163,7 +163,10 @@ const json = (data: unknown, status = 200) => new Response(JSON.stringify(data),
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   try {
-    const { mode, messages, caseId } = await req.json();
+    const { mode, messages, caseId, lang } = await req.json();
+    const en = lang === "en";
+    const EN_CHAT = "\n\nВАЖНО: игрок играет на английском. Отвечай ТОЛЬКО на английском языке (English), коротко, 1–3 предложения.";
+    const EN_EVAL = "\n\nВАЖНО: поле feedback напиши на английском языке (English), обращение на «you».";
     const c = CASES[caseId] ?? CASES.fitstart;
     if (!Array.isArray(messages)) throw new Error("bad request");
     // keep requests small and safe
@@ -176,8 +179,8 @@ Deno.serve(async (req) => {
       temperature: evaluate ? 0.2 : 0.7,
       max_tokens: evaluate ? 500 : 260,
       messages: evaluate
-        ? [{ role: "system", content: evalPrompt(c) }, { role: "user", content: clean.map((m) => (m.role === "assistant" ? "CEO: " : "Игрок: ") + m.content).join("\n") }]
-        : [{ role: "system", content: ceoPrompt(c) }, ...clean],
+        ? [{ role: "system", content: evalPrompt(c) + (en ? EN_EVAL : "") }, { role: "user", content: clean.map((m) => (m.role === "assistant" ? "CEO: " : "Игрок: ") + m.content).join("\n") }]
+        : [{ role: "system", content: ceoPrompt(c) + (en ? EN_CHAT : "") }, ...clean],
     };
     if (evaluate) base.response_format = { type: "json_object" };
     const key = Deno.env.get("GROQ_API_KEY");

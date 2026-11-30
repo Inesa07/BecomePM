@@ -254,7 +254,7 @@ function work() {
   const nudge = S.day >= 10 ? `<div class="nudge">${av(c.ceo, 30)}<span style="font-size:14px"><b>${c.ceoName}:</b> <span style="color:var(--soft)">«${S.day >= 15 ? c.nudges[1] : c.nudges[0]}»</span></span></div>` : '';
   const warn = S.warn ? `<div class="nudge" style="border-color:var(--rose)"><span style="color:var(--rose);font-size:14px">${S.warn}</span></div>` : '';
   const toast = S.last ? `<div class="toast" role="status">${SPARK}<span><b>Инсайт сохранён.</b> <span style="color:var(--soft)">${c.ins[S.last].text}</span></span><b style="color:var(--amber);white-space:nowrap">+10 опыта</b></div>` : '';
-  return `<div class="wshort">
+  return `<div class="ws">
     <nav class="side" aria-label="Источники">
       <span class="hide-m" style="padding:4px 8px 18px">${logo()}</span>
       <span class="label hide-m" style="padding:6px 10px">Источники</span>${nav}
@@ -300,7 +300,7 @@ async function callAI(mode) {
   const msgs = S.d.msgs.filter(m => m.who !== 'vera').map(m => ({ role: m.who === 'ceo' ? 'assistant' : 'user', content: m.text }));
   const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), 25000);
   try {
-    const r = await fetch(AI_URL, { method:'POST', signal: ctrl.signal, headers:{ 'Content-Type':'application/json', apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY }, body: JSON.stringify({ mode, caseId: S.caseId, messages: msgs }) });
+    const r = await fetch(AI_URL, { method:'POST', signal: ctrl.signal, headers:{ 'Content-Type':'application/json', apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY }, body: JSON.stringify({ mode, caseId: S.caseId, lang: LANG, messages: msgs }) });
     if (!r.ok) { let info = ''; try { info = (await r.json()).error || ''; } catch (e) {} console.warn('AI error', r.status, info); throw new Error('http ' + r.status); }
     const j = await r.json();
     if (!j.reply) throw new Error('empty');
@@ -403,14 +403,14 @@ function result() {
   const ceoLine = good ? (R.convinced ? c.ceoLines.winSure : c.ceoLines.win) : c.ceoLines[S.fix] || c.ceoLines.other;
   const path = c.path.map(([k, t]) => { const ok = [].concat(k).some(x => S.ins.includes(x)); return `<div style="display:flex;gap:12px;align-items:flex-start"><span class="check" style="${ok ? 'background:var(--teal);color:#0D1416' : 'border:1px solid var(--rose);color:var(--rose)'}">${ok ? '✓' : '!'}</span><span style="line-height:1.55;${ok ? '' : 'color:var(--soft)'}">${ok ? t : 'Пропущено: ' + t.charAt(0).toLowerCase() + t.slice(1)}</span></div>`; }).join('');
   const badQs = Object.keys(S.asked).filter(k => { const [pid, i] = k.split('|'); return c.people[pid].qs[+i].tip; }).length;
-  const fixTitle = S.fix === 'other' ? 'Твоё решение не повлияло на настоящую причину.' : `Ты выбрала: «${c.fixes.find(f => f.id === S.fix).title}».`;
+  const fixTitle = S.fix === 'other' ? '<span>Твоё решение не повлияло на настоящую причину.</span>' : `<span>Ты выбрала:</span> «<span>${c.fixes.find(f => f.id === S.fix).title}</span>».`;
   const nxt = CASES.find(x => x.n === c.n + 1);
   const lv = level();
   return `<div class="wrap" style="max-width:1100px">
     <header class="top">${logo()}<span style="font-size:12px;letter-spacing:.18em;color:var(--amber);font-weight:600">КЕЙС ${c.n} · ИТОГ</span></header>
     <section class="card" style="position:relative;overflow:hidden;margin-top:28px;padding:clamp(24px,4vw,40px);display:flex;flex-wrap:wrap;gap:32px;align-items:center;border-color:var(--line2)">${conf}
       <div class="grade">${R.grade}</div>
-      <div style="flex:1 1 340px;display:flex;flex-direction:column;gap:10px"><span class="label" style="color:${good ? 'var(--teal)' : 'var(--rose)'}">${kicker}</span><h1 class="serif" style="margin:0;font-weight:500;font-size:clamp(28px,4vw,36px);line-height:1.2">${title}</h1><p style="margin:0;font-weight:300;color:var(--soft);line-height:1.7">${fixTitle} Через 4 недели — ${o.label}: ${R.end}${o.unit}.</p></div>
+      <div style="flex:1 1 340px;display:flex;flex-direction:column;gap:10px"><span class="label" style="color:${good ? 'var(--teal)' : 'var(--rose)'}">${kicker}</span><h1 class="serif" style="margin:0;font-weight:500;font-size:clamp(28px,4vw,36px);line-height:1.2">${title}</h1><p style="margin:0;font-weight:300;color:var(--soft);line-height:1.7">${fixTitle} <span>Через 4 недели</span> — <span>${o.label}</span>: <span>${R.end}${o.unit}</span>.</p></div>
       <div style="flex:0 1 220px;display:flex;flex-direction:column;gap:8px"><div style="display:flex;align-items:flex-end;gap:8px;height:90px" role="img" aria-label="${o.label} через 4 недели: ${R.end}${o.unit}">${weeks.map((v, i) => `<i style="flex:1;height:${Math.max(4, v / maxW * 100)}%;background:${i === 4 ? (good ? 'var(--teal)' : 'var(--rose)') : 'var(--bar)'};border-radius:4px 4px 0 0"></i>`).join('')}</div><span class="serif" style="font-size:26px">${o.start}${o.unit} → <span style="color:${good ? 'var(--teal)' : 'var(--rose)'}">${R.end}${o.unit}</span></span></div>
     </section>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px;margin-top:18px">
@@ -535,7 +535,7 @@ function trainer() {
   const groups = [...new Set(GLOSSARY.map(g => g.g))];
   const chips = `<div class="chips"><button class="${!grp ? 'on' : ''}" data-tgroup="">Все слова</button>${groups.map(g => `<button class="${grp === g ? 'on' : ''}" data-tgroup="${g}">${g}</button>`).join('')}</div>`;
   if (!queue.length) return `${chips}<div class="card flash"><span class="serif" style="font-size:28px">Все слова${grp ? ' в разделе «' + grp + '»' : ''} выучены!</span><p class="lead">Отличная база для любого кейса.</p><button class="line-btn" data-wreset style="align-self:flex-start">Начать заново</button></div>`;
-  return `${chips}<div class="card flash"><span class="label">Осталось выучить: ${queue.length} · ${cur.g}</span>
+  return `${chips}<div class="card flash"><span class="label"><span>Осталось выучить: ${queue.length}</span> · <span>${cur.g}</span></span>
     <span class="serif" style="font-size:clamp(32px,4.5vw,44px);line-height:1.15">${cur.t}</span><span style="color:var(--mute)">${cur.en}</span>
     ${S.flip ? `<p style="margin:0;color:#D6DCDC;line-height:1.7;font-size:16px">${cur.d}</p><p class="ex">${cur.ex}</p>
       <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px"><button class="btn" data-wknow="${esc(cur.t)}">Знаю ✓ <span style="opacity:.7">+5 опыта</span></button><button class="line-btn" data-wnext>Повторю позже</button></div>`
@@ -566,7 +566,7 @@ function storiesPage() {
   const list = STORIES.map((x, i) => [x, i]).filter(([x]) => (f === 'all' || x.kind === f) && (!q || (x.name + ' ' + x.title + ' ' + x.area).toLowerCase().includes(q)));
   return `<div class="dicttools"><label class="search"><span class="sr">Поиск по историям</span><input id="libq" type="search" placeholder="Найти компанию: Netflix, Airbnb…" value="${esc(S.q || '')}"></label>
     <div class="chips"><button class="${f === 'all' ? 'on' : ''}" data-sfilter="all">Все · ${STORIES.length}</button><button class="${f === 'win' ? 'on' : ''}" data-sfilter="win">Успехи · ${wins}</button><button class="${f === 'fail' ? 'on' : ''}" data-sfilter="fail">Провалы · ${STORIES.length - wins}</button></div></div>
-    <div class="stgrid">${list.map(([x, i]) => `<button class="card sttile" data-story="${i}"><span class="stbadge ${x.kind}">${x.kind === 'win' ? 'Успех' : 'Провал'} · ${x.year}</span><span class="serif stname">${x.name}</span><span class="sttitle">${x.title}</span><span class="starea">${x.area}</span></button>`).join('') || '<p style="color:var(--mute)">Ничего не нашлось.</p>'}</div>`;
+    <div class="stgrid">${list.map(([x, i]) => `<button class="card sttile" data-story="${i}"><span class="stbadge ${x.kind}"><span>${x.kind === 'win' ? 'Успех' : 'Провал'}</span> · ${x.year}</span><span class="serif stname">${x.name}</span><span class="sttitle">${x.title}</span><span class="starea">${x.area}</span></button>`).join('') || '<p style="color:var(--mute)">Ничего не нашлось.</p>'}</div>`;
 }
 function storyModal() {
   if (S.story == null) return '';
@@ -574,7 +574,7 @@ function storyModal() {
   const sec = (t, v) => `<div class="stsec"><span class="label">${t}</span><p>${v}</p></div>`;
   return `<div class="modal-bg" data-story-bg><div class="modal card storymodal" role="dialog" aria-modal="true" aria-label="${esc(x.name)}">
     <button class="line-btn" data-story="close" aria-label="Закрыть" style="position:absolute;right:14px;top:14px;min-height:36px;padding:4px 12px">✕</button>
-    <span class="stbadge ${x.kind}">${x.kind === 'win' ? 'Успех' : 'Провал'} · ${x.year} · ${x.area}</span>
+    <span class="stbadge ${x.kind}"><span>${x.kind === 'win' ? 'Успех' : 'Провал'}</span> · ${x.year} · <span>${x.area}</span></span>
     <span class="serif" style="font-size:clamp(30px,4vw,40px);line-height:1.1">${x.name}</span>
     <span class="serif it" style="font-size:20px;color:var(--soft)">${x.title}</span>
     ${sec('Что было', x.before)}${sec('Что сделали', x.did)}${sec('Что получилось', x.after)}
@@ -673,6 +673,35 @@ function helpModal() {
 }
 
 
+
+/* ---------- language (RU / EN) ----------
+   The page is written in Russian. In English mode every rendered text node is looked up in
+   window.BPM_EN (en.js): numbers are replaced by '#' in the key and put back in order. */
+let LANG = (() => { try { return localStorage.getItem('becomepm-lang') || 'ru'; } catch (e) { return 'ru'; } })();
+const NUM = /\d+(?:[.,]\d+)?/g;
+const PFX = [['Пропущено: ', 'Missed: ']], KEEP = ['+ ', '✓ ', '• '];
+function trText(raw) {
+  const EN = window.BPM_EN || {};
+  const m = raw.match(/^(\s*)([\s\S]*?)(\s*)$/), core = m[2];
+  if (!core || !/[А-Яа-яЁё]/.test(core)) return raw;
+  if (core.includes('\n')) return m[1] + core.split('\n').map(trText).join('\n') + m[3];
+  const look = t => { const nums = t.match(NUM) || []; const v = EN[t.replace(NUM, '#')]; if (v == null) return null; let i = 0; return v.replace(/#/g, () => nums[i++] ?? '#'); };
+  let out = look(core);
+  if (out == null) { const p = core.match(/^([«"“(]*)([\s\S]*?)([»"”).,:!?]*)$/); if (p && p[2] !== core) { const q = p[3].replace(/[^»"”)]/g, ''), punct = p[3].replace(/[»"”)]/g, ''); let inner = look(p[2]); if (inner != null) out = p[1].replace(/«/g, '“') + inner + p[3].replace(/»/g, '”'); else if ((inner = look(p[2] + punct)) != null) out = p[1].replace(/«/g, '“') + inner + q.replace(/»/g, '”'); } }
+  if (out == null) for (const [ru, en] of PFX) if (core.startsWith(ru)) { const rest = core.slice(ru.length); const r = look(rest.charAt(0).toUpperCase() + rest.slice(1)); if (r != null) { out = en + r.charAt(0).toLowerCase() + r.slice(1); break; } }
+  if (out == null) for (const k of KEEP) if (core.startsWith(k)) { const r = trText(core.slice(k.length)); if (r !== core.slice(k.length)) { out = k + r; break; } }
+  if (out == null) { (window.__bpmMiss = window.__bpmMiss || new Set()).add(core); return raw; }
+  return m[1] + out + m[3];
+}
+function translateDom(root) {
+  if (LANG !== 'en') return;
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), nodes = [];
+  while (w.nextNode()) nodes.push(w.currentNode);
+  nodes.forEach(n => { if (n.parentNode && n.parentNode.closest('textarea,[data-notr]')) return; const v = trText(n.nodeValue).replace(/«/g, '“').replace(/»/g, '”'); if (v !== n.nodeValue) n.nodeValue = v; });
+  root.querySelectorAll('[placeholder],[aria-label],[title]').forEach(el => ['placeholder', 'aria-label', 'title'].forEach(a => { const v = el.getAttribute(a); if (v) el.setAttribute(a, trText(v)); }));
+}
+const langSwitch = () => `<div class="lang" role="group" aria-label="Язык"><button class="${LANG === 'ru' ? 'on' : ''}" data-lang="ru" data-notr>RU</button><button class="${LANG === 'en' ? 'on' : ''}" data-lang="en" data-notr>EN</button></div>`;
+
 /* ---------- app shell with left menu ---------- */
 const IC = {
   home:'<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>',
@@ -697,7 +726,7 @@ function shell(inner) {
         <button class="menu-help" data-help="open">Как играть</button>
       </div>
     </nav>
-    <div class="shell-main"><div class="shell-top">${authArea()}</div>${inner}${footer()}</div>
+    <div class="shell-main"><div class="shell-top">${langSwitch()}${authArea()}</div>${inner}${footer()}</div>
   </div>`;
 }
 
@@ -714,7 +743,9 @@ function render() {
   if (!fresh_) app.querySelectorAll('.pagein').forEach(e => e.style.animation = 'none');
   const t = app.querySelector('.toast');
   if (t) setTimeout(() => { t.style.transition = 'opacity .4s'; t.style.opacity = '0'; setTimeout(() => t.remove(), 400); }, 2600);
-  document.title = TITLES[S.view];
+  translateDom(app);
+  document.documentElement.lang = LANG;
+  document.title = LANG === 'en' ? trText(TITLES[S.view]) : TITLES[S.view];
 }
 app.addEventListener('input', e => { if (e.target.id === 'libq') { S.q = e.target.value; render(); } });
 app.addEventListener('click', e => {
@@ -724,6 +755,7 @@ app.addEventListener('click', e => {
   const b = e.target.closest('button');
   if (!b) return;
   const d = b.dataset;
+  if (d.lang) { LANG = d.lang; try { localStorage.setItem('becomepm-lang', LANG); } catch (e) {} return render(); }
   if (d.help) { S.help = d.help === 'open'; return render(); }
   if (d.auth) { S.auth = d.auth === 'close' ? null : d.auth; S.authErr = ''; return render(); }
   if ('authsubmit' in d) return authSubmit();
