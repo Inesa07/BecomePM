@@ -22,7 +22,8 @@ function av(id, size = 40, mood = 'neutral') {
   return `<svg width="${size}" height="${size}" viewBox="0 0 44 44" role="img" aria-label="${p.name || 'Ты'}" style="flex:none"><circle cx="22" cy="22" r="22" fill="${p.bg}"/><path d="M8 44c2-9 8-13 14-13s12 4 14 13z" fill="${p.shirt}"/>${h[0](p.hair)}<circle cx="22" cy="21" r="8" fill="${p.skin}"/>${h[1](p.hair)}${eyes}${glasses}<path d="${mouth}" stroke="#1E1B16" stroke-width="1.05" fill="none" stroke-linecap="round"/></svg>`;
 }
 const SPARK = '<svg width="20" height="20" viewBox="0 0 24 24" fill="#F2B56B" aria-hidden="true"><path d="M12 2l1.8 6.2L20 10l-6.2 1.8L12 18l-1.8-6.2L4 10l6.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>';
-const MAX_DAY = 20, MAX_TURNS = 4;
+const MAX_TURNS = 4;
+const DIFF = { easy: { days: 24, label: 'Лёгкий', note: '24 дня, подсказки Веры и пояснения к вопросам' }, normal: { days: 20, label: 'Обычный', note: '20 дней, подсказки Веры' }, hard: { days: 14, label: 'Сложный', note: '14 дней, без подсказок Веры и пояснений · +8 очков к оценке' } };
 const SOURCES = [
   { id:'overview', label:'Обзор', cost:0, color:'#EEF0EC', tag:['#E5E5E5','#333'] },
   { id:'analytics', label:'Аналитика', cost:1, color:'#F2B56B', tag:['#F6E2C2','#6B4614'] },
@@ -37,7 +38,7 @@ const ORDER = 'SABCD';
 const better = (a, b) => !a ? b : !b ? a : ORDER.indexOf(a) <= ORDER.indexOf(b) ? a : b;
 
 /* ---------- state ---------- */
-const fresh = caseId => ({ view:'home', caseId: caseId || 'fitstart', day:1, src:'overview', opened:{}, talked:{}, person:null, asked:{}, ins:[], last:null, cause:null, fix:null, ev:[], result:null, warn:'', step:0, hidden:{}, auth:null, d:null, aiQuality:null, aiFeedback:'', tab:'glossary', q:'' });
+const fresh = caseId => ({ diff: (() => { try { return JSON.parse(localStorage.getItem('becomepm-diff')) || 'normal'; } catch (e) { return 'normal'; } })(), view:'home', caseId: caseId || 'fitstart', day:1, src:'overview', opened:{}, talked:{}, person:null, asked:{}, ins:[], last:null, cause:null, fix:null, ev:[], result:null, warn:'', step:0, hidden:{}, auth:null, d:null, aiQuality:null, aiFeedback:'', tab:'glossary', q:'' });
 let S = fresh();
 const store = {
   get(k, def) { try { const v = localStorage.getItem(k); return v == null ? def : JSON.parse(v); } catch (e) { return def; } },
@@ -61,7 +62,9 @@ const SIMS = () => CASES.filter(c => !c.real), REALS = () => CASES.filter(c => c
 const unlocked = c => { if (c.real) { const k = REALS().indexOf(c), sim = SIMS()[k]; return !sim || k === 0 || !!PROG[SIMS()[k - 1].id]; } return c.n === 1 || !!PROG[CASES[c.n - 2].id]; };
 const nextCase = () => CASES.find(c => !c.real && !PROG[c.id] && unlocked(c)) || CASES[0];
 const supportOf = h => { let pro = 0, con = 0; S.ins.forEach(k => { const i = INS()[k]; if (i.hyp === h) { i.s > 0 ? pro++ : con++; } }); return { pro, con }; };
-const daysLeft = () => MAX_DAY - S.day;
+const diff = () => DIFF[S.diff] || DIFF.normal;
+const maxDay = () => diff().days;
+const daysLeft = () => maxDay() - S.day;
 const startCase = id => { track('case_start', id, { lang: LANG }); S = Object.assign(fresh(id), { view:'brief', auth:null }); render(); window.scrollTo(0, 0); };
 
 /* ---------- accounts (Supabase) ---------- */
@@ -215,7 +218,7 @@ function topBar() {
   return `<div style="display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap">
     <div style="display:flex;flex-direction:column;gap:3px"><span style="font-size:12px;color:var(--mute)">Кейс ${c.n} · ${c.company}</span><span class="serif" style="font-size:20px">${c.title}</span></div>
     <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">
-      <div style="display:flex;flex-direction:column;gap:6px;min-width:130px"><span style="font-size:12px;color:var(--mute)">День <b style="color:var(--ink)">${S.day}</b> из ${MAX_DAY}</span><div class="bar"><i style="width:${S.day / MAX_DAY * 100}%"></i></div></div>
+      <div style="display:flex;flex-direction:column;gap:6px;min-width:130px"><span style="font-size:12px;color:var(--mute)">День <b style="color:var(--ink)">${S.day}</b> из ${maxDay()}</span><div class="bar"><i style="width:${S.day / maxDay() * 100}%"></i></div></div>
       <div style="display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:999px;padding:5px 14px 5px 5px">${av('me', 28)}<div style="display:flex;flex-direction:column;gap:4px"><span style="font-size:12px"><b>Ур. ${lv.n}</b> <span style="color:var(--mute)">· ${lv.name}</span></span><div class="bar" style="width:110px"><i style="width:${levelPct()}%"></i></div></div></div>
       <button class="${S.ins.length >= 2 ? 'btn' : 'ghost'}" data-go="decide">Принять решение</button>
     </div>
@@ -244,10 +247,10 @@ function sourceView() {
     body = `<div class="people">${c.interviews.map(id => { const iv = c.people[id]; return `<button class="pcard ${S.person === id && S.talked[id] ? 'on' : ''}" data-talk="${id}"><div class="person">${av(id, 40, iv.mood)}<div style="display:flex;flex-direction:column"><b style="font-weight:600">${iv.who}</b><span style="font-size:12px;color:var(--mute)">${iv.note}</span></div></div><span style="font-size:12px;color:${S.talked[id] ? 'var(--teal)' : 'var(--amber)'}">${S.talked[id] ? 'разговор открыт' : 'поговорить · 1 день'}</span></button>`; }).join('')}</div>`;
     if (S.person && S.talked[S.person]) {
       const iv = c.people[S.person], key = q => S.person + '|' + q;
-      const chat = iv.qs.map((q, i) => S.asked[key(i)] ? `<div class="bubble-q">${q.q}</div><div class="bubble-a ${q.ins && !q.tip ? 'good' : ''}">${q.a}</div>${q.tip ? `<span class="tip">${q.tip}</span>` : ''}${q.extra ? `<span class="tip" style="color:var(--teal)">${q.extra}</span>` : ''}${q.ins ? `<div>${saveBtn(q.ins)}</div>` : ''}` : '').join('');
+      const chat = iv.qs.map((q, i) => S.asked[key(i)] ? `<div class="bubble-q">${q.q}</div><div class="bubble-a ${q.ins && !q.tip ? 'good' : ''}">${q.a}</div>${q.tip && S.diff !== 'hard' ? `<span class="tip">${q.tip}</span>` : ''}${q.extra && S.diff !== 'hard' ? `<span class="tip" style="color:var(--teal)">${q.extra}</span>` : ''}${q.ins ? `<div>${saveBtn(q.ins)}</div>` : ''}` : '').join('');
       const left = iv.qs.map((q, i) => S.asked[key(i)] ? '' : `<button class="line-btn" data-ask="${S.person}|${i}">${q.q}</button>`).join('');
       const free = (S.free || {})[S.person] || [], freeLeft = FREE_MAX - free.length;
-      const freeChat = free.map(f => `<div class="bubble-q" data-notr>${esc(f.q)}</div><div class="bubble-a ${f.ins && f.kind === 'good' ? 'good' : ''}" data-notr>${esc(f.a)}</div>${KIND_TIP[f.kind] ? `<span class="tip">${KIND_TIP[f.kind]}</span>` : ''}${f.ins ? `<div>${saveBtn(f.ins)}</div>` : ''}`).join('');
+      const freeChat = free.map(f => `<div class="bubble-q" data-notr>${esc(f.q)}</div><div class="bubble-a ${f.ins && f.kind === 'good' ? 'good' : ''}" data-notr>${esc(f.a)}</div>${KIND_TIP[f.kind] && S.diff !== 'hard' ? `<span class="tip">${KIND_TIP[f.kind]}</span>` : ''}${f.ins ? `<div>${saveBtn(f.ins)}</div>` : ''}`).join('');
       body += `<div style="border-top:1px solid var(--line);padding-top:16px;display:flex;flex-direction:column;gap:12px">
         <div class="person">${av(S.person, 48, iv.mood)}<div><b style="font-weight:600">${iv.who}</b><div style="font-size:12px;color:var(--mute)">${iv.note}</div></div></div>
         ${chat}${freeChat}
@@ -284,6 +287,7 @@ function insightsPanel() {
     <span class="label" style="margin-top:14px">Гипотезы</span>${S.ins.length ? hyps : '<p style="margin:0;font-size:13px;color:var(--mute);line-height:1.6">Гипотезы — возможные причины проблемы. Они появятся, когда ты соберёшь первые инсайты.</p>'}`;
 }
 function mentorTip() {
+  if (S.diff === 'hard') return '';
   const c = C(), n = S.ins.length, talkedAny = Object.keys(S.talked).length > 0, askedAny = Object.keys(S.asked).length > 0;
   let id, text;
   if (S.src === 'overview' && n === 0 && !Object.keys(S.opened).length) { id = 't0'; text = 'Это твой рабочий стол. Здесь видно, где можно искать ответы. Каждый источник тратит рабочие дни, так что выбирай с умом. Многие продакты начинают с данных — чтобы понять, <i>что</i> происходит.'; }
@@ -314,6 +318,30 @@ function work() {
     <main class="main">${topBar()}${mentorTip()}${nudge}${warn}${sourceView()}</main>
     <aside class="aside">${insightsPanel()}</aside>
   </div>${toast}`;
+}
+
+
+/* ---------- unexpected events during a case ---------- */
+const EVENTS = [
+  { title:'Срочная просьба CEO', text:'CEO пишет: «Нужна презентация для инвесторов про наши планы. Сделаешь? Это займёт 2 дня».',
+    a:{ label:'Сделать презентацию (−2 дня)', days:2, score:-2, res:'Ты потратила два дня на презентацию. Иногда это нужно, но расследование стоит на месте.' },
+    b:{ label:'Предложить сделать после решения проблемы', days:0, score:3, res:'Ты объяснила приоритет: сначала найти причину падения. CEO согласился подождать. Хороший продакт защищает фокус команды.' } },
+  { title:'Конкурент что-то запустил', text:'Команда в панике: конкурент запустил новую функцию. Разработчики предлагают срочно сделать такую же.',
+    a:{ label:'Срочно копировать (−3 дня)', days:3, score:-3, res:'Три дня ушли на копирование. Но ты так и не знаешь, нужна ли эта функция твоим пользователям.' },
+    b:{ label:'Сначала закончить исследование', days:0, score:3, res:'Ты не поддалась панике. Чужой запуск — не причина менять план без данных.' } },
+  { title:'«Срочная» просьба маркетинга', text:'Маркетинг просит добавить в продукт новый баннер с акцией — «очень срочно, до конца недели».',
+    a:{ label:'Сделать сейчас (−1 день)', days:1, score:-1, res:'Баннер готов, но ты потеряла день. Не всё «срочное» действительно важно.' },
+    b:{ label:'Добавить в бэклог и обсудить важность', days:0, score:2, res:'Ты добавила задачу в бэклог (backlog) и договорилась обсудить её важность. Так продакт управляет потоком просьб.' } }
+];
+const eventOf = () => EVENTS[(C().n - 1) % EVENTS.length];
+function eventModal() {
+  if (S.view !== 'work' || S.evDone || S.day < 6) return '';
+  const e = eventOf();
+  return `<div class="modal-bg"><div class="modal card" role="dialog" aria-modal="true" aria-label="${e.title}" style="width:min(520px,100%)">
+    <span class="label" style="color:var(--rose)">Неожиданно · день ${S.day}</span><span class="serif" style="font-size:24px">${e.title}</span>
+    <p style="margin:0;color:var(--soft);line-height:1.7">${e.text}</p>
+    <div style="display:flex;flex-direction:column;gap:10px">${['a', 'b'].map(k => `<button class="opt" data-event="${k}"><i></i><span>${e[k].label}</span></button>`).join('')}</div>
+  </div></div>`;
 }
 
 /* ---------- decision: defend it in front of the CEO ---------- */
@@ -411,7 +439,7 @@ function decide() {
   else if (d.stage === 'ev1' || d.stage === 'ev2') controls = `<span class="label">Ответь инсайтами (до 2)</span>${chips}<button class="btn" data-sev style="align-self:flex-start">Ответить</button>`;
   else controls = `<button class="btn" data-submit>Узнать результат</button>`;
   return `<div class="wrap" style="max-width:860px;display:flex;flex-direction:column;min-height:100vh">
-    <header class="top">${logo()}<span style="font-size:13px;color:var(--mute)">День ${S.day} из ${MAX_DAY}</span></header>
+    <header class="top">${logo()}<span style="font-size:13px;color:var(--mute)">День ${S.day} из ${maxDay()}</span></header>
     <button class="back" data-go="work">← Вернуться к работе</button>
     <div style="padding:14px 0 16px"><h1 class="serif" style="margin:0 0 6px;font-weight:500;font-size:clamp(28px,4vw,38px)">Защита решения</h1><p style="margin:0;color:var(--soft);font-weight:300">Убеди CEO — ${c.ceoName} будет задавать неудобные вопросы. Отвечай фактами.${d.mode === 'ai' ? '' : ' <span style="color:var(--mute)">(упрощённый режим)</span>'}</p></div>
     <div id="chat" class="card" style="flex:1;padding:20px;display:flex;flex-direction:column;gap:14px;overflow:auto;max-height:52vh;min-height:260px">${d.msgs.map(bubble).join('')}</div>
@@ -431,7 +459,9 @@ function evaluate() {
   score += Math.min(3, proofs.length) * 6 - wrong.length * 4;
   if (S.ins.includes(c.keyIns)) score += 6;
   if (c.interviewIns.some(k => S.ins.includes(k))) score += 4;
-  if (S.day <= 12) score += 5;
+  if (S.day <= Math.round(maxDay() * 0.6)) score += 5;
+  if (S.diff === 'hard') score += 8;
+  score += S.evScore || 0;
   score = Math.max(0, Math.min(100, score));
   const grade = score >= 92 ? 'S' : score >= 78 ? 'A' : score >= 58 ? 'B' : score >= 38 ? 'C' : 'D';
   const end = c.outcome.ends[S.fix] != null ? c.outcome.ends[S.fix] : c.outcome.ends.other;
@@ -441,7 +471,10 @@ function evaluate() {
   S.result = { score, grade, end, convinced, proofs: proofs.length, gained, wasNew };
   XP += score;
   const p = PROG[c.id] || {};
-  PROG[c.id] = { grade: better(p.grade, grade), bestScore: Math.max(p.bestScore || 0, score), plays: (p.plays || 0) + 1, last: new Date().toISOString() };
+  const askedKeys = Object.keys(S.asked), badQ = askedKeys.filter(k => { const [pid, i] = k.split('|'); return c.people[pid].qs[+i].tip; }).length;
+  const freeAll = Object.values(S.free || {}).flat(), freeBad = freeAll.filter(f => f.kind !== 'good').length;
+  const stats = { qGood: askedKeys.length - badQ + freeAll.length - freeBad, qBad: badQ + freeBad, key: S.ins.includes(c.keyIns) ? 1 : 0, proofs: proofs.length, cause: S.cause === c.cause ? 1 : 0, dayShare: S.day / maxDay() };
+  PROG[c.id] = { grade: better(p.grade, grade), bestScore: Math.max(p.bestScore || 0, score), plays: (p.plays || 0) + 1, last: new Date().toISOString(), stats };
   persist(); saveProgress();
   track('case_finish', c.id, { grade, score, days: S.day, insights: S.ins.length, ai: S.aiQuality != null });
 }
@@ -473,7 +506,9 @@ function result() {
       <section class="card" style="flex:999 1 460px;padding:24px;display:flex;flex-direction:column;gap:14px"><span class="serif" style="font-size:22px">Твой путь</span>
         ${S.aiFeedback ? `<div class="person" style="align-items:flex-start;background:var(--panel2);border-radius:12px;padding:14px 16px">${av('mentor', 36, 'happy')}<span style="font-size:14px;color:var(--soft);line-height:1.6"><b style="color:var(--ink)">Вера о твоей защите:</b> ${esc(S.aiFeedback)}</span></div>` : ''}${path}
         ${badQs ? `<div style="font-size:14px;color:var(--soft)">Вопросов о мнении или будущем в интервью: <b style="color:var(--amber)">${badQs}</b>. Такие вопросы дают вежливые, но пустые ответы.</div>` : ''}
-        <div style="font-size:14px;color:var(--soft)">Доказательств в решении: <b style="color:var(--amber)">${R.proofs}</b>${R.convinced ? '' : ' — руководителю нужно хотя бы два, чтобы поверить.'} · Потрачено дней: <b style="color:var(--amber)">${S.day}</b> из ${MAX_DAY}</div>
+        <div style="font-size:14px;color:var(--soft)">Доказательств в решении: <b style="color:var(--amber)">${R.proofs}</b>${R.convinced ? '' : ' — руководителю нужно хотя бы два, чтобы поверить.'} · Потрачено дней: <b style="color:var(--amber)">${S.day}</b> из ${maxDay()}</div>
+        ${S.evDone ? `<div style="font-size:14px;color:var(--soft);line-height:1.6;border-left:2px solid var(--rose);padding-left:12px"><b style="color:var(--ink)">Неожиданная ситуация:</b> ${eventOf()[S.evDone].res}</div>` : ''}
+        <details class="expert"><summary>Как думал бы опытный продакт</summary><ol>${c.path.map(([k, t]) => `<li>${t}</li>`).join('')}<li><span>Отбросить ложные следы:</span> ${c.hyps.filter(h => h.id !== c.cause).map(h => '«<span>' + h.title + '</span>»').join(', ')} <span>— у них нет сильных фактов.</span></li><li><span>Вывод: причина —</span> «<span>${c.hyps.find(h => h.id === c.cause).title}</span>». <span>Решение —</span> «<span>${c.fixes.find(f => f.id === c.bestFix).title}</span>».</li></ol></details>
         <div style="background:var(--panel2);border-radius:12px;padding:16px 18px;display:flex;flex-direction:column;gap:6px"><span class="label" style="color:var(--amber)">Что было на самом деле</span><p style="margin:0;font-weight:300;line-height:1.7;color:#D6DCDC">${c.truth}</p></div>
       </section>
       <aside style="flex:1 1 280px;display:flex;flex-direction:column;gap:16px">
@@ -658,6 +693,28 @@ function storyModal() {
   </div></div>`;
 }
 
+
+/* ---------- skill profile: built from how the player solved cases ---------- */
+function skillProfile() {
+  const st = Object.values(PROG).map(p => p.stats).filter(Boolean);
+  if (!st.length) return `<div class="card" style="padding:22px;margin-bottom:20px;display:flex;flex-direction:column;gap:8px"><span class="label">Профиль навыков</span><p style="margin:0;color:var(--soft)">Пройди первый кейс — здесь появится, что у тебя получается сильнее, а что стоит подтянуть.</p></div>`;
+  const avg = f => st.reduce((a, x) => a + f(x), 0) / st.length;
+  const qs = st.reduce((a, x) => [a[0] + x.qGood, a[1] + x.qGood + x.qBad], [0, 0]);
+  const skills = [
+    ['Интервью', qs[1] ? qs[0] / qs[1] : null, 'доля хороших вопросов — о том, что человек делал'],
+    ['Работа с данными', avg(x => x.key), 'как часто ты находишь ключевой факт'],
+    ['Поиск причины', avg(x => x.cause), 'как часто ты находишь настоящую причину'],
+    ['Аргументация', Math.min(1, avg(x => x.proofs) / 3), 'сколько сильных доказательств ты приносишь CEO'],
+    ['Скорость', Math.max(0, Math.min(1, 1.3 - avg(x => x.dayShare))), 'как быстро ты принимаешь решение']
+  ];
+  const known = skills.filter(x => x[1] != null), best = known.slice().sort((a, b) => b[1] - a[1])[0], weak = known.slice().sort((a, b) => a[1] - b[1])[0];
+  return `<div class="card" style="padding:24px;margin-bottom:20px;display:flex;flex-direction:column;gap:14px">
+    <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><span class="label">Профиль навыков</span><span style="font-size:12px;color:var(--mute)">по ${st.length} кейсам</span></div>
+    <div class="skills">${skills.map(([n, v, h]) => v == null ? `<div class="skill"><div style="display:flex;justify-content:space-between;gap:8px"><b>${n}</b><span style="color:var(--mute)">нет данных</span></div><div class="bar" style="height:5px"><i style="width:0"></i></div><small>${h}</small></div>` : `<div class="skill"><div style="display:flex;justify-content:space-between;gap:8px"><b>${n}</b><span style="color:var(--amber)">${Math.round(v * 100)}%</span></div><div class="bar" style="height:5px"><i style="width:${Math.round(v * 100)}%;background:${v >= .7 ? 'var(--teal)' : v >= .4 ? 'var(--amber)' : 'var(--rose)'}"></i></div><small>${h}</small></div>`).join('')}</div>
+    <p style="margin:0;color:var(--soft);font-size:14px;line-height:1.6"><span style="color:var(--teal)">Сильная сторона:</span> <span>${best[0]}</span>. <span style="color:var(--rose)">Стоит подтянуть:</span> <span>${weak[0]}</span>.</p>
+  </div>`;
+}
+
 /* ---------- my path ---------- */
 function path() {
   const lv = level();
@@ -669,6 +726,7 @@ function path() {
   return `<div class="pagein">
     <h1 class="serif pageh">Мой путь</h1>
     <p class="lead" style="margin:0 0 24px">Опыт растёт за решённые кейсы, сохранённые инсайты и выученные слова.</p>
+    ${skillProfile()}
     <div class="learngrid">
       <div class="card" style="padding:24px;display:flex;flex-direction:column;gap:16px"><div class="person">${av('me', 56)}<div style="flex:1;display:flex;flex-direction:column;gap:6px"><span class="label" style="color:var(--amber)">Уровень ${lv.n}</span><span class="serif" style="font-size:24px">${lv.name}</span><div class="bar" style="height:4px"><i style="width:${levelPct()}%"></i></div><span style="font-size:12px;color:var(--mute)">${XP} / ${lv.to} опыта</span></div></div><ol class="road big">${road}</ol></div>
       <div style="display:flex;flex-direction:column;gap:16px">
@@ -699,6 +757,7 @@ function brief() {
     <button class="back" data-go="hub">← Все кейсы</button>
     <div class="step" style="padding:clamp(28px,5vw,56px) 0;display:flex;flex-direction:column;gap:22px;flex:1">${p.html}</div>
     <div style="display:flex;justify-content:space-between;align-items:center;gap:16px;border-top:1px solid var(--line);padding-top:20px;flex-wrap:wrap">${dots(st, 2)}<div style="display:flex;gap:10px">${st ? '<button class="line-btn" data-step="-1">Назад</button>' : ''}${st < 1 ? '<button class="btn" data-step="1">Дальше</button>' : '<button class="btn" data-go="work">Начать работу</button>'}</div></div>
+    ${st === 1 ? `<div class="diffrow"><span class="label">Сложность</span><div class="chips">${Object.entries(DIFF).map(([k, v]) => `<button class="${S.diff === k ? 'on' : ''}" data-diff="${k}">${v.label}</button>`).join('')}</div><span style="font-size:13px;color:var(--mute)">${diff().note}</span></div>` : ''}
   </div>`;
 }
 
@@ -848,7 +907,7 @@ function render() {
   const focusQ = document.activeElement && document.activeElement.id === 'libq';
   const fresh_ = S.view !== render.last; render.last = S.view;
   const storyStay = S.story != null && render.lastStory != null; render.lastStory = S.story;
-  app.innerHTML = (SHELL_VIEWS.includes(S.view) ? shell(VIEWS[S.view]()) : VIEWS[S.view]()) + authModal() + helpModal() + storyModal();
+  app.innerHTML = (SHELL_VIEWS.includes(S.view) ? shell(VIEWS[S.view]()) : VIEWS[S.view]()) + authModal() + helpModal() + storyModal() + eventModal();
   const f = app.querySelector('.modal input'); if (f) f.focus();
   if (focusQ) { const i = document.getElementById('libq'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }
   { const on = app.querySelector('.menu-items .on'); if (on && fresh_ && innerWidth <= 900) on.scrollIntoView({ inline: 'center', block: 'nearest' }); }
@@ -875,6 +934,8 @@ app.addEventListener('click', e => {
   if ('authsubmit' in d) return authSubmit();
   if ('logout' in d) return logout();
   if (d.lib) { S.tab = d.lib; S.q = ''; return go('library'); }
+  if (d.event) { const e = eventOf()[d.event]; S.evDone = d.event; S.day = Math.min(maxDay(), S.day + e.days); S.evScore = e.score; track('case_event', S.caseId, { choice: d.event }); return render(); }
+  if (d.diff) { S.diff = d.diff; store.set('becomepm-diff', d.diff); return render(); }
   if (d.hubtab) { S.hubTab = d.hubtab; return render(); }
   if (d.nav) { if (d.nav === 'real' || d.nav === 'hub') { S.hubTab = d.nav === 'real' ? 'real' : 'sim'; return go('hub'); } if (d.nav === 'learn') { S.tab = 'glossary'; S.gmode = 'train'; S.q = ''; return go('library'); } if (['glossary', 'principles', 'stories'].includes(d.nav)) { S.tab = d.nav; S.q = ''; if (d.nav === 'glossary') S.gmode = 'list'; return go('library'); } S.flip = false; return go(d.nav); }
   if (d.spage != null) { S.spage = +d.spage; render(); const m = app.querySelector('.storymodal'); if (m) m.scrollTop = 0; return; }
