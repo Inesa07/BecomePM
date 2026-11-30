@@ -324,10 +324,37 @@ input:focus{outline:2px solid var(--amber);outline-offset:1px}
 .skills{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:16px}
 .skill{display:flex;flex-direction:column;gap:6px}
 .skill small{font-size:12px;color:var(--mute);line-height:1.4}
+.ptabs{grid-template-columns:repeat(3,minmax(0,1fr));max-width:900px}
+.plist{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
+.ptask{display:flex;flex-direction:column;gap:10px;padding:20px 22px;text-align:left;color:var(--ink);cursor:pointer;transition:border-color .2s}
+.ptask:hover{border-color:var(--line2)}
+.pitems,.popts{display:flex;flex-direction:column;gap:10px}
+.pitem{display:flex;align-items:center;gap:14px;text-align:left;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:14px 16px;min-height:52px;color:var(--ink);font-size:15px;line-height:1.5}
+.pitem:hover{border-color:var(--line2)}
+.pitem i{flex:none;width:28px;height:28px;border-radius:50%;border:1px solid var(--line2);display:grid;place-items:center;font-style:normal;font-weight:700;font-size:13px}
+.pitem.on{border-color:var(--amber)}
+.pitem.on i{background:var(--amber);border-color:var(--amber);color:#0D1416}
+.presult{display:flex;flex-direction:column;gap:8px;border-radius:14px;padding:16px 18px;background:var(--bg);border:1px solid var(--line)}
+.presult.good{border-color:rgba(94,196,182,.45)}
+.presult.bad{border-color:rgba(226,120,120,.45)}
+.porder{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:14px}
+.porder li{line-height:1.55}
+.porder b{font-weight:600}
+.porder small{display:block;font-size:12px;margin-top:2px}
+.porder small.ok{color:var(--teal)}
+.porder small.off{color:var(--rose)}
+.porder p{margin:6px 0 0;color:var(--soft);font-size:14px}
+.ptable{overflow-x:auto}
+.ptable table{border-collapse:collapse;width:100%;font-size:14px}
+.ptable th,.ptable td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line)}
+.ptable th{color:var(--mute);font-weight:500;font-size:12px;text-transform:uppercase;letter-spacing:.06em}
+.pfacts{margin:0;padding-left:20px;color:var(--soft);line-height:1.65;font-size:14px}
+.plesson{border-left:2px solid var(--amber);padding:4px 0 4px 16px;display:flex;flex-direction:column;gap:6px}
+@media (max-width:700px){.ptabs{grid-template-columns:1fr}}
 </style>
 <script>
 /* If the browser shows an old saved copy of the site, load the newest version automatically. */
-(function () { var V = '18';
+(function () { var V = '19';
   fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
     t = (t || '').trim(); var key = 'bpm-upd-' + t;
     try { if (t && t !== V && !sessionStorage.getItem(key)) { sessionStorage.setItem(key, '1'); location.replace(location.pathname + '?v=' + t); } } catch (e) {}
@@ -337,11 +364,12 @@ input:focus{outline:2px solid var(--amber);outline-offset:1px}
 <body>
 <div id="app"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="cases.js?v=18"></script>
-<script src="library.js?v=18"></script>
-<script src="stories.js?v=18"></script>
-<script src="stories_long.js?v=18"></script>
-<script src="en.js?v=18"></script>
-<script src="app.js?v=18"></script>
+<script src="cases.js?v=19"></script>
+<script src="library.js?v=19"></script>
+<script src="stories.js?v=19"></script>
+<script src="stories_long.js?v=19"></script>
+<script src="practice.js?v=19"></script>
+<script src="en.js?v=19"></script>
+<script src="app.js?v=19"></script>
 </body>
 </html>

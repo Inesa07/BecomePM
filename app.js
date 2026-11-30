@@ -45,6 +45,7 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 };
 let XP = +store.get('becomepm-xp2', 0) || 0;
+let PRAC = store.get('becomepm-practice', {}) || {};
 let PROG = store.get('becomepm-cases', {}) || {}; // { caseId: { grade, bestScore, plays } }
 (() => { // migrate the first version's saved data
   try { const oldBest = localStorage.getItem('becomepm-best'), oldXp = +localStorage.getItem('becomepm-xp') || 0;
@@ -96,14 +97,14 @@ async function syncProgress() {
   if (!sb || !user) return;
   try {
     const { data } = await sb.from('becomepm_progress').select('xp,best_grade,cases').eq('user_id', user.id).maybeSingle();
-    if (data) { XP = Math.max(XP, data.xp || 0); mergeCases(data.cases); persist(); }
+    if (data) { XP = Math.max(XP, data.xp || 0); const c = Object.assign({}, data.cases || {}), pr = c._practice; delete c._practice; mergeCases(c); if (pr) { for (const k in pr) PRAC[k] = Math.max(PRAC[k] ?? 0, pr[k]); store.set('becomepm-practice', PRAC); } persist(); }
     await saveProgress();
   } catch (e) { console.warn('progress sync failed', e); }
 }
 async function saveProgress() {
   if (!sb || !user) return;
   try {
-    const { error } = await sb.from('becomepm_progress').upsert({ user_id: user.id, xp: XP, best_grade: bestOverall(), cases: PROG, updated_at: new Date().toISOString() });
+    const { error } = await sb.from('becomepm_progress').upsert({ user_id: user.id, xp: XP, best_grade: bestOverall(), cases: Object.assign({}, PROG, { _practice: PRAC }), updated_at: new Date().toISOString() });
     if (error) console.warn('save failed', error.message);
   } catch (e) { console.warn('save failed', e); }
 }
@@ -697,22 +698,85 @@ function storyModal() {
 /* ---------- skill profile: built from how the player solved cases ---------- */
 function skillProfile() {
   const st = Object.values(PROG).map(p => p.stats).filter(Boolean);
-  if (!st.length) return `<div class="card" style="padding:22px;margin-bottom:20px;display:flex;flex-direction:column;gap:8px"><span class="label">Профиль навыков</span><p style="margin:0;color:var(--soft)">Пройди первый кейс — здесь появится, что у тебя получается сильнее, а что стоит подтянуть.</p></div>`;
-  const avg = f => st.reduce((a, x) => a + f(x), 0) / st.length;
+  if (!st.length && !Object.keys(PRAC).length) return `<div class="card" style="padding:22px;margin-bottom:20px;display:flex;flex-direction:column;gap:8px"><span class="label">Профиль навыков</span><p style="margin:0;color:var(--soft)">Пройди первый кейс — здесь появится, что у тебя получается сильнее, а что стоит подтянуть.</p></div>`;
+  const avg = f => st.length ? st.reduce((a, x) => a + f(x), 0) / st.length : null;
   const qs = st.reduce((a, x) => [a[0] + x.qGood, a[1] + x.qGood + x.qBad], [0, 0]);
   const skills = [
     ['Интервью', qs[1] ? qs[0] / qs[1] : null, 'доля хороших вопросов — о том, что человек делал'],
     ['Работа с данными', avg(x => x.key), 'как часто ты находишь ключевой факт'],
     ['Поиск причины', avg(x => x.cause), 'как часто ты находишь настоящую причину'],
-    ['Аргументация', Math.min(1, avg(x => x.proofs) / 3), 'сколько сильных доказательств ты приносишь CEO'],
-    ['Скорость', Math.max(0, Math.min(1, 1.3 - avg(x => x.dayShare))), 'как быстро ты принимаешь решение']
+    ['Аргументация', st.length ? Math.min(1, avg(x => x.proofs) / 3) : null, 'сколько сильных доказательств ты приносишь CEO'],
+    ['Скорость', st.length ? Math.max(0, Math.min(1, 1.3 - avg(x => x.dayShare))) : null, 'как быстро ты принимаешь решение']
   ];
+  const pavg = k => { const v = (PRACTICE[k] || []).map((_, i) => PRAC[k + i]).filter(x => x != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
+  skills.push(['Приоритизация', pavg('prio'), 'задачи «Что делать первым?» в Практике'], ['Решения на данных', (() => { const a = pavg('ab'), f = pavg('feat'); return a == null ? f : f == null ? a : (a + f) / 2; })(), 'A/B-тесты и «Нужна ли фича?» в Практике']);
   const known = skills.filter(x => x[1] != null), best = known.slice().sort((a, b) => b[1] - a[1])[0], weak = known.slice().sort((a, b) => a[1] - b[1])[0];
   return `<div class="card" style="padding:24px;margin-bottom:20px;display:flex;flex-direction:column;gap:14px">
-    <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><span class="label">Профиль навыков</span><span style="font-size:12px;color:var(--mute)">по ${st.length} кейсам</span></div>
+    <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><span class="label">Профиль навыков</span>${st.length ? `<span style="font-size:12px;color:var(--mute)">по ${st.length} кейсам</span>` : ""}</div>
     <div class="skills">${skills.map(([n, v, h]) => v == null ? `<div class="skill"><div style="display:flex;justify-content:space-between;gap:8px"><b>${n}</b><span style="color:var(--mute)">нет данных</span></div><div class="bar" style="height:5px"><i style="width:0"></i></div><small>${h}</small></div>` : `<div class="skill"><div style="display:flex;justify-content:space-between;gap:8px"><b>${n}</b><span style="color:var(--amber)">${Math.round(v * 100)}%</span></div><div class="bar" style="height:5px"><i style="width:${Math.round(v * 100)}%;background:${v >= .7 ? 'var(--teal)' : v >= .4 ? 'var(--amber)' : 'var(--rose)'}"></i></div><small>${h}</small></div>`).join('')}</div>
     <p style="margin:0;color:var(--soft);font-size:14px;line-height:1.6"><span style="color:var(--teal)">Сильная сторона:</span> <span>${best[0]}</span>. <span style="color:var(--rose)">Стоит подтянуть:</span> <span>${weak[0]}</span>.</p>
   </div>`;
+}
+
+
+/* ---------- practice: short PM tasks ---------- */
+const PRACTICE = window.BPM_PRACTICE || { prio: [], ab: [], feat: [] };
+const PTYPES = [['prio', 'Что делать первым?', 'расставь задачи по порядку'], ['ab', 'Решение по A/B-тесту', 'прочитай результат и реши'], ['feat', 'Нужна ли фича?', 'делать, проверить или отказать']];
+function practiceTask() { return S.pi == null ? null : (PRACTICE[S.pt] || [])[S.pi]; }
+function practice() {
+  if (!S.pt) S.pt = 'prio';
+  const t = practiceTask();
+  if (!t) {
+    const list = PRACTICE[S.pt] || [];
+    return `<div class="pagein">
+      <h1 class="serif pageh">Практика</h1>
+      <p class="lead" style="margin:0 0 22px;max-width:760px">Короткие задачи из работы продакта. Каждая занимает пару минут и учит одному решению.</p>
+      <div class="hubtabs ptabs" role="tablist">${PTYPES.map(([k, n, h]) => { const all = PRACTICE[k] || [], dn = all.filter((_, i) => PRAC[k + i] != null).length; return `<button role="tab" aria-selected="${S.pt === k}" class="${S.pt === k ? 'on' : ''}" data-ptype="${k}"><b>${n}</b><small><span>${h}</span> · <span>${dn} из ${all.length}</span></small></button>`; }).join('')}</div>
+      <div class="plist">${list.map((x, i) => { const r = PRAC[S.pt + i]; return `<button class="card ptask" data-ptask="${i}"><span class="serif" style="font-size:19px">${x.title}</span><span style="color:var(--soft);font-size:14px;line-height:1.55">${x.ctx}</span><span style="font-size:13px;color:${r == null ? 'var(--amber)' : r >= 1 ? 'var(--teal)' : 'var(--mute)'}">${r == null ? 'Решить →' : r >= 1 ? '✓ Решено верно' : '✓ Решено · можно попробовать снова'}</span></button>`; }).join('')}</div>
+    </div>`;
+  }
+  const list = PRACTICE[S.pt], typeName = PTYPES.find(x => x[0] === S.pt)[1];
+  const table = t.table ? `<div class="ptable"><table><thead><tr>${t.table.head.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${t.table.rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : '';
+  const facts = t.facts && t.facts.length ? `<ul class="pfacts">${t.facts.map(f => `<li>${f}</li>`).join('')}</ul>` : '';
+  let body = '';
+  if (S.pt === 'prio') {
+    const ord = S.pord || [];
+    if (!S.pdone) body = `<p class="label" style="margin:0">Нажимай задачи по порядку: первая — самая важная</p>
+      <div class="pitems">${t.items.map(it => { const n = ord.indexOf(it.id); return `<button class="pitem ${n >= 0 ? 'on' : ''}" data-pitem="${it.id}"><i>${n >= 0 ? n + 1 : ''}</i><span>${it.t}</span></button>`; }).join('')}</div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" data-pcheck ${ord.length < t.items.length ? 'disabled' : ''}>Проверить</button>${ord.length ? '<button class="line-btn" data-preset>Сбросить</button>' : ''}</div>`;
+    else {
+      const hit = t.order.filter((id, i) => ord[i] === id).length;
+      body = `<div class="presult ${hit === t.order.length ? 'good' : ''}"><span class="serif" style="font-size:22px">${hit === t.order.length ? 'Отлично — порядок верный!' : `<span>На своём месте:</span> <span>${hit} из ${t.order.length}</span>`}</span></div>
+        <p class="label" style="margin:0">Как расставил бы опытный продакт</p>
+        <ol class="porder">${t.order.map((id, i) => { const it = t.items.find(x => x.id === id), mine = ord.indexOf(id); return `<li><b>${it.t}</b><small class="${mine === i ? 'ok' : 'off'}"><span>${mine === i ? '✓ У тебя так же' : 'У тебя:'}</span>${mine === i ? '' : ` <span>место ${mine + 1}</span>`}</small><p>${t.why[id]}</p></li>`; }).join('')}</ol>`;
+    }
+  } else {
+    if (!S.pdone) body = `<p class="label" style="margin:0">Твоё решение</p><div class="popts">${t.opts.map(o => `<button class="pitem" data-popt="${o.id}"><span>${o.t}</span></button>`).join('')}</div>`;
+    else {
+      const ok = S.pchoice === t.right;
+      body = `<div class="presult ${ok ? 'good' : 'bad'}"><span class="serif" style="font-size:22px">${ok ? 'Верно!' : 'Не совсем'}</span><p style="margin:0;line-height:1.65">${t.why[S.pchoice]}</p></div>
+        ${ok ? '' : `<div class="presult good"><span class="label">Лучшее решение: <span>${t.opts.find(o => o.id === t.right).t}</span></span><p style="margin:0;line-height:1.65">${t.why[t.right]}</p></div>`}`;
+    }
+  }
+  const next = S.pi + 1 < list.length;
+  return `<div class="pagein ptaskview">
+    <div style="margin-bottom:14px"><button class="navlink" data-pback style="padding:0;min-height:0;color:var(--mute)">← Все задачи</button></div>
+    <span class="label" style="color:var(--amber)"><span>${typeName}</span> · <span>задача ${S.pi + 1} из ${list.length}</span></span>
+    <h1 class="serif pageh" style="margin-top:8px">${t.title}</h1>
+    <div class="card" style="padding:24px;display:flex;flex-direction:column;gap:16px;max-width:820px">
+      <p style="margin:0;line-height:1.7">${t.ctx}</p>${table}${facts}
+      ${body}
+      ${S.pdone ? `<div class="plesson"><span class="label">Главный вывод</span><p style="margin:0;line-height:1.65">${t.lesson}</p></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">${next ? '<button class="btn" data-pnext>Следующая задача →</button>' : '<button class="btn" data-pback>Все задачи</button>'}<button class="line-btn" data-pretry>Решить заново</button></div>` : ''}
+    </div>
+  </div>`;
+}
+function practiceFinish(score) {
+  const key = S.pt + S.pi, first = PRAC[key] == null;
+  if (first) XP += Math.round(score * 15) + 5;
+  PRAC[key] = Math.max(PRAC[key] ?? 0, score); store.set('becomepm-practice', PRAC);
+  S.pdone = true; persist(); saveProgress();
+  track('practice', null, { type: S.pt, task: S.pi, score: Math.round(score * 100) / 100 });
 }
 
 /* ---------- my path ---------- */
@@ -819,7 +883,7 @@ function trText(raw) {
   const m = raw.match(/^(\s*)([\s\S]*?)(\s*)$/), core = m[2];
   if (!core || !/[А-Яа-яЁё]/.test(core)) return raw;
   if (core.includes('\n')) return m[1] + core.split('\n').map(trText).join('\n') + m[3];
-  const look = t => { const nums = t.match(NUM) || []; const v = EN[t.replace(NUM, '#')]; if (v == null) return null; let i = 0; return v.replace(/#/g, () => nums[i++] ?? '#'); };
+  const look = t => { const nums = t.match(NUM) || []; const v = EN[t.replace(NUM, '#')]; if (v == null) return null; let i = 0; return v.replace(/#/g, () => (nums[i++] ?? '#').replace(/^(\d+),(\d+)$/, '$1.$2')); };
   let out = look(core);
   if (out == null) { const p = core.match(/^([«"“(]*)([\s\S]*?)([»"”).,:!?]*)$/); if (p && p[2] !== core) { const q = p[3].replace(/[^»"”)]/g, ''), punct = p[3].replace(/[»"”)]/g, ''); let inner = look(p[2]); if (inner != null) out = p[1].replace(/«/g, '“') + inner + p[3].replace(/»/g, '”'); else if ((inner = look(p[2] + punct)) != null) out = p[1].replace(/«/g, '“') + inner + q.replace(/»/g, '”'); } }
   if (out == null) for (const [ru, en] of PFX) if (core.startsWith(ru)) { const rest = core.slice(ru.length); const r = look(rest.charAt(0).toUpperCase() + rest.slice(1)); if (r != null) { out = en + r.charAt(0).toLowerCase() + r.slice(1); break; } }
@@ -843,15 +907,16 @@ const IC = {
   real:'<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>',
   learn:'<rect x="5" y="4" width="11" height="15" rx="2"/><path d="M9 20h9a1 1 0 0 0 1-1V8"/>',
   glossary:'<path d="M5 5h6a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H5zM19 5h-3"/><path d="M14 8a3 3 0 0 1 3-3h2v13h-5"/>',
+  practice:'<path d="M4 6h10M4 12h7M4 18h10"/><path d="m15 11 2.5 2.5L22 9"/>',
   principles:'<circle cx="12" cy="10" r="5"/><path d="M10 18h4M10.5 21h3"/>',
   stories:'<path d="M5 4h14v16l-7-4-7 4z"/>',
   path:'<path d="M5 19c4 0 3-6 7-6s3-6 7-6"/><circle cx="5" cy="19" r="1.6"/><circle cx="19" cy="7" r="1.6"/>'
 };
-const MENU = [['home', 'Главная'], ['hub', 'Кейсы'], ['glossary', 'Словарь'], ['principles', 'Мышление продакта'], ['stories', 'Истории продуктов'], ['path', 'Мой путь']];
-const SHELL_VIEWS = ['home', 'hub', 'library', 'learn', 'path'];
+const MENU = [['home', 'Главная'], ['hub', 'Кейсы'], ['practice', 'Практика'], ['glossary', 'Словарь'], ['principles', 'Мышление продакта'], ['stories', 'Истории продуктов'], ['path', 'Мой путь']];
+const SHELL_VIEWS = ['home', 'hub', 'practice', 'library', 'learn', 'path'];
 function shell(inner) {
   const active = S.view === 'library' ? S.tab : S.view, lv = level();
-  const badge = k => k === 'hub' ? `<small>${CASES.filter(c => PROG[c.id]).length}/${CASES.length}</small>` : k === 'real' ? `<small>${CASES.filter(c => c.real && PROG[c.id]).length}/${CASES.filter(c => c.real).length}</small>` : k === 'glossary' ? `<small>${KNOWN.length}/${GLOSSARY.length}</small>` : '';
+  const badge = k => k === 'practice' ? `<small>${Object.keys(PRAC).length}/${PTYPES.reduce((a, [t]) => a + (PRACTICE[t] || []).length, 0)}</small>` : k === 'hub' ? `<small>${CASES.filter(c => PROG[c.id]).length}/${CASES.length}</small>` : k === 'real' ? `<small>${CASES.filter(c => c.real && PROG[c.id]).length}/${CASES.filter(c => c.real).length}</small>` : k === 'glossary' ? `<small>${KNOWN.length}/${GLOSSARY.length}</small>` : '';
   return `<div class="shell">
     <nav class="menu" aria-label="Меню">
       <span class="menu-logo">${logo()}</span>
@@ -901,8 +966,8 @@ function glossaryHints(root) {
 }
 
 /* ---------- render & events ---------- */
-const VIEWS = { home, intro, hub, brief, work, decide, result, library, learn, path };
-const TITLES = { home:'Become PM — симулятор продакт-менеджера', intro:'Как играть — Become PM', hub:'Кейсы — Become PM', brief:'Брифинг — Become PM', work:'Работа над кейсом — Become PM', decide:'Защита решения — Become PM', result:'Итог кейса — Become PM', library:'Библиотека продакта — Become PM', learn:'Учить слова — Become PM', path:'Мой путь — Become PM' };
+const VIEWS = { home, intro, hub, practice, brief, work, decide, result, library, learn, path };
+const TITLES = { home:'Become PM — симулятор продакт-менеджера', intro:'Как играть — Become PM', hub:'Кейсы — Become PM', practice:'Практика — Become PM', brief:'Брифинг — Become PM', work:'Работа над кейсом — Become PM', decide:'Защита решения — Become PM', result:'Итог кейса — Become PM', library:'Библиотека продакта — Become PM', learn:'Учить слова — Become PM', path:'Мой путь — Become PM' };
 function render() {
   const focusQ = document.activeElement && document.activeElement.id === 'libq';
   const fresh_ = S.view !== render.last; render.last = S.view;
@@ -937,7 +1002,16 @@ app.addEventListener('click', e => {
   if (d.event) { const e = eventOf()[d.event]; S.evDone = d.event; S.day = Math.min(maxDay(), S.day + e.days); S.evScore = e.score; track('case_event', S.caseId, { choice: d.event }); return render(); }
   if (d.diff) { S.diff = d.diff; store.set('becomepm-diff', d.diff); return render(); }
   if (d.hubtab) { S.hubTab = d.hubtab; return render(); }
-  if (d.nav) { if (d.nav === 'real' || d.nav === 'hub') { S.hubTab = d.nav === 'real' ? 'real' : 'sim'; return go('hub'); } if (d.nav === 'learn') { S.tab = 'glossary'; S.gmode = 'train'; S.q = ''; return go('library'); } if (['glossary', 'principles', 'stories'].includes(d.nav)) { S.tab = d.nav; S.q = ''; if (d.nav === 'glossary') S.gmode = 'list'; return go('library'); } S.flip = false; return go(d.nav); }
+  if (d.ptype) { S.pt = d.ptype; S.pi = null; return render(); }
+  if (d.ptask != null) { S.pi = +d.ptask; S.pord = []; S.pdone = false; S.pchoice = null; scrollTo(0, 0); return render(); }
+  if (b.hasAttribute('data-pback')) { S.pi = null; S.pdone = false; scrollTo(0, 0); return render(); }
+  if (b.hasAttribute('data-pnext')) { S.pi += 1; S.pord = []; S.pdone = false; S.pchoice = null; scrollTo(0, 0); return render(); }
+  if (b.hasAttribute('data-pretry')) { S.pord = []; S.pdone = false; S.pchoice = null; return render(); }
+  if (b.hasAttribute('data-preset')) { S.pord = []; return render(); }
+  if (d.pitem) { const o = S.pord || (S.pord = []); const i = o.indexOf(d.pitem); if (i >= 0) o.splice(i, 1); else o.push(d.pitem); return render(); }
+  if (b.hasAttribute('data-pcheck')) { const t = practiceTask(); practiceFinish(t.order.filter((id, i) => S.pord[i] === id).length / t.order.length); return render(); }
+  if (d.popt) { const t = practiceTask(); S.pchoice = d.popt; practiceFinish(d.popt === t.right ? 1 : 0); return render(); }
+  if (d.nav) { if (d.nav === 'real' || d.nav === 'hub') { S.hubTab = d.nav === 'real' ? 'real' : 'sim'; return go('hub'); } if (d.nav === 'learn') { S.tab = 'glossary'; S.gmode = 'train'; S.q = ''; return go('library'); } if (['glossary', 'principles', 'stories'].includes(d.nav)) { S.tab = d.nav; S.q = ''; if (d.nav === 'glossary') S.gmode = 'list'; return go('library'); } S.flip = false; if (d.nav === 'practice') { S.pi = null; S.pdone = false; } return go(d.nav); }
   if (d.spage != null) { S.spage = +d.spage; render(); const m = app.querySelector('.storymodal'); if (m) m.scrollTop = 0; return; }
   if (d.story != null && d.story !== '') { S.story = d.story === 'close' ? null : +d.story; S.spage = 0; render(); const m = app.querySelector('.storymodal'); if (m) m.scrollTop = 0; return; }
   if (d.sfilter) { S.sfilter = d.sfilter; return render(); }
