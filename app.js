@@ -179,20 +179,22 @@ const KIND_TIP = {
 /* ---------- voice: speak a question instead of typing (browser speech recognition, free) ---------- */
 const SPEECH = window.SpeechRecognition || window.webkitSpeechRecognition || null;
 let REC = null;
-function micToggle() {
+const MIC_FIELD = { freeq:'freeDraft', ivq:'ivDraft' };
+function micToggle(target = 'freeq') {
   if (!SPEECH) return;
+  const field = MIC_FIELD[target] || 'freeDraft';
   if (REC) { try { REC.stop(); } catch (e) {} return; }
   const r = new SPEECH(); REC = r;
   r.lang = LANG === 'en' ? 'en-US' : 'ru-RU'; r.interimResults = true; r.continuous = false;
-  const base = (S.freeDraft || '').trim();
+  const base = (S[field] || '').trim(); S.micTarget = target;
   S.listening = true; S.micErr = ''; render();
   r.onresult = ev => {
     let t = ''; for (let i = 0; i < ev.results.length; i++) t += ev.results[i][0].transcript;
-    S.freeDraft = (base ? base + ' ' : '') + t.trim();
-    const inp = document.getElementById('freeq'); if (inp) inp.value = S.freeDraft;
+    S[field] = (base ? base + ' ' : '') + t.trim();
+    const inp = document.getElementById(target); if (inp) inp.value = S[field];
   };
   r.onerror = ev => { S.micErr = ev.error === 'not-allowed' || ev.error === 'service-not-allowed' ? 'Разреши доступ к микрофону в настройках браузера.' : ev.error === 'no-speech' ? 'Ничего не слышно. Попробуй ещё раз.' : 'Не получилось распознать речь. Попробуй ещё раз или напиши текстом.'; };
-  r.onend = () => { REC = null; S.listening = false; render(); const inp = document.getElementById('freeq'); if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); } if (S.freeDraft && !S.micErr) track('voice_question', S.caseId); };
+  r.onend = () => { REC = null; S.listening = false; render(); const inp = document.getElementById(target); if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); } if (S[field] && !S.micErr) track('voice_question', S.caseId, { where: target }); };
   try { r.start(); } catch (e) { REC = null; S.listening = false; S.micErr = 'Не получилось включить микрофон.'; render(); }
 }
 const MIC_SVG = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
@@ -854,6 +856,90 @@ function practiceFinish(score) {
   track('practice', null, { type: S.pt, task: S.pi, score: Math.round(score * 100) / 100 });
 }
 
+/* ---------- PM job interview practice ---------- */
+const IVB = window.BPM_INTERVIEW || {};
+const IV_TOPICS = ['product', 'metrics', 'prio', 'behavior'];
+function ivStart(topic) {
+  const pick = t => { const qs = IVB[t].qs; return { t, i: Math.floor(Math.random() * qs.length) }; };
+  let list;
+  if (topic === 'mix') list = ['product', 'metrics', 'prio'].map(pick);
+  else list = shuffle(IVB[topic].qs.map((_, i) => ({ t: topic, i }))).slice(0, 3);
+  S.iv = { topic, list, k: 0, res: [], phase: 'answer' }; S.ivDraft = ''; S.ivErr = ''; S.ivHint = false;
+  track('mock_start', null, { topic });
+}
+const ivQ = () => { const x = S.iv.list[S.iv.k]; return IVB[x.t].qs[x.i]; };
+async function ivSend() {
+  const text = (S.ivDraft || '').trim(), q = ivQ();
+  if (text.length < 20) { S.ivErr = 'Ответ слишком короткий. Расскажи подробнее — как на настоящем собеседовании.'; return render(); }
+  S.ivBusy = true; S.ivErr = ''; render();
+  const ctrl = new AbortController(); const to = setTimeout(() => ctrl.abort(), 30000);
+  try {
+    if (!AI_URL || window.BPM_NO_AI) throw new Error('no ai');
+    const r = await fetch(AI_URL, { method:'POST', signal: ctrl.signal, headers:{ 'Content-Type':'application/json', apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY }, body: JSON.stringify({ mode: 'pminterview', lang: LANG, question: LANG === 'en' ? trText(q.q) : q.q, rubric: q.rubric.map(x => LANG === 'en' ? trText(x) : x), messages: [{ role: 'user', content: text }] }) });
+    if (!r.ok) throw new Error('http ' + r.status);
+    const raw = (await r.json()).reply || '';
+    const j = JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1));
+    const score = Math.max(1, Math.min(5, Math.round(+j.score || 1)));
+    const covered = (Array.isArray(j.covered) ? j.covered : []).map(n => +n - 1).filter(n => n >= 0 && n < q.rubric.length);
+    S.iv.res[S.iv.k] = { answer: text, score, covered, good: String(j.good || ''), improve: String(j.improve || ''), followup: String(j.followup || ''), ai: true };
+    S.iv.phase = 'feedback'; XP += 10; persist(); saveProgress();
+    track('mock_answer', null, { topic: S.iv.list[S.iv.k].t, score, ai: true });
+  } catch (e) {
+    console.warn('interview AI failed', e);
+    S.iv.res[S.iv.k] = { answer: text, covered: [], ai: false };
+    S.iv.phase = 'self';
+  } finally { clearTimeout(to); S.ivBusy = false; render(); }
+}
+function mock() {
+  const head = `<h1 class="serif pageh">Собеседование</h1>`;
+  if (!S.iv) {
+    const hist = store.get('becomepm-mock', null);
+    return `<div class="pagein">${head}
+      <p class="lead" style="margin:0 0 22px;max-width:760px">Тренировка настоящего собеседования на продакт-менеджера. Интервьюер задаёт 3 вопроса, ты отвечаешь текстом или голосом, а ИИ оценивает ответ и подсказывает, что улучшить.</p>
+      ${hist ? `<p style="margin:-8px 0 20px;color:var(--soft);font-size:14px"><span>Пройдено тренировок:</span> <b>${hist.runs}</b> · <span>лучший средний балл:</span> <b style="color:var(--amber)">${hist.best}</b> <span>из 5</span></p>` : ''}
+      <div class="plist">${IV_TOPICS.map(t => `<button class="card ptask" data-ivtopic="${t}"><span class="label" style="color:var(--amber)">${IVB[t].en}</span><span class="serif" style="font-size:20px">${IVB[t].title}</span><span style="color:var(--soft);font-size:14px">${IVB[t].sub}</span><span style="font-size:13px;color:var(--mute)"><span>вопросов в базе:</span> ${IVB[t].qs.length}</span></button>`).join('')}
+        <button class="card ptask" data-ivtopic="mix" style="border-color:color-mix(in srgb,var(--amber) 45%,var(--line))"><span class="label" style="color:var(--amber)">Mix</span><span class="serif" style="font-size:20px">Смешанное собеседование</span><span style="color:var(--soft);font-size:14px">По одному вопросу: продукт, метрики, приоритизация</span><span style="font-size:13px;color:var(--amber)">Начать →</span></button></div>
+    </div>`;
+  }
+  const iv = S.iv, n = iv.list.length;
+  if (iv.phase === 'done') {
+    const scores = iv.res.map(r => r && r.score).filter(Boolean), avg = scores.length ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length * 10) / 10 : 0;
+    return `<div class="pagein">${head}
+      <div class="card" style="padding:26px;display:flex;flex-direction:column;gap:18px;max-width:820px">
+        <span class="label" style="color:var(--amber)">Итог собеседования</span>
+        <div style="display:flex;align-items:baseline;gap:10px"><span class="serif" style="font-size:44px">${avg}</span><span style="color:var(--mute)">из 5 в среднем</span></div>
+        <p style="margin:0;color:var(--soft);line-height:1.65">${avg >= 4 ? 'Сильное собеседование. Так отвечают кандидаты, которых зовут на следующий этап.' : avg >= 3 ? 'Хорошая основа. Добавь больше структуры, конкретных примеров и метрик.' : 'Начало положено. Перечитай, что хотел услышать интервьюер, и попробуй ещё раз.'}</p>
+        <div style="display:flex;flex-direction:column;gap:10px">${iv.list.map((x, k) => { const q = IVB[x.t].qs[x.i], r = iv.res[k] || {}; return `<div class="qwrong"><div style="display:flex;justify-content:space-between;gap:12px"><b style="font-weight:600">${q.q}</b><span style="color:var(--amber);white-space:nowrap">${r.score || '—'} / 5</span></div>${r.improve ? `<p data-notr>${esc(r.improve)}</p>` : ''}</div>`; }).join('')}</div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" data-ivtopic="${iv.topic}">Ещё раз</button><button class="line-btn" data-ivexit>Выбрать другую тему</button></div>
+      </div></div>`;
+  }
+  const q = ivQ(), r = iv.res[iv.k], top = IVB[iv.list[iv.k].t];
+  const bar = `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><span class="label" style="color:var(--amber)"><span>${top.title}</span> · <span>вопрос ${iv.k + 1} из ${n}</span></span><button class="navlink" data-ivexit style="padding:0;min-height:0;color:var(--mute);font-size:13px">Закончить</button></div>
+    <div class="bar" style="height:4px"><i style="width:${Math.round(iv.k / n * 100)}%"></i></div>`;
+  const asker = `<div style="display:flex;gap:14px;align-items:flex-start">${av('nicole', 46)}<div style="display:flex;flex-direction:column;gap:6px"><span style="font-size:13px;color:var(--mute)">Николь, интервьюер</span><span class="serif" style="font-size:clamp(20px,2.4vw,24px);line-height:1.35">${q.q}</span></div></div>`;
+  let body = '';
+  if (iv.phase === 'answer') body = `${S.ivHint ? `<p class="plesson" style="margin:0"><span>${q.hint}</span></p>` : `<button class="navlink" data-ivhint style="padding:0;min-height:0;color:var(--amber);align-self:flex-start;font-size:14px">Подсказка</button>`}
+    <label for="ivq" class="label">Твой ответ</label>
+    <div class="ivbox"><textarea id="ivq" rows="7" maxlength="3000" placeholder="${S.listening ? 'Говори — я слушаю…' : 'Отвечай как на настоящем собеседовании: по шагам и с примерами.'}">${esc(S.ivDraft || '')}</textarea>${SPEECH ? `<button class="micbtn ${S.listening ? 'on' : ''}" data-mic="ivq" aria-pressed="${!!S.listening}" aria-label="${S.listening ? 'Остановить запись' : 'Сказать голосом'}" title="${S.listening ? 'Остановить запись' : 'Сказать голосом'}">${MIC_SVG}</button>` : ''}</div>
+    ${S.listening ? '<span class="miclive"><i></i>Говори ответ. Нажми на микрофон ещё раз, чтобы закончить.</span>' : ''}${S.micErr ? `<span style="font-size:13px;color:var(--rose)">${S.micErr}</span>` : ''}${S.ivErr ? `<span style="font-size:14px;color:var(--rose)">${S.ivErr}</span>` : ''}
+    <button class="btn" data-ivsend ${S.ivBusy ? 'disabled' : ''} style="align-self:flex-start">${S.ivBusy ? 'Интервьюер читает…' : 'Отправить ответ'}</button>`;
+  else if (iv.phase === 'self') body = `<div class="presult"><span class="serif" style="font-size:20px">ИИ сейчас недоступен — проверь себя сама</span><p style="margin:0;color:var(--soft);line-height:1.6">Отметь, что из этого есть в твоём ответе. Это то, что хочет услышать интервьюер.</p></div>
+    <div class="pitems">${q.rubric.map((x, k) => `<button class="pitem ${r.covered.includes(k) ? 'on' : ''}" data-ivcheck="${k}"><i>${r.covered.includes(k) ? '✓' : ''}</i><span>${x}</span></button>`).join('')}</div>
+    <button class="btn" data-ivselfdone style="align-self:flex-start">Готово</button>`;
+  else {
+    const last = iv.k + 1 >= n;
+    body = `<div class="ivscore"><span class="serif" style="font-size:40px">${r.score}</span><span style="color:var(--mute)">из 5</span><span class="ivdots">${[1, 2, 3, 4, 5].map(k => `<i class="${k <= r.score ? 'on' : ''}"></i>`).join('')}</span></div>
+      ${r.good ? `<div class="presult good"><span class="label" style="color:var(--teal)">Что было сильным</span><p data-notr style="margin:0;line-height:1.65">${esc(r.good)}</p></div>` : ''}
+      ${r.improve ? `<div class="presult bad"><span class="label" style="color:var(--rose)">Что улучшить</span><p data-notr style="margin:0;line-height:1.65">${esc(r.improve)}</p></div>` : ''}
+      ${r.followup ? `<div class="plesson"><span class="label">Интервьюер мог бы спросить дальше</span><p data-notr style="margin:0;line-height:1.65">${esc(r.followup)}</p></div>` : ''}
+      <span class="label">Что хотел услышать интервьюер</span>
+      <ul class="ivrubric">${q.rubric.map((x, k) => `<li class="${r.covered.includes(k) ? 'ok' : ''}"><i>${r.covered.includes(k) ? '✓' : '·'}</i><span>${x}</span></li>`).join('')}</ul>
+      <details class="expert"><summary>Твой ответ</summary><p style="margin:10px 0 0;color:var(--soft);line-height:1.6;white-space:pre-wrap" data-notr>${esc(r.answer)}</p></details>
+      <button class="btn" data-ivnext style="align-self:flex-start">${last ? 'Итоги собеседования' : 'Следующий вопрос →'}</button>`;
+  }
+  return `<div class="pagein">${head}<div class="card" style="padding:clamp(20px,3vw,28px);display:flex;flex-direction:column;gap:16px;max-width:820px">${bar}${asker}${body}</div></div>`;
+}
+
 /* ---------- my path ---------- */
 function path() {
   const lv = level();
@@ -1013,13 +1099,14 @@ const IC = {
   real:'<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>',
   learn:'<rect x="5" y="4" width="11" height="15" rx="2"/><path d="M9 20h9a1 1 0 0 0 1-1V8"/>',
   glossary:'<path d="M5 5h6a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H5zM19 5h-3"/><path d="M14 8a3 3 0 0 1 3-3h2v13h-5"/>',
+  mock:'<path d="M4 5h16v10H9l-5 4z"/><path d="M8 9h8M8 12h5"/>',
   practice:'<path d="M4 6h10M4 12h7M4 18h10"/><path d="m15 11 2.5 2.5L22 9"/>',
   principles:'<circle cx="12" cy="10" r="5"/><path d="M10 18h4M10.5 21h3"/>',
   stories:'<path d="M5 4h14v16l-7-4-7 4z"/>',
   path:'<path d="M5 19c4 0 3-6 7-6s3-6 7-6"/><circle cx="5" cy="19" r="1.6"/><circle cx="19" cy="7" r="1.6"/>'
 };
-const MENU = [['home', 'Главная'], ['hub', 'Кейсы'], ['practice', 'Практика'], ['glossary', 'Словарь'], ['principles', 'Мышление продакта'], ['stories', 'Истории продуктов'], ['path', 'Мой путь']];
-const SHELL_VIEWS = ['home', 'hub', 'practice', 'library', 'learn', 'path'];
+const MENU = [['home', 'Главная'], ['hub', 'Кейсы'], ['practice', 'Практика'], ['mock', 'Собеседование'], ['glossary', 'Словарь'], ['principles', 'Мышление продакта'], ['stories', 'Истории продуктов'], ['path', 'Мой путь']];
+const SHELL_VIEWS = ['home', 'hub', 'practice', 'mock', 'library', 'learn', 'path'];
 function shell(inner) {
   const active = S.view === 'library' ? S.tab : S.view, lv = level();
   const badge = k => k === 'practice' ? `<small>${Object.keys(PRAC).length}/${PTYPES.reduce((a, [t]) => a + (PRACTICE[t] || []).length, 0)}</small>` : k === 'hub' ? `<small>${CASES.filter(c => PROG[c.id]).length}/${CASES.length}</small>` : k === 'real' ? `<small>${CASES.filter(c => c.real && PROG[c.id]).length}/${CASES.filter(c => c.real).length}</small>` : k === 'glossary' ? `<small>${KNOWN.length}/${GLOSSARY.length}</small>` : '';
@@ -1073,8 +1160,8 @@ function glossaryHints(root) {
 }
 
 /* ---------- render & events ---------- */
-const VIEWS = { home, intro, hub, practice, brief, work, decide, result, library, learn, path };
-const TITLES = { home:'Become PM — симулятор продакт-менеджера', intro:'Как играть — Become PM', hub:'Кейсы — Become PM', practice:'Практика — Become PM', brief:'Брифинг — Become PM', work:'Работа над кейсом — Become PM', decide:'Защита решения — Become PM', result:'Итог кейса — Become PM', library:'Библиотека продакта — Become PM', learn:'Учить слова — Become PM', path:'Мой путь — Become PM' };
+const VIEWS = { home, intro, hub, practice, mock, brief, work, decide, result, library, learn, path };
+const TITLES = { home:'Become PM — симулятор продакт-менеджера', intro:'Как играть — Become PM', hub:'Кейсы — Become PM', practice:'Практика — Become PM', mock:'Собеседование — Become PM', brief:'Брифинг — Become PM', work:'Работа над кейсом — Become PM', decide:'Защита решения — Become PM', result:'Итог кейса — Become PM', library:'Библиотека продакта — Become PM', learn:'Учить слова — Become PM', path:'Мой путь — Become PM' };
 function render() {
   const focusQ = document.activeElement && document.activeElement.id === 'libq';
   const fresh_ = S.view !== render.last; render.last = S.view;
@@ -1094,7 +1181,7 @@ function render() {
   document.documentElement.lang = LANG;
   document.title = LANG === 'en' ? trText(TITLES[S.view]) : TITLES[S.view];
 }
-app.addEventListener('input', e => { if (e.target.id === 'fb-text') { S.fbText = e.target.value; if (S.fbErr) { S.fbErr = ''; const x = app.querySelector('.fberr'); if (x) x.remove(); } return; } if (e.target.id === 'fb-mail') { S.fbMail = e.target.value; return; } if (e.target.id === 'freeq') { S.freeDraft = e.target.value; return; } if (e.target.id === 'libq') { S.q = e.target.value; render(); } });
+app.addEventListener('input', e => { if (e.target.id === 'ivq') { S.ivDraft = e.target.value; if (S.ivErr) { S.ivErr = ''; } return; } if (e.target.id === 'fb-text') { S.fbText = e.target.value; if (S.fbErr) { S.fbErr = ''; const x = app.querySelector('.fberr'); if (x) x.remove(); } return; } if (e.target.id === 'fb-mail') { S.fbMail = e.target.value; return; } if (e.target.id === 'freeq') { S.freeDraft = e.target.value; return; } if (e.target.id === 'libq') { S.q = e.target.value; render(); } });
 app.addEventListener('click', e => {
   if (S.themeOpen && !e.target.closest('.themewrap')) { S.themeOpen = false; render(); }
   if (e.target.matches('[data-auth-bg]')) { S.auth = null; return render(); }
@@ -1118,6 +1205,13 @@ app.addEventListener('click', e => {
   if (d.event) { const e = eventOf()[d.event]; S.evDone = d.event; S.day = Math.min(maxDay(), S.day + e.days); S.evScore = e.score; track('case_event', S.caseId, { choice: d.event }); return render(); }
   if (d.diff) { S.diff = d.diff; store.set('becomepm-diff', d.diff); return render(); }
   if (d.hubtab) { S.hubTab = d.hubtab; return render(); }
+  if (d.ivtopic) { ivStart(d.ivtopic); scrollTo(0, 0); return render(); }
+  if (b.hasAttribute('data-ivexit')) { if (REC) try { REC.stop(); } catch (e) {} S.iv = null; return render(); }
+  if (b.hasAttribute('data-ivhint')) { S.ivHint = true; return render(); }
+  if (b.hasAttribute('data-ivsend')) { if (REC) try { REC.stop(); } catch (e) {} ivSend(); return; }
+  if (d.ivcheck != null && S.iv) { const r = S.iv.res[S.iv.k], k = +d.ivcheck; r.covered = r.covered.includes(k) ? r.covered.filter(x => x !== k) : r.covered.concat(k); return render(); }
+  if (b.hasAttribute('data-ivselfdone') && S.iv) { const r = S.iv.res[S.iv.k], q = ivQ(); r.score = Math.max(1, Math.round(1 + 4 * r.covered.length / q.rubric.length)); S.iv.phase = 'feedback'; XP += 10; persist(); saveProgress(); track('mock_answer', null, { topic: S.iv.list[S.iv.k].t, score: r.score, ai: false }); return render(); }
+  if (b.hasAttribute('data-ivnext') && S.iv) { S.iv.k++; S.ivDraft = ''; S.ivHint = false; S.ivErr = ''; if (S.iv.k >= S.iv.list.length) { S.iv.phase = 'done'; const sc = S.iv.res.map(r => r && r.score).filter(Boolean), avg = Math.round(sc.reduce((a, b) => a + b, 0) / Math.max(1, sc.length) * 10) / 10; const h = store.get('becomepm-mock', null) || { runs: 0, best: 0 }; h.runs++; h.best = Math.max(h.best, avg); store.set('becomepm-mock', h); track('mock_finish', null, { topic: S.iv.topic, avg }); } else S.iv.phase = 'answer'; scrollTo(0, 0); return render(); }
   if (d.ptype) { S.pt = d.ptype; S.pi = null; S.qz = null; return render(); }
   if (d.ptask != null) { S.pi = +d.ptask; S.pord = []; S.pdone = false; S.pchoice = null; scrollTo(0, 0); return render(); }
   if (b.hasAttribute('data-pback')) { S.pi = null; S.pdone = false; scrollTo(0, 0); return render(); }
@@ -1165,7 +1259,7 @@ app.addEventListener('click', e => {
   if (d.scause) return scriptAnswer('cause', d.scause);
   if (d.sfix) return scriptAnswer('fix', d.sfix);
   if ('sev' in d) return scriptAnswer('ev');
-  if ('mic' in d) return micToggle();
+  if ('mic' in d) return micToggle(d.mic || 'freeq');
   if ('freeask' in d) { if (REC) try { REC.stop(); } catch (e) {} return askFree(); }
   if ('send' in d) return aiSend();
   if ('finish' in d) return aiFinish();

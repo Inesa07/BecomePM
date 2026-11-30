@@ -260,6 +260,17 @@ ${(p.facts ?? []).slice(0, 6).map((f) => "- На вопрос «" + String(f.q).
 kind — тип вопроса игрока. ins — ключ инсайта, если твой ответ раскрыл этот факт, иначе null. Возможные инсайты:
 ${(p.insights ?? []).slice(0, 6).map((i) => "- " + String(i.key).slice(0, 30) + ": " + String(i.text).slice(0, 200)).join("\n")}`;
 
+// PM job interview practice: score one answer to one interview question against a rubric.
+const pmInterviewPrompt = (question: string, rubric: string[], en: boolean) => `Ты — опытный интервьюер, который нанимает продакт-менеджеров. Это учебная тренировка собеседования.
+Вопрос кандидату: «${question.slice(0, 300)}»
+Что хочет услышать интервьюер (критерии):
+${rubric.slice(0, 6).map((r) => "- " + String(r).slice(0, 200)).join("\n")}
+Оцени ответ кандидата честно, но доброжелательно. Не выдумывай, чего кандидат не говорил.
+Ответь ТОЛЬКО JSON без пояснений:
+{"score": 1-5, "covered": [номера критериев, которые кандидат раскрыл, начиная с 1], "good": "1–2 предложения: что было сильным", "improve": "1–2 предложения: что добавить или сделать иначе — конкретно", "followup": "один уточняющий вопрос, который задал бы настоящий интервьюер"}
+score: 1 — почти ничего по существу, 3 — основа есть, но не хватает структуры или конкретики, 5 — структурно, конкретно, с метриками и выводом.
+Пиши ${en ? "на английском языке (English), обращение на «you»" : "по-русски, обращение на «ты»"}. Если ответ не по теме или пустой — score 1 и мягко объясни почему.`;
+
 const cors = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, apikey, content-type",
@@ -271,7 +282,7 @@ const json = (data: unknown, status = 200) => new Response(JSON.stringify(data),
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   try {
-    const { mode, messages, caseId, lang, person } = await req.json();
+    const { mode, messages, caseId, lang, person, question, rubric } = await req.json();
     const en = lang === "en";
     const EN_CHAT = "\n\nВАЖНО: игрок играет на английском. Отвечай ТОЛЬКО на английском языке (English), коротко, 1–3 предложения.";
     const EN_EVAL = "\n\nВАЖНО: поле feedback напиши на английском языке (English), обращение на «you».";
@@ -282,17 +293,19 @@ Deno.serve(async (req) => {
       role: m.role === "assistant" ? "assistant" : "user",
       content: String(m.content ?? "").slice(0, 1200),
     }));
-    const evaluate = mode === "evaluate", interview = mode === "interview";
+    const evaluate = mode === "evaluate", interview = mode === "interview", pmint = mode === "pminterview";
     const base: Record<string, unknown> = {
-      temperature: evaluate ? 0.2 : 0.7,
-      max_tokens: evaluate ? 500 : interview ? 350 : 260,
-      messages: interview
+      temperature: evaluate || pmint ? 0.2 : 0.7,
+      max_tokens: evaluate || pmint ? 500 : interview ? 350 : 260,
+      messages: pmint
+        ? [{ role: "system", content: pmInterviewPrompt(String(question ?? ""), Array.isArray(rubric) ? rubric : [], en) }, { role: "user", content: (clean[clean.length - 1] ?? { content: "" }).content }]
+        : interview
         ? [{ role: "system", content: interviewPrompt(c, person, en) }, ...clean]
         : evaluate
         ? [{ role: "system", content: evalPrompt(c) + (en ? EN_EVAL : "") }, { role: "user", content: clean.map((m) => (m.role === "assistant" ? "CEO: " : "Игрок: ") + m.content).join("\n") }]
         : [{ role: "system", content: ceoPrompt(c) + (en ? EN_CHAT : "") }, ...clean],
     };
-    if (evaluate || interview) base.response_format = { type: "json_object" };
+    if (evaluate || interview || pmint) base.response_format = { type: "json_object" };
     const key = Deno.env.get("GROQ_API_KEY");
     if (!key) return json({ error: "GROQ_API_KEY secret is missing" }, 500);
     let reply = "", lastError = "";

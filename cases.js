@@ -119,6 +119,7 @@ window.BPM_PEOPLE = {
   chris: { bg:'#DCE9F4', shirt:'#4F7A8A', skin:'#F0C9A6', hair:'#3B2A22', style:'short', name:'Крис' },
   dave:  { bg:'#EDE4D0', shirt:'#2F5D55', skin:'#E9B894', hair:'#6B4A32', style:'curly', glasses:true, name:'Дэйв' },
   /* real-story cases 16–18 */
+  nicole:{ bg:'#E7DFF3', shirt:'#2F5D50', skin:'#E8B990', hair:'#3B2A22', style:'bun', name:'Николь', glasses:true },
 
   owen:{ bg:'#DCE9F4', shirt:'#2F5D50', skin:'#EBC3A2', hair:'#6B4A2A', style:'short', name:'Оуэн' },
   maya:{ bg:'#F4DAD4', shirt:'#B5562F', skin:'#E2B48E', hair:'#2A1C16', style:'long', name:'Майя' },
