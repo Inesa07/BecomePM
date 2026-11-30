@@ -300,10 +300,23 @@ input:focus{outline:2px solid var(--amber);outline-offset:1px}
 .hubtabs button.on{background:var(--panel2);border-color:var(--amber);box-shadow:0 0 30px rgba(242,181,107,.1)}
 .hubtabs button.on small{color:var(--amber)}
 @media(max-width:560px){.hubtabs b{font-size:17px!important}}
+
+.stdots{display:flex;gap:6px;border-bottom:1px solid var(--line);margin-top:4px}
+.stdot{background:none;border:0;border-bottom:2px solid transparent;color:var(--mute);padding:8px 10px;min-height:40px;font-size:13px;font-weight:600}
+.stdot.on{color:var(--ink);border-bottom-color:var(--amber)}
+.stpage{gap:12px;min-height:150px}
+.stq{border-left:2px solid var(--teal);padding:4px 0 4px 14px;display:flex;flex-direction:column;gap:6px}
+.stq p{margin:0;color:#D6DCDC;line-height:1.65}
+.stnav{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;margin-top:6px}
+.stnav>:last-child{justify-self:end;white-space:nowrap}
+.stnav>:first-child{justify-self:start}
+.stcount{color:var(--mute);font-size:13px}
+.stlong{color:var(--amber);font-weight:600}
+@media(max-width:560px){.stnav{grid-template-columns:1fr 1fr}.stcount{display:none}}
 </style>
 <script>
 /* If the browser shows an old saved copy of the site, load the newest version automatically. */
-(function () { var V = '15';
+(function () { var V = '16';
   fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
     t = (t || '').trim(); var key = 'bpm-upd-' + t;
     try { if (t && t !== V && !sessionStorage.getItem(key)) { sessionStorage.setItem(key, '1'); location.replace(location.pathname + '?v=' + t); } } catch (e) {}
@@ -313,10 +326,11 @@ input:focus{outline:2px solid var(--amber);outline-offset:1px}
 <body>
 <div id="app"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="cases.js?v=15"></script>
-<script src="library.js?v=15"></script>
-<script src="stories.js?v=15"></script>
-<script src="en.js?v=15"></script>
-<script src="app.js?v=15"></script>
+<script src="cases.js?v=16"></script>
+<script src="library.js?v=16"></script>
+<script src="stories.js?v=16"></script>
+<script src="stories_long.js?v=16"></script>
+<script src="en.js?v=16"></script>
+<script src="app.js?v=16"></script>
 </body>
 </html>

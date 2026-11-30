@@ -615,20 +615,36 @@ function storiesPage() {
   const list = STORIES.map((x, i) => [x, i]).filter(([x]) => (f === 'all' || x.kind === f) && (!q || (x.name + ' ' + x.title + ' ' + x.area).toLowerCase().includes(q)));
   return `<div class="dicttools"><label class="search"><span class="sr">Поиск по историям</span><input id="libq" type="search" placeholder="Найти компанию: Netflix, Airbnb…" value="${esc(S.q || '')}"></label>
     <div class="chips"><button class="${f === 'all' ? 'on' : ''}" data-sfilter="all">Все · ${STORIES.length}</button><button class="${f === 'win' ? 'on' : ''}" data-sfilter="win">Успехи · ${wins}</button><button class="${f === 'fail' ? 'on' : ''}" data-sfilter="fail">Провалы · ${STORIES.length - wins}</button></div></div>
-    <div class="stgrid">${list.map(([x, i]) => `<button class="card sttile" data-story="${i}"><span class="stbadge ${x.kind}"><span>${x.kind === 'win' ? 'Успех' : 'Провал'}</span> · ${x.year}</span><span class="serif stname">${x.name}</span><span class="sttitle">${x.title}</span><span class="starea">${x.area}</span></button>`).join('') || '<p style="color:var(--mute)">Ничего не нашлось.</p>'}</div>`;
+    <div class="stgrid">${list.map(([x, i]) => `<button class="card sttile" data-story="${i}"><span class="stbadge ${x.kind}"><span>${x.kind === 'win' ? 'Успех' : 'Провал'}</span> · ${x.year}</span><span class="serif stname">${x.name}</span><span class="sttitle">${x.title}</span><span class="starea"><span>${x.area}</span>${LONG()[x.name] ? ' · <b class="stlong">подробная история</b>' : ''}</span></button>`).join('') || '<p style="color:var(--mute)">Ничего не нашлось.</p>'}</div>`;
+}
+const LONG = () => window.BPM_STORY_LONG || {};
+function storyPages(x) {
+  const L = LONG()[x.name];
+  return [
+    { label: 'Ситуация', paras: L ? L.situation : [x.before] },
+    { label: 'Решение', paras: L ? L.decision : [x.did] },
+    { label: 'Итог', paras: L ? L.result : [x.after], last: true, question: L && L.question }
+  ];
 }
 function storyModal() {
   if (S.story == null) return '';
-  const i = S.story, x = STORIES[i], n = STORIES.length;
-  const sec = (t, v) => `<div class="stsec"><span class="label">${t}</span><p>${v}</p></div>`;
+  const i = S.story, x = STORIES[i], n = STORIES.length, pages = storyPages(x), pg = Math.min(S.spage || 0, pages.length - 1), p = pages[pg];
+  const next = STORIES[(i + 1) % n];
+  const dots = pages.map((q, k) => `<button class="stdot ${k === pg ? 'on' : ''}" data-spage="${k}" aria-label="${q.label}"><span>${q.label}</span></button>`).join('');
   return `<div class="modal-bg" data-story-bg><div class="modal card storymodal" role="dialog" aria-modal="true" aria-label="${esc(x.name)}">
     <button class="line-btn" data-story="close" aria-label="Закрыть" style="position:absolute;right:14px;top:14px;min-height:36px;padding:4px 12px">✕</button>
     <span class="stbadge ${x.kind}"><span>${x.kind === 'win' ? 'Успех' : 'Провал'}</span> · ${x.year} · <span>${x.area}</span></span>
     <span class="serif" style="font-size:clamp(30px,4vw,40px);line-height:1.1">${x.name}</span>
     <span class="serif it" style="font-size:20px;color:var(--soft)">${x.title}</span>
-    ${sec('Что было', x.before)}${sec('Что сделали', x.did)}${sec('Что получилось', x.after)}
-    <div class="ins" style="padding:18px 20px;transform:rotate(-.6deg)"><span style="font-size:11px;letter-spacing:.16em;color:#6B4614;font-weight:700">УРОК ДЛЯ ПРОДАКТА</span><span class="serif" style="font-size:19px">${x.lesson}</span></div>
-    <div style="display:flex;justify-content:space-between;gap:10px;margin-top:4px"><button class="line-btn" data-story="${(i - 1 + n) % n}">← ${STORIES[(i - 1 + n) % n].name}</button><button class="line-btn" data-story="${(i + 1) % n}">${STORIES[(i + 1) % n].name} →</button></div>
+    <div class="stdots" role="tablist">${dots}</div>
+    <div class="stsec stpage">${p.paras.map(t => `<p>${t}</p>`).join('')}</div>
+    ${p.last ? `<div class="ins" style="padding:18px 20px;transform:rotate(-.6deg)"><span style="font-size:11px;letter-spacing:.16em;color:#6B4614;font-weight:700">УРОК ДЛЯ ПРОДАКТА</span><span class="serif" style="font-size:19px">${x.lesson}</span></div>
+      ${p.question ? `<div class="stq"><span class="label" style="color:var(--teal)">А что бы сделала ты?</span><p>${p.question}</p></div>` : ''}` : ''}
+    <div class="stnav">
+      ${pg > 0 ? `<button class="line-btn" data-spage="${pg - 1}">← Назад</button>` : '<span></span>'}
+      <span class="stcount">${pg + 1} / ${pages.length}</span>
+      ${p.last ? `<button class="btn" data-story="${(i + 1) % n}"><span>Следующая:</span> ${next.name} →</button>` : `<button class="btn" data-spage="${pg + 1}">Дальше →</button>`}
+    </div>
   </div></div>`;
 }
 
@@ -762,11 +778,11 @@ const IC = {
   stories:'<path d="M5 4h14v16l-7-4-7 4z"/>',
   path:'<path d="M5 19c4 0 3-6 7-6s3-6 7-6"/><circle cx="5" cy="19" r="1.6"/><circle cx="19" cy="7" r="1.6"/>'
 };
-const MENU = [['home', 'Главная'], ['hub', 'Кейсы'], ['real', 'Реальные истории'], ['glossary', 'Словарь'], ['principles', 'Мышление продакта'], ['stories', 'Истории продуктов'], ['path', 'Мой путь']];
+const MENU = [['home', 'Главная'], ['hub', 'Кейсы'], ['glossary', 'Словарь'], ['principles', 'Мышление продакта'], ['stories', 'Истории продуктов'], ['path', 'Мой путь']];
 const SHELL_VIEWS = ['home', 'hub', 'library', 'learn', 'path'];
 function shell(inner) {
-  const active = S.view === 'library' ? S.tab : S.view === 'hub' && S.hubTab === 'real' ? 'real' : S.view, lv = level();
-  const badge = k => k === 'hub' ? `<small>${CASES.filter(c => !c.real && PROG[c.id]).length}/${CASES.filter(c => !c.real).length}</small>` : k === 'real' ? `<small>${CASES.filter(c => c.real && PROG[c.id]).length}/${CASES.filter(c => c.real).length}</small>` : k === 'glossary' ? `<small>${KNOWN.length}/${GLOSSARY.length}</small>` : '';
+  const active = S.view === 'library' ? S.tab : S.view, lv = level();
+  const badge = k => k === 'hub' ? `<small>${CASES.filter(c => PROG[c.id]).length}/${CASES.length}</small>` : k === 'real' ? `<small>${CASES.filter(c => c.real && PROG[c.id]).length}/${CASES.filter(c => c.real).length}</small>` : k === 'glossary' ? `<small>${KNOWN.length}/${GLOSSARY.length}</small>` : '';
   return `<div class="shell">
     <nav class="menu" aria-label="Меню">
       <span class="menu-logo">${logo()}</span>
@@ -786,10 +802,12 @@ const TITLES = { home:'Become PM — симулятор продакт-мене�
 function render() {
   const focusQ = document.activeElement && document.activeElement.id === 'libq';
   const fresh_ = S.view !== render.last; render.last = S.view;
+  const storyStay = S.story != null && render.lastStory != null; render.lastStory = S.story;
   app.innerHTML = (SHELL_VIEWS.includes(S.view) ? shell(VIEWS[S.view]()) : VIEWS[S.view]()) + authModal() + helpModal() + storyModal();
   const f = app.querySelector('.modal input'); if (f) f.focus();
   if (focusQ) { const i = document.getElementById('libq'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }
   { const on = app.querySelector('.menu-items .on'); if (on && fresh_ && innerWidth <= 900) on.scrollIntoView({ inline: 'center', block: 'nearest' }); }
+  if (storyStay) app.querySelectorAll('.storymodal, .storymodal').forEach(e => { e.style.animation = 'none'; if (e.parentNode) e.parentNode.style.animation = 'none'; });
   if (!fresh_) app.querySelectorAll('.pagein').forEach(e => e.style.animation = 'none');
   const t = app.querySelector('.toast');
   if (t) setTimeout(() => { t.style.transition = 'opacity .4s'; t.style.opacity = '0'; setTimeout(() => t.remove(), 400); }, 2600);
@@ -813,7 +831,8 @@ app.addEventListener('click', e => {
   if (d.lib) { S.tab = d.lib; S.q = ''; return go('library'); }
   if (d.hubtab) { S.hubTab = d.hubtab; return render(); }
   if (d.nav) { if (d.nav === 'real' || d.nav === 'hub') { S.hubTab = d.nav === 'real' ? 'real' : 'sim'; return go('hub'); } if (d.nav === 'learn') { S.tab = 'glossary'; S.gmode = 'train'; S.q = ''; return go('library'); } if (['glossary', 'principles', 'stories'].includes(d.nav)) { S.tab = d.nav; S.q = ''; if (d.nav === 'glossary') S.gmode = 'list'; return go('library'); } S.flip = false; return go(d.nav); }
-  if (d.story != null && d.story !== '') { S.story = d.story === 'close' ? null : +d.story; render(); const m = app.querySelector('.storymodal'); if (m) m.scrollTop = 0; return; }
+  if (d.spage != null) { S.spage = +d.spage; render(); const m = app.querySelector('.storymodal'); if (m) m.scrollTop = 0; return; }
+  if (d.story != null && d.story !== '') { S.story = d.story === 'close' ? null : +d.story; S.spage = 0; render(); const m = app.querySelector('.storymodal'); if (m) m.scrollTop = 0; return; }
   if (d.sfilter) { S.sfilter = d.sfilter; return render(); }
   if (d.gmode) { S.gmode = d.gmode; S.flip = false; return render(); }
   if (d.dgroup != null) { S.dgroup = d.dgroup; return render(); }
@@ -846,6 +865,7 @@ app.addEventListener('click', e => {
   if ('submit' in d) { if (S.cause && S.fix) { evaluate(); go('result'); } }
 });
 document.addEventListener('keydown', e => {
+  if (S.story != null && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { const max = storyPages(STORIES[S.story]).length - 1; S.spage = Math.max(0, Math.min(max, (S.spage || 0) + (e.key === 'ArrowRight' ? 1 : -1))); return render(); }
   if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'freeq') { e.preventDefault(); askFree(); return; }
   if (e.key === 'Enter' && S.auth && document.activeElement && document.activeElement.closest('.modal') && document.activeElement.tagName === 'INPUT') { e.preventDefault(); authSubmit(); return; }
   if (e.key === 'Escape' && (S.auth || S.help || S.story != null)) { S.auth = null; S.help = false; S.story = null; render(); }
