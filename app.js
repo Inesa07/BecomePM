@@ -21,14 +21,14 @@ function av(id, size = 40, mood = 'neutral') {
   const glasses = p.glasses ? '<circle cx="19" cy="22" r="2.4" fill="none" stroke="#2D2A32" stroke-width=".9"/><circle cx="25" cy="22" r="2.4" fill="none" stroke="#2D2A32" stroke-width=".9"/><path d="M21.4 22h1.2" stroke="#2D2A32" stroke-width=".9"/>' : '';
   return `<svg width="${size}" height="${size}" viewBox="0 0 44 44" role="img" aria-label="${p.name || 'Ты'}" style="flex:none"><circle cx="22" cy="22" r="22" fill="${p.bg}"/><path d="M8 44c2-9 8-13 14-13s12 4 14 13z" fill="${p.shirt}"/>${h[0](p.hair)}<circle cx="22" cy="21" r="8" fill="${p.skin}"/>${h[1](p.hair)}${eyes}${glasses}<path d="${mouth}" stroke="#1E1B16" stroke-width="1.05" fill="none" stroke-linecap="round"/></svg>`;
 }
-const SPARK = '<svg width="20" height="20" viewBox="0 0 24 24" fill="#F2B56B" aria-hidden="true"><path d="M12 2l1.8 6.2L20 10l-6.2 1.8L12 18l-1.8-6.2L4 10l6.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>';
+const SPARK = '<svg width="20" height="20" viewBox="0 0 24 24" style="fill:var(--amber)" aria-hidden="true"><path d="M12 2l1.8 6.2L20 10l-6.2 1.8L12 18l-1.8-6.2L4 10l6.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>';
 const MAX_TURNS = 4;
 const DIFF = { easy: { days: 24, label: 'Лёгкий', note: '24 дня, подсказки Веры и пояснения к вопросам' }, normal: { days: 20, label: 'Обычный', note: '20 дней, подсказки Веры' }, hard: { days: 14, label: 'Сложный', note: '14 дней, без подсказок Веры и пояснений · +8 очков к оценке' } };
 const SOURCES = [
-  { id:'overview', label:'Обзор', cost:0, color:'#EEF0EC', tag:['#E5E5E5','#333'] },
-  { id:'analytics', label:'Аналитика', cost:1, color:'#F2B56B', tag:['#F6E2C2','#6B4614'] },
-  { id:'users', label:'Интервью', cost:0, color:'#5FB3A8', tag:['#D3ECE8','#1E5A52'], title:'Интервью с пользователями', sub:'Каждый разговор занимает 1 день. От того, как ты спрашиваешь, зависит, что ты узнаешь.' },
-  { id:'support', label:'Поддержка', cost:1, color:'#E39A8C', tag:['#F4DAD4','#7A3426'], title:'Обращения в поддержку', sub:'Что писали за последний месяц. Самое громкое — не всегда самое важное.' },
+  { id:'overview', label:'Обзор', cost:0, color:'var(--ink)', tag:['#E5E5E5','#333'] },
+  { id:'analytics', label:'Аналитика', cost:1, color:'var(--amber)', tag:['#F6E2C2','#6B4614'] },
+  { id:'users', label:'Интервью', cost:0, color:'var(--teal)', tag:['#D3ECE8','#1E5A52'], title:'Интервью с пользователями', sub:'Каждый разговор занимает 1 день. От того, как ты спрашиваешь, зависит, что ты узнаешь.' },
+  { id:'support', label:'Поддержка', cost:1, color:'var(--rose)', tag:['#F4DAD4','#7A3426'], title:'Обращения в поддержку', sub:'Что писали за последний месяц. Самое громкое — не всегда самое важное.' },
   { id:'team', label:'Команда', cost:1, color:'#9FC7E6', tag:['#DCE9F4','#264B6B'], title:'Рабочий чат команды', sub:'Коллеги знают то, чего нет в отчётах.' },
   { id:'ceo', label:'CEO', cost:0, color:'#C9B6E4', tag:['#E7DFF3','#4A3470'], title:'Сообщение от CEO', sub:'Мнение руководителя важно учесть, но это ещё не факт.' }
 ];
@@ -303,7 +303,7 @@ function mentorTip() {
   else if (n >= 4) { id = 't7'; text = 'У тебя уже достаточно инсайтов. Когда будешь уверена — нажми «Принять решение».'; }
   else return '';
   if (S.hidden[id]) return '';
-  return `<div class="nudge" style="border-color:#3B5A55">${av('mentor', 34, 'happy')}<span style="font-size:14px;flex:1;color:var(--soft)"><b style="color:var(--ink)">Вера:</b> ${text}</span><button class="line-btn" data-hide="${id}" style="font-size:13px;padding:6px 12px;min-height:36px">Понятно</button></div>`;
+  return `<div class="nudge" style="border-color:color-mix(in srgb,var(--teal) 45%,var(--line))">${av('mentor', 34, 'happy')}<span style="font-size:14px;flex:1;color:var(--soft)"><b style="color:var(--ink)">Вера:</b> ${text}</span><button class="line-btn" data-hide="${id}" style="font-size:13px;padding:6px 12px;min-height:36px">Понятно</button></div>`;
 }
 function work() {
   const c = C();
@@ -488,7 +488,7 @@ function result() {
   const maxW = Math.max(...weeks, o.start * 1.15);
   const conf = good ? ['#F2B56B', '#5FB3A8', '#C9B6E4', '#E39A8C', '#9FC7E6'].flatMap((col, i) => [`<i class="conf" style="background:${col};left:${8 + i * 19}%;top:${10 + (i % 2) * 14}px;transform:rotate(${i * 37}deg)"></i>`, `<i class="conf" style="background:${col};right:${6 + i * 15}%;bottom:${14 + (i % 3) * 10}px;transform:rotate(${-i * 29}deg)"></i>`]).join('') : '';
   const ceoLine = good ? (R.convinced ? c.ceoLines.winSure : c.ceoLines.win) : c.ceoLines[S.fix] || c.ceoLines.other;
-  const path = c.path.map(([k, t]) => { const ok = [].concat(k).some(x => S.ins.includes(x)); return `<div style="display:flex;gap:12px;align-items:flex-start"><span class="check" style="${ok ? 'background:var(--teal);color:#0D1416' : 'border:1px solid var(--rose);color:var(--rose)'}">${ok ? '✓' : '!'}</span><span style="line-height:1.55;${ok ? '' : 'color:var(--soft)'}">${ok ? t : 'Пропущено: ' + t.charAt(0).toLowerCase() + t.slice(1)}</span></div>`; }).join('');
+  const path = c.path.map(([k, t]) => { const ok = [].concat(k).some(x => S.ins.includes(x)); return `<div style="display:flex;gap:12px;align-items:flex-start"><span class="check" style="${ok ? 'background:var(--teal);color:var(--onacc)' : 'border:1px solid var(--rose);color:var(--rose)'}">${ok ? '✓' : '!'}</span><span style="line-height:1.55;${ok ? '' : 'color:var(--soft)'}">${ok ? t : 'Пропущено: ' + t.charAt(0).toLowerCase() + t.slice(1)}</span></div>`; }).join('');
   const badQs = Object.keys(S.asked).filter(k => { const [pid, i] = k.split('|'); return c.people[pid].qs[+i].tip; }).length;
   const fixTitle = S.fix === 'other' ? '<span>Твоё решение не повлияло на настоящую причину.</span>' : `<span>Ты выбрала:</span> «<span>${c.fixes.find(f => f.id === S.fix).title}</span>».`;
   const nxt = CASES.find(x => x.n === c.n + 1);
@@ -511,12 +511,12 @@ function result() {
         <div style="font-size:14px;color:var(--soft)">Доказательств в решении: <b style="color:var(--amber)">${R.proofs}</b>${R.convinced ? '' : ' — руководителю нужно хотя бы два, чтобы поверить.'} · Потрачено дней: <b style="color:var(--amber)">${S.day}</b> из ${maxDay()}</div>
         ${S.evDone ? `<div style="font-size:14px;color:var(--soft);line-height:1.6;border-left:2px solid var(--rose);padding-left:12px"><b style="color:var(--ink)">Неожиданная ситуация:</b> ${eventOf()[S.evDone].res}</div>` : ''}
         <details class="expert"><summary>Как думал бы опытный продакт</summary><ol>${c.path.map(([k, t]) => `<li>${t}</li>`).join('')}<li><span>Отбросить ложные следы:</span> ${c.hyps.filter(h => h.id !== c.cause).map(h => '«<span>' + h.title + '</span>»').join(', ')} <span>— у них нет сильных фактов.</span></li><li><span>Вывод: причина —</span> «<span>${c.hyps.find(h => h.id === c.cause).title}</span>». <span>Решение —</span> «<span>${c.fixes.find(f => f.id === c.bestFix).title}</span>».</li></ol></details>
-        <div style="background:var(--panel2);border-radius:12px;padding:16px 18px;display:flex;flex-direction:column;gap:6px"><span class="label" style="color:var(--amber)">Что было на самом деле</span><p style="margin:0;font-weight:300;line-height:1.7;color:#D6DCDC">${c.truth}</p></div>
+        <div style="background:var(--panel2);border-radius:12px;padding:16px 18px;display:flex;flex-direction:column;gap:6px"><span class="label" style="color:var(--amber)">Что было на самом деле</span><p style="margin:0;font-weight:300;line-height:1.7;color:var(--body)">${c.truth}</p></div>
       </section>
       <aside style="flex:1 1 280px;display:flex;flex-direction:column;gap:16px">
-        <div class="card" style="padding:22px;display:flex;flex-direction:column;gap:12px;border-color:var(--amber);box-shadow:0 0 40px rgba(242,181,107,.12)"><div style="display:flex;justify-content:space-between;align-items:baseline"><span class="label">Опыт</span><b style="color:var(--amber)">+${R.gained}</b></div><span class="serif" style="font-size:22px">Уровень ${lv.n} · <span class="it">${lv.name}</span></span><div class="bar" style="height:4px"><i style="width:${levelPct()}%"></i></div>${nxt ? `<span style="font-size:13px;color:var(--soft)">${R.wasNew ? 'Открыт' : 'Доступен'} кейс ${nxt.n}: «${nxt.title}»</span>` : '<span style="font-size:13px;color:var(--soft)">Ты прошла все кейсы. Новые скоро появятся!</span>'}</div>
-        <div class="ins" style="padding:20px;transform:rotate(-1deg)"><span style="font-size:11px;letter-spacing:.16em;color:#6B4614;font-weight:700">УРОК ПРОДАКТА</span><span class="serif" style="font-size:19px">${c.lesson.text}</span><span style="font-size:13px;color:#5C5547">${c.lesson.note}</span></div>
-        ${user ? `<div class="card" style="padding:18px 20px;display:flex;gap:12px;align-items:center;background:var(--panel2)"><span class="check" style="background:var(--teal);color:#0D1416">✓</span><span style="font-size:14px;color:var(--soft)">Прогресс сохранён в аккаунте <b style="color:var(--ink)">${esc(user.name)}</b></span></div>` : `<div class="card" style="padding:22px;display:flex;flex-direction:column;gap:12px;background:var(--panel2)"><span class="serif" style="font-size:20px">Сохрани свой прогресс</span><span style="font-size:14px;color:var(--soft);line-height:1.6">Создай аккаунт, чтобы не потерять уровень и результаты и играть с любого устройства.</span><button class="btn" data-auth="signup">Создать аккаунт</button><button class="line-btn" data-auth="login" style="text-align:center">У меня уже есть аккаунт</button></div>`}
+        <div class="card" style="padding:22px;display:flex;flex-direction:column;gap:12px;border-color:var(--amber);box-shadow:0 0 40px color-mix(in srgb,var(--amber) 12%,transparent)"><div style="display:flex;justify-content:space-between;align-items:baseline"><span class="label">Опыт</span><b style="color:var(--amber)">+${R.gained}</b></div><span class="serif" style="font-size:22px">Уровень ${lv.n} · <span class="it">${lv.name}</span></span><div class="bar" style="height:4px"><i style="width:${levelPct()}%"></i></div>${nxt ? `<span style="font-size:13px;color:var(--soft)">${R.wasNew ? 'Открыт' : 'Доступен'} кейс ${nxt.n}: «${nxt.title}»</span>` : '<span style="font-size:13px;color:var(--soft)">Ты прошла все кейсы. Новые скоро появятся!</span>'}</div>
+        <div class="ins" style="padding:20px;transform:rotate(-1deg)"><span style="font-size:11px;letter-spacing:.16em;color:color-mix(in srgb,var(--amber) 55%,var(--paperink));font-weight:700">УРОК ПРОДАКТА</span><span class="serif" style="font-size:19px">${c.lesson.text}</span><span style="font-size:13px;color:#5C5547">${c.lesson.note}</span></div>
+        ${user ? `<div class="card" style="padding:18px 20px;display:flex;gap:12px;align-items:center;background:var(--panel2)"><span class="check" style="background:var(--teal);color:var(--onacc)">✓</span><span style="font-size:14px;color:var(--soft)">Прогресс сохранён в аккаунте <b style="color:var(--ink)">${esc(user.name)}</b></span></div>` : `<div class="card" style="padding:22px;display:flex;flex-direction:column;gap:12px;background:var(--panel2)"><span class="serif" style="font-size:20px">Сохрани свой прогресс</span><span style="font-size:14px;color:var(--soft);line-height:1.6">Создай аккаунт, чтобы не потерять уровень и результаты и играть с любого устройства.</span><button class="btn" data-auth="signup">Создать аккаунт</button><button class="line-btn" data-auth="login" style="text-align:center">У меня уже есть аккаунт</button></div>`}
         ${nxt ? `<button class="btn" data-case="${nxt.id}">Следующий кейс →</button>` : ''}
         <button class="line-btn" data-go="hub" style="text-align:center">Все кейсы</button><button class="line-btn" data-case="${c.id}" style="text-align:center">Пройти кейс заново</button>
       </aside>
@@ -551,7 +551,7 @@ function home() {
           <span class="serif" style="font-size:30px">26%</span>
           <div style="display:flex;align-items:flex-end;gap:8px;height:80px;border-bottom:1px solid var(--line2)" aria-hidden="true">${[100, 72, 64, 31, 28, 26].map((v, i) => `<i style="flex:1;height:${v}%;background:${i === 3 ? 'var(--amber)' : 'var(--bar)'};border-radius:4px 4px 0 0"></i>`).join('')}</div>
         </div>
-        <div style="position:absolute;left:min(230px,40%);top:300px;width:210px;background:var(--paper);color:#1E1B16;border-radius:3px;padding:16px 18px;transform:rotate(-2deg);box-shadow:0 18px 36px rgba(0,0,0,.5)"><span class="serif it" style="font-size:17px;line-height:1.4">«На 10-й минуте поняла, что не вытяну»</span><div style="font-size:11px;letter-spacing:.14em;margin-top:10px;color:#6B6457">ИНСАЙТ · ИНТЕРВЬЮ</div></div>
+        <div style="position:absolute;left:min(230px,40%);top:300px;width:210px;background:var(--paper);color:var(--paperink);border-radius:3px;padding:16px 18px;transform:rotate(-2deg);box-shadow:0 18px 36px rgba(0,0,0,.5)"><span class="serif it" style="font-size:17px;line-height:1.4">«На 10-й минуте поняла, что не вытяну»</span><div style="font-size:11px;letter-spacing:.14em;margin-top:10px;color:#6B6457">ИНСАЙТ · ИНТЕРВЬЮ</div></div>
       </div>
     </section>
     <section class="band"><h2 class="h2">Что здесь можно делать</h2><div class="docards">${doCards.map(([k, t, d, a]) => `<button class="card docard" ${k === 'cases' ? 'data-go="hub"' : `data-lib="${k}"`}><span class="serif" style="font-size:22px">${t}</span><span style="color:var(--soft);font-size:14px;line-height:1.6">${d}</span><span style="margin-top:auto;color:var(--amber);font-size:14px;font-weight:600">${a} →</span></button>`).join('')}</div></section>
@@ -634,7 +634,7 @@ function trainer() {
   if (!queue.length) return `${chips}<div class="card flash"><span class="serif" style="font-size:28px">Все слова${grp ? ' в разделе «' + grp + '»' : ''} выучены!</span><p class="lead">Отличная база для любого кейса.</p><button class="line-btn" data-wreset style="align-self:flex-start">Начать заново</button></div>`;
   return `${chips}<div class="card flash"><span class="label"><span>${grp === 'later' ? 'В списке «Учить позже»' : 'Осталось выучить'}: ${queue.length}</span> · <span>${cur.g}</span></span>
     <span class="serif" style="font-size:clamp(32px,4.5vw,44px);line-height:1.15">${cur.t}</span><span style="color:var(--mute)">${cur.en}</span>
-    ${S.flip ? `<p style="margin:0;color:#D6DCDC;line-height:1.7;font-size:16px">${cur.d}</p><p class="ex">${cur.ex}</p>
+    ${S.flip ? `<p style="margin:0;color:var(--body);line-height:1.7;font-size:16px">${cur.d}</p><p class="ex">${cur.ex}</p>
       <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px"><button class="btn" data-wknow="${esc(cur.t)}">Знаю ✓ <span style="opacity:.7">+5 опыта</span></button><button class="line-btn" data-wnext>Повторю позже</button>${grp === 'later' ? '' : laterBtn(cur.t)}</div>`
     : `<p style="margin:0;color:var(--mute)">Вспомни, что это значит, — и проверь себя.</p><button class="btn" data-wflip style="align-self:flex-start">Показать значение</button>`}
   </div>`;
@@ -739,7 +739,7 @@ function storyModal() {
     <span class="serif it" style="font-size:20px;color:var(--soft)">${x.title}</span>
     <div class="stdots" role="tablist">${dots}</div>
     <div class="stsec stpage">${p.paras.map(t => `<p>${t}</p>`).join('')}</div>
-    ${p.last ? `<div class="ins" style="padding:18px 20px;transform:rotate(-.6deg)"><span style="font-size:11px;letter-spacing:.16em;color:#6B4614;font-weight:700">УРОК ДЛЯ ПРОДАКТА</span><span class="serif" style="font-size:19px">${x.lesson}</span></div>
+    ${p.last ? `<div class="ins" style="padding:18px 20px;transform:rotate(-.6deg)"><span style="font-size:11px;letter-spacing:.16em;color:color-mix(in srgb,var(--amber) 55%,var(--paperink));font-weight:700">УРОК ДЛЯ ПРОДАКТА</span><span class="serif" style="font-size:19px">${x.lesson}</span></div>
       ${p.question ? `<div class="stq"><span class="label" style="color:var(--teal)">А что бы сделала ты?</span><p>${p.question}</p></div>` : ''}` : ''}
     <div class="stnav">
       ${pg > 0 ? `<button class="line-btn" data-spage="${pg - 1}">← Назад</button>` : '<span></span>'}
@@ -953,6 +953,10 @@ function translateDom(root) {
   nodes.forEach(n => { if (n.parentNode && n.parentNode.closest('textarea,[data-notr]')) return; const v = trText(n.nodeValue).replace(/«/g, '“').replace(/»/g, '”'); if (v !== n.nodeValue) n.nodeValue = v; });
   root.querySelectorAll('[placeholder],[aria-label],[title]').forEach(el => ['placeholder', 'aria-label', 'title'].forEach(a => { const v = el.getAttribute(a); if (v) el.setAttribute(a, trText(v)); }));
 }
+const THEMES = [['night', 'Ночь', '#0D1416', '#F2B56B'], ['midnight', 'Полночь', '#0A0D13', '#9DBBF5'], ['graphite', 'Графит', '#000000', '#EDEDED'], ['dusk', 'Сумерки', '#110F1C', '#C4B5FD'], ['forest', 'Лес', '#0C1410', '#A8D5A2'], ['morning', 'Утро', '#F6F2EA', '#B5562F']];
+let THEME = (() => { try { return localStorage.getItem('becomepm-theme') || 'night'; } catch (e) { return 'night'; } })();
+function setTheme(t) { THEME = t; try { localStorage.setItem('becomepm-theme', t); } catch (e) {} if (t === 'night') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', t); }
+const themePick = () => `<div class="themewrap"><button class="themebtn" data-themeopen aria-expanded="${!!S.themeOpen}"><i aria-hidden="true"></i><span>Тема</span></button>${S.themeOpen ? `<div class="themepop" role="dialog" aria-label="Тема оформления"><span class="label">Тема оформления</span><div class="themegrid">${THEMES.map(([k, n, bg, ac]) => `<button class="${THEME === k ? 'on' : ''}" data-theme="${k}"><b style="background:linear-gradient(135deg,${bg} 0 55%,${ac} 55%)"></b><span>${n}</span></button>`).join('')}</div></div>` : ''}</div>`;
 const langSwitch = () => `<div class="lang" role="group" aria-label="Язык"><button class="${LANG === 'ru' ? 'on' : ''}" data-lang="ru" data-notr>RU</button><button class="${LANG === 'en' ? 'on' : ''}" data-lang="en" data-notr>EN</button></div>`;
 
 /* ---------- app shell with left menu ---------- */
@@ -981,7 +985,7 @@ function shell(inner) {
         <button class="menu-help" data-help="open">Как играть</button>
       </div>
     </nav>
-    <div class="shell-main"><div class="shell-top">${langSwitch()}${authArea()}</div>${inner}${footer()}</div>
+    <div class="shell-main"><div class="shell-top">${themePick()}${langSwitch()}${authArea()}</div>${inner}${footer()}</div>
   </div>`;
 }
 
@@ -1042,12 +1046,15 @@ function render() {
 }
 app.addEventListener('input', e => { if (e.target.id === 'freeq') { S.freeDraft = e.target.value; return; } if (e.target.id === 'libq') { S.q = e.target.value; render(); } });
 app.addEventListener('click', e => {
+  if (S.themeOpen && !e.target.closest('.themewrap')) { S.themeOpen = false; render(); }
   if (e.target.matches('[data-auth-bg]')) { S.auth = null; return render(); }
   if (e.target.matches('[data-help-bg]')) { S.help = false; return render(); }
   if (e.target.matches('[data-story-bg]')) { S.story = null; return render(); }
   const b = e.target.closest('button');
   if (!b) return;
   const d = b.dataset;
+  if (b.hasAttribute('data-themeopen')) { S.themeOpen = !S.themeOpen; return render(); }
+  if (d.theme) { setTheme(d.theme); track('theme', null, { to: d.theme }); return render(); }
   if (d.lang) { track('lang', null, { to: d.lang }); LANG = d.lang; try { localStorage.setItem('becomepm-lang', LANG); } catch (e) {} return render(); }
   if (d.help) { S.help = d.help === 'open'; return render(); }
   if (d.auth) { S.auth = d.auth === 'close' ? null : d.auth; S.authErr = ''; return render(); }

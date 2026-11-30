@@ -3753,5 +3753,13 @@ window.BPM_EN = {
 "★ Список «Учить позже» пока пуст": "★ Your “Learn later” list is empty",
 "Нажимай": "Tap",
 "на словах, которые хочешь выучить: в тесте, на карточке тренировки или в списке слов. Они соберутся здесь.": "on words you want to learn: in a test, on a training card or in the word list. They’ll gather here.",
-"Список «Учить позже» пока пуст. Открой слово и нажми «☆ Учить позже» — или отметь слова в тесте.": "Your “Learn later” list is empty. Open a word and tap “☆ Learn later” — or mark words in a test."
+"Список «Учить позже» пока пуст. Открой слово и нажми «☆ Учить позже» — или отметь слова в тесте.": "Your “Learn later” list is empty. Open a word and tap “☆ Learn later” — or mark words in a test.",
+"Тема": "Theme",
+"Тема оформления": "Theme",
+"Ночь": "Night",
+"Полночь": "Midnight",
+"Графит": "Graphite",
+"Сумерки": "Dusk",
+"Лес": "Forest",
+"Утро": "Morning"
 };
