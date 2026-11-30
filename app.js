@@ -46,6 +46,7 @@ const store = {
 };
 let XP = +store.get('becomepm-xp2', 0) || 0;
 let PRAC = store.get('becomepm-practice', {}) || {};
+let LATER = store.get('becomepm-later', []) || [];
 let PROG = store.get('becomepm-cases', {}) || {}; // { caseId: { grade, bestScore, plays } }
 (() => { // migrate the first version's saved data
   try { const oldBest = localStorage.getItem('becomepm-best'), oldXp = +localStorage.getItem('becomepm-xp') || 0;
@@ -97,14 +98,14 @@ async function syncProgress() {
   if (!sb || !user) return;
   try {
     const { data } = await sb.from('becomepm_progress').select('xp,best_grade,cases').eq('user_id', user.id).maybeSingle();
-    if (data) { XP = Math.max(XP, data.xp || 0); const c = Object.assign({}, data.cases || {}), pr = c._practice; delete c._practice; mergeCases(c); if (pr) { for (const k in pr) PRAC[k] = Math.max(PRAC[k] ?? 0, pr[k]); store.set('becomepm-practice', PRAC); } persist(); }
+    if (data) { XP = Math.max(XP, data.xp || 0); const c = Object.assign({}, data.cases || {}), pr = c._practice, lt = c._later; delete c._practice; delete c._later; if (Array.isArray(lt)) { LATER = [...new Set(LATER.concat(lt))]; store.set('becomepm-later', LATER); } mergeCases(c); if (pr) { for (const k in pr) PRAC[k] = Math.max(PRAC[k] ?? 0, pr[k]); store.set('becomepm-practice', PRAC); } persist(); }
     await saveProgress();
   } catch (e) { console.warn('progress sync failed', e); }
 }
 async function saveProgress() {
   if (!sb || !user) return;
   try {
-    const { error } = await sb.from('becomepm_progress').upsert({ user_id: user.id, xp: XP, best_grade: bestOverall(), cases: Object.assign({}, PROG, { _practice: PRAC }), updated_at: new Date().toISOString() });
+    const { error } = await sb.from('becomepm_progress').upsert({ user_id: user.id, xp: XP, best_grade: bestOverall(), cases: Object.assign({}, PROG, { _practice: PRAC, _later: LATER }), updated_at: new Date().toISOString() });
     if (error) console.warn('save failed', error.message);
   } catch (e) { console.warn('save failed', e); }
 }
@@ -623,24 +624,31 @@ const todayN = () => Math.floor(Date.now() / 864e5);
 const firstSentence = t => { const m = t.match(/^.*?[.!?](\s|$)/); return m ? m[0].trim() : t; };
 const learn = () => { S.tab = 'glossary'; S.gmode = 'train'; return library(); };
 function trainer() {
+  if (S.tgroup === 'later' && !LATER.length) S.tgroup = '';
   const grp = S.tgroup || '';
-  const pool = GLOSSARY.filter(g => !grp || g.g === grp);
-  const queue = pool.map((g, i) => pool[(i + todayN()) % pool.length]).filter(g => !KNOWN.includes(g.t));
+  const pool = grp === 'later' ? GLOSSARY.filter(g => LATER.includes(g.t)) : GLOSSARY.filter(g => !grp || g.g === grp);
+  const queue = pool.map((g, i) => pool[(i + todayN()) % pool.length]).filter(g => grp === 'later' || !KNOWN.includes(g.t));
   const cur = queue[(S.fc || 0) % Math.max(1, queue.length)];
   const groups = [...new Set(GLOSSARY.map(g => g.g))];
-  const chips = `<div class="chips"><button class="${!grp ? 'on' : ''}" data-tgroup="">Все слова</button>${groups.map(g => `<button class="${grp === g ? 'on' : ''}" data-tgroup="${g}">${g}</button>`).join('')}</div>`;
+  const chips = `<div class="chips">${LATER.length ? `<button class="${grp === 'later' ? 'on' : ''}" data-tgroup="later">★ <span>Учить позже</span> · <span>${LATER.length}</span></button>` : ''}<button class="${!grp ? 'on' : ''}" data-tgroup="">Все слова</button>${groups.map(g => `<button class="${grp === g ? 'on' : ''}" data-tgroup="${g}">${g}</button>`).join('')}</div>`;
   if (!queue.length) return `${chips}<div class="card flash"><span class="serif" style="font-size:28px">Все слова${grp ? ' в разделе «' + grp + '»' : ''} выучены!</span><p class="lead">Отличная база для любого кейса.</p><button class="line-btn" data-wreset style="align-self:flex-start">Начать заново</button></div>`;
-  return `${chips}<div class="card flash"><span class="label"><span>Осталось выучить: ${queue.length}</span> · <span>${cur.g}</span></span>
+  return `${chips}<div class="card flash"><span class="label"><span>${grp === 'later' ? 'В списке «Учить позже»' : 'Осталось выучить'}: ${queue.length}</span> · <span>${cur.g}</span></span>
     <span class="serif" style="font-size:clamp(32px,4.5vw,44px);line-height:1.15">${cur.t}</span><span style="color:var(--mute)">${cur.en}</span>
     ${S.flip ? `<p style="margin:0;color:#D6DCDC;line-height:1.7;font-size:16px">${cur.d}</p><p class="ex">${cur.ex}</p>
-      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px"><button class="btn" data-wknow="${esc(cur.t)}">Знаю ✓ <span style="opacity:.7">+5 опыта</span></button><button class="line-btn" data-wnext>Повторю позже</button></div>`
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px"><button class="btn" data-wknow="${esc(cur.t)}">Знаю ✓ <span style="opacity:.7">+5 опыта</span></button><button class="line-btn" data-wnext>Повторю позже</button>${grp === 'later' ? '' : laterBtn(cur.t)}</div>`
     : `<p style="margin:0;color:var(--mute)">Вспомни, что это значит, — и проверь себя.</p><button class="btn" data-wflip style="align-self:flex-start">Показать значение</button>`}
   </div>`;
 }
 /* ---------- word test: check the words you already know ---------- */
+function setLater(t, on) {
+  if (on) { if (!LATER.includes(t)) LATER.push(t); KNOWN = KNOWN.filter(x => x !== t); store.set('becomepm-words', KNOWN); }
+  else LATER = LATER.filter(x => x !== t);
+  store.set('becomepm-later', LATER);
+}
+const laterBtn = (t, small) => `<button class="laterbtn ${LATER.includes(t) ? 'on' : ''}" data-later="${esc(t)}" ${small ? 'style="font-size:12px;min-height:32px;padding:4px 12px"' : ''}>${LATER.includes(t) ? '★ В списке «Учить позже»' : '☆ Учить позже'}</button>`;
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 function quizStart() {
-  const pool = S.qsrc === 'all' ? GLOSSARY : GLOSSARY.filter(g => KNOWN.includes(g.t));
+  const pool = S.qsrc === 'all' ? GLOSSARY : S.qsrc === 'later' ? GLOSSARY.filter(g => LATER.includes(g.t)) : GLOSSARY.filter(g => KNOWN.includes(g.t));
   const words = shuffle(pool).slice(0, 10);
   S.qz = { i: 0, picked: null, right: 0, wrong: [], list: words.map((w, n) => {
     const same = shuffle(GLOSSARY.filter(g => g.t !== w.t && g.g === w.g)), other = shuffle(GLOSSARY.filter(g => g.t !== w.t && g.g !== w.g));
@@ -656,19 +664,19 @@ function quiz() {
     <span class="label" style="color:var(--amber)">Тест</span>
     <span class="serif" style="font-size:clamp(26px,3.5vw,34px);line-height:1.2">Проверь, что ты помнишь</span>
     <p style="margin:0;color:var(--soft);line-height:1.65">До 10 вопросов: по значению найти слово или по слову найти значение. Ошибки можно вернуть в тренировку.</p>
-    <div class="chips"><button class="${S.qsrc === 'known' ? 'on' : ''}" data-qsrc="known" ${known < 4 ? 'disabled' : ''}><span>Выученные слова</span> · <span>${known}</span></button><button class="${S.qsrc === 'all' ? 'on' : ''}" data-qsrc="all"><span>Все слова</span> · <span>${GLOSSARY.length}</span></button></div>
+    <div class="chips"><button class="${S.qsrc === 'known' ? 'on' : ''}" data-qsrc="known" ${known < 4 ? 'disabled' : ''}><span>Выученные слова</span> · <span>${known}</span></button><button class="${S.qsrc === 'all' ? 'on' : ''}" data-qsrc="all"><span>Все слова</span> · <span>${GLOSSARY.length}</span></button>${LATER.length ? `<button class="${S.qsrc === 'later' ? 'on' : ''}" data-qsrc="later"><span>Учить позже</span> · <span>${LATER.length}</span></button>` : ''}</div>
     ${known < 4 ? '<p style="margin:0;font-size:13px;color:var(--mute)">Отметь хотя бы 4 слова как выученные, чтобы проверить только их.</p>' : ''}
     <button class="btn" data-qstart style="align-self:flex-start">Начать тест</button>
   </div>`;
   const z = S.qz;
   if (z.i >= z.list.length) {
-    const n = z.list.length, wrongKnown = z.wrong.filter(t => KNOWN.includes(t));
+    const n = z.list.length;
     return `<div class="card flash">
       <span class="label" style="color:var(--amber)">Результат теста</span>
       <span class="serif" style="font-size:clamp(30px,4vw,40px)"><span>${z.right} из ${n}</span></span>
       <p style="margin:0;color:var(--soft)">${z.right === n ? 'Идеально — ты знаешь все эти слова.' : z.right >= n * 0.7 ? 'Хороший результат. Повтори слова с ошибками.' : 'Стоит ещё потренироваться — это нормально.'}</p>
-      ${z.wrong.length ? `<div style="display:flex;flex-direction:column;gap:8px"><span class="label">Ошибки</span>${z.wrong.map(t => { const g = W(t); return `<div class="qwrong"><b class="serif">${g.t}</b> <small>${g.en}</small><p>${firstSentence(g.d)}</p></div>`; }).join('')}</div>` : ''}
-      <div style="display:flex;gap:10px;flex-wrap:wrap">${wrongKnown.length ? `<button class="btn" data-qback><span>Вернуть ошибки в тренировку</span> · <span>${wrongKnown.length}</span></button>` : ''}<button class="${wrongKnown.length ? 'line-btn' : 'btn'}" data-qstart>Пройти ещё раз</button><button class="line-btn" data-qnew>Выбрать слова</button></div>
+      ${z.wrong.length ? `<div style="display:flex;flex-direction:column;gap:8px"><span class="label">Ошибки</span>${z.wrong.map(t => { const g = W(t); return `<div class="qwrong"><div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap"><span><b class="serif">${g.t}</b> <small>${g.en}</small></span>${laterBtn(g.t, 1)}</div><p>${firstSentence(g.d)}</p></div>`; }).join('')}</div>` : ''}
+      <div style="display:flex;gap:10px;flex-wrap:wrap">${z.wrong.some(t => !LATER.includes(t)) ? `<button class="btn" data-qlaterall><span>Все ошибки — в «Учить позже»</span></button>` : ''}${LATER.length ? `<button class="${z.wrong.some(t => !LATER.includes(t)) ? 'line-btn' : 'btn'}" data-qback><span>Учить эти слова</span> · <span>${LATER.length}</span></button>` : ''}<button class="line-btn" data-qstart>Пройти ещё раз</button><button class="line-btn" data-qnew>Выбрать слова</button></div>
     </div>`;
   }
   const q = z.list[z.i], w = W(q.w), done = z.picked != null;
@@ -680,10 +688,11 @@ function quiz() {
     <div class="bar" style="height:4px"><i style="width:${Math.round(z.i / z.list.length * 100)}%"></i></div>
     ${prompt}
     <div class="popts">${q.opts.map(opt).join('')}</div>
-    ${done ? `<div class="presult ${q.opts[z.picked] === w.t ? 'good' : 'bad'}"><span class="serif" style="font-size:20px">${q.opts[z.picked] === w.t ? 'Верно!' : 'Не совсем'}</span><p style="margin:0;line-height:1.65"><b>${w.t}</b> — <span>${w.d}</span></p><p class="ex" style="margin:0">${w.ex}</p></div><button class="btn" data-qnext style="align-self:flex-start">${z.i + 1 < z.list.length ? 'Дальше →' : 'Посмотреть результат'}</button>` : ''}
+    ${done ? `<div class="presult ${q.opts[z.picked] === w.t ? 'good' : 'bad'}"><span class="serif" style="font-size:20px">${q.opts[z.picked] === w.t ? 'Верно!' : 'Не совсем'}</span><p style="margin:0;line-height:1.65"><b>${w.t}</b> — <span>${w.d}</span></p><p class="ex" style="margin:0">${w.ex}</p></div><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><button class="btn" data-qnext>${z.i + 1 < z.list.length ? 'Дальше →' : 'Посмотреть результат'}</button>${laterBtn(w.t)}</div>` : ''}
   </div>`;
 }
 function dictionary() {
+  if (S.dgroup === 'later' && !LATER.length) S.dgroup = '';
   const q = (S.q || '').toLowerCase(), grp = S.dgroup || '', mode = S.gmode || 'list';
   const word = GLOSSARY[todayN() % GLOSSARY.length], pct = Math.round(KNOWN.length / GLOSSARY.length * 100);
   const groups = [...new Set(GLOSSARY.map(g => g.g))];
@@ -694,12 +703,12 @@ function dictionary() {
   <div class="seg" role="tablist"><button role="tab" aria-selected="${mode === 'list'}" class="${mode === 'list' ? 'on' : ''}" data-gmode="list">Все слова</button><button role="tab" aria-selected="${mode === 'train'}" class="${mode === 'train' ? 'on' : ''}" data-gmode="train">Тренировка</button><button role="tab" aria-selected="${mode === 'quiz'}" class="${mode === 'quiz' ? 'on' : ''}" data-gmode="quiz">Тест</button></div>`;
   if (mode === 'train') return top + trainer();
   if (mode === 'quiz') return top + quiz();
-  const items = GLOSSARY.filter(g => (!grp || g.g === grp) && (!q || (g.t + ' ' + g.en + ' ' + g.d).toLowerCase().includes(q)));
+  const items = GLOSSARY.filter(g => (!grp || g.g === grp || (grp === 'later' && LATER.includes(g.t))) && (!q || (g.t + ' ' + g.en + ' ' + g.d).toLowerCase().includes(q)));
   const row = g => { const open = S.openWord === g.t, known = KNOWN.includes(g.t);
-    return `<div class="wrow ${open ? 'open' : ''}"><button class="whead" data-word="${esc(g.t)}" aria-expanded="${open}"><span class="wterm"><b class="serif">${g.t}</b><small>${g.en}</small></span><span class="wshort">${firstSentence(g.d)}</span>${known ? '<span class="wknown" title="Выучено">✓</span>' : ''}<span class="wchev" aria-hidden="true">${open ? '−' : '+'}</span></button>
-      ${open ? `<div class="wbody">${g.d.slice(firstSentence(g.d).length).trim() ? `<p>${g.d.slice(firstSentence(g.d).length).trim()}</p>` : ''}<p class="ex">${g.ex}</p><button class="line-btn" data-wtoggle="${esc(g.t)}" style="align-self:flex-start;font-size:13px;min-height:36px;padding:6px 14px">${known ? 'Убрать из выученных' : '✓ Я знаю это слово'}</button></div>` : ''}</div>`; };
+    return `<div class="wrow ${open ? 'open' : ''}"><button class="whead" data-word="${esc(g.t)}" aria-expanded="${open}"><span class="wterm"><b class="serif">${g.t}</b><small>${g.en}</small></span><span class="wshort">${firstSentence(g.d)}</span>${known ? '<span class="wknown" title="Выучено">✓</span>' : ''}${LATER.includes(g.t) ? '<span class="wknown" style="color:var(--amber)" title="Учить позже">★</span>' : ''}<span class="wchev" aria-hidden="true">${open ? '−' : '+'}</span></button>
+      ${open ? `<div class="wbody">${g.d.slice(firstSentence(g.d).length).trim() ? `<p>${g.d.slice(firstSentence(g.d).length).trim()}</p>` : ''}<p class="ex">${g.ex}</p><button class="line-btn" data-wtoggle="${esc(g.t)}" style="align-self:flex-start;font-size:13px;min-height:36px;padding:6px 14px">${known ? 'Убрать из выученных' : '✓ Я знаю это слово'}</button>${laterBtn(g.t, 1)}</div>` : ''}</div>`; };
   return top + `<div class="dicttools"><label class="search"><span class="sr">Поиск по словарю</span><input id="libq" type="search" placeholder="Найти слово: retention, воронка, MVP…" value="${esc(S.q || '')}"></label>
-    <div class="chips"><button class="${!grp ? 'on' : ''}" data-dgroup="">Все · ${GLOSSARY.length}</button>${groups.map(g => `<button class="${grp === g ? 'on' : ''}" data-dgroup="${g}">${g}</button>`).join('')}</div></div>
+    <div class="chips"><button class="${!grp ? 'on' : ''}" data-dgroup="">Все · ${GLOSSARY.length}</button>${LATER.length ? `<button class="${grp === 'later' ? 'on' : ''}" data-dgroup="later">★ <span>Учить позже</span> · <span>${LATER.length}</span></button>` : ''}${groups.map(g => `<button class="${grp === g ? 'on' : ''}" data-dgroup="${g}">${g}</button>`).join('')}</div></div>
     <div class="wlist card">${items.map(row).join('') || '<p style="color:var(--mute);padding:20px;margin:0">Ничего не нашлось. Попробуй другое слово.</p>'}</div>`;
 }
 function storiesPage() {
@@ -1068,14 +1077,16 @@ app.addEventListener('click', e => {
   if (b.hasAttribute('data-qnew')) { S.qz = null; return render(); }
   if (d.qopt != null && S.qz && S.qz.picked == null) { const z = S.qz, q = z.list[z.i]; z.picked = +d.qopt; if (q.opts[z.picked] === q.w) { z.right++; XP += 2; persist(); } else z.wrong.push(q.w); return render(); }
   if (b.hasAttribute('data-qnext') && S.qz) { const z = S.qz; z.i++; z.picked = null; if (z.i >= z.list.length) { track('word_quiz', null, { src: S.qsrc, right: z.right, total: z.list.length }); const wt = store.get('becomepm-wordtest', null) || { best: 0, total: z.list.length, runs: 0 }; if (z.right / z.list.length >= wt.best / wt.total) { wt.best = z.right; wt.total = z.list.length; } wt.last = z.right / z.list.length; wt.runs++; store.set('becomepm-wordtest', wt); saveProgress(); } return render(); }
-  if (b.hasAttribute('data-qback') && S.qz) { KNOWN = KNOWN.filter(t => !S.qz.wrong.includes(t)); store.set('becomepm-words', KNOWN); persist(); saveProgress(); S.qz = null; S.tab = 'glossary'; S.gmode = 'train'; S.flip = false; S.fc = 0; S.q = ''; return go('library'); }
+  if (b.hasAttribute('data-qback') && S.qz) { KNOWN = KNOWN.filter(t => !S.qz.wrong.includes(t)); store.set('becomepm-words', KNOWN); persist(); saveProgress(); S.qz = null; S.tab = 'glossary'; S.gmode = 'train'; S.tgroup = 'later'; S.flip = false; S.fc = 0; S.q = ''; return go('library'); }
+  if (d.later) { setLater(d.later, !LATER.includes(d.later)); persist(); saveProgress(); return render(); }
+  if (b.hasAttribute('data-qlaterall') && S.qz) { S.qz.wrong.forEach(t => setLater(t, true)); persist(); saveProgress(); return render(); }
   if (d.dgroup != null) { S.dgroup = d.dgroup; return render(); }
   if (d.tgroup != null) { S.tgroup = d.tgroup; S.fc = 0; S.flip = false; return render(); }
   if (d.word) { S.openWord = S.openWord === d.word ? null : d.word; return render(); }
   if (d.wtoggle) { const k = d.wtoggle; if (KNOWN.includes(k)) { KNOWN = KNOWN.filter(x => x !== k); XP = Math.max(0, XP - 5); } else { KNOWN.push(k); XP += 5; } store.set('becomepm-words', KNOWN); persist(); saveProgress(); return render(); }
   if ('wflip' in d) { S.flip = true; return render(); }
   if ('wnext' in d) { S.flip = false; S.fc = (S.fc || 0) + 1; return render(); }
-  if (d.wknow) { if (!KNOWN.includes(d.wknow)) { KNOWN.push(d.wknow); XP += 5; store.set('becomepm-words', KNOWN); persist(); saveProgress(); } S.flip = false; return render(); }
+  if (d.wknow) { if (LATER.includes(d.wknow)) setLater(d.wknow, false); if (!KNOWN.includes(d.wknow)) { KNOWN.push(d.wknow); XP += 5; store.set('becomepm-words', KNOWN); persist(); saveProgress(); } S.flip = false; return render(); }
   if ('wreset' in d) { KNOWN = []; store.set('becomepm-words', KNOWN); S.flip = false; return render(); }
   if (d.case) return startCase(d.case);
   if (d.go) {

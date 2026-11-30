@@ -3743,5 +3743,11 @@ window.BPM_EN = {
 "лучший: # из #": "best: # of #",
 "# слов": "# words",
 "последний тест по словам": "your last word test",
-"До # вопросов: по значению найти слово или по слову найти значение. Ошибки можно вернуть в тренировку.": "Up to # questions: find the word from its meaning, or the meaning from the word. Mistakes can go back into training."
+"До # вопросов: по значению найти слово или по слову найти значение. Ошибки можно вернуть в тренировку.": "Up to # questions: find the word from its meaning, or the meaning from the word. Mistakes can go back into training.",
+"☆ Учить позже": "☆ Learn later",
+"★ В списке «Учить позже»": "★ In “Learn later”",
+"Учить позже": "Learn later",
+"В списке «Учить позже»: #": "In “Learn later”: #",
+"Все ошибки — в «Учить позже»": "Add all mistakes to “Learn later”",
+"Учить эти слова": "Learn these words"
 };

@@ -361,10 +361,13 @@ input:focus{outline:2px solid var(--amber);outline-offset:1px}
 .qwrong small{color:var(--mute)}
 .qwrong p{margin:6px 0 0;color:var(--soft);font-size:14px;line-height:1.55}
 .chips button:disabled{opacity:.45;cursor:not-allowed}
+.laterbtn{background:transparent;border:1px solid var(--line2);color:var(--soft);border-radius:999px;padding:8px 16px;min-height:40px;font-size:13px;font-weight:600}
+.laterbtn:hover{color:var(--ink);border-color:var(--amber)}
+.laterbtn.on{color:var(--amber);border-color:rgba(242,181,107,.55);background:rgba(242,181,107,.08)}
 </style>
 <script>
 /* If the browser shows an old saved copy of the site, load the newest version automatically. */
-(function () { var V = '21';
+(function () { var V = '22';
   fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
     t = (t || '').trim(); var key = 'bpm-upd-' + t;
     try { if (t && t !== V && !sessionStorage.getItem(key)) { sessionStorage.setItem(key, '1'); location.replace(location.pathname + '?v=' + t); } } catch (e) {}
@@ -374,12 +377,12 @@ input:focus{outline:2px solid var(--amber);outline-offset:1px}
 <body>
 <div id="app"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="cases.js?v=21"></script>
-<script src="library.js?v=21"></script>
-<script src="stories.js?v=21"></script>
-<script src="stories_long.js?v=21"></script>
-<script src="practice.js?v=21"></script>
-<script src="en.js?v=21"></script>
-<script src="app.js?v=21"></script>
+<script src="cases.js?v=22"></script>
+<script src="library.js?v=22"></script>
+<script src="stories.js?v=22"></script>
+<script src="stories_long.js?v=22"></script>
+<script src="practice.js?v=22"></script>
+<script src="en.js?v=22"></script>
+<script src="app.js?v=22"></script>
 </body>
 </html>
