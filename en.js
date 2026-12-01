@@ -1168,7 +1168,7 @@ window.BPM_EN = {
 "Программы": "Software",
 "Продавали в убыток": "They sold at a loss",
 "Продавали сноуборды, а продали инструмент": "They sold snowboards, but ended up selling a tool",
-"Продакт": "PM",
+"Продакт": "Product",
 "Продакт часто говорит «нет» хорошим идеям ради более важных.": "A PM often says “no” to good ideas for the sake of more important ones.",
 "Продакт-менеджер": "Product manager",
 "Продакт-менеджер решает,": "A product manager decides",
@@ -5420,5 +5420,6 @@ window.BPM_EN = {
 "ИНСАЙТ · КОМАНДА": "INSIGHT · TEAM",
 "Открыть кейсы →": "Open cases →",
 "Решать →": "Solve →",
-"Открыть кейсы": "Open cases"
+"Открыть кейсы": "Open cases",
+"Проджект": "Project"
 };

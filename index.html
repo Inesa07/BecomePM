@@ -439,11 +439,12 @@ input:focus{outline:2px solid var(--amber);outline-offset:1px}
 .cstats b{color:var(--ink);font-size:18px}
 .coursegrid.compact .coursecard{padding:18px}
 .coursegrid.compact .coursecard p{font-size:14px}
-@media(max-width:900px){.coursebtn{width:auto;flex:none;padding:6px 10px}.coursebtn .cbody{min-width:110px}.coursebtn .cname{white-space:nowrap}}
+.coursebtn .cshort{display:none}
+@media(max-width:900px){.coursebtn{width:auto;flex:none;padding:5px 8px;gap:6px;border-radius:999px}.coursebtn .cicon{width:28px;height:28px;border-radius:50%}.coursebtn .cbody{flex:none}.coursebtn .cname,.coursebtn .cbar{display:none}.coursebtn .cshort{display:block;font-size:13px;font-weight:600;white-space:nowrap}}
 </style>
 <script>
 /* If the browser shows an old saved copy of the site, load the newest version automatically. */
-(function () { var V = '32';
+(function () { var V = '33';
   fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
     t = (t || '').trim(); var key = 'bpm-upd-' + t;
     try { if (t && t !== V && !sessionStorage.getItem(key)) { sessionStorage.setItem(key, '1'); location.replace(location.pathname + '?v=' + t); } } catch (e) {}
@@ -453,13 +454,13 @@ input:focus{outline:2px solid var(--amber);outline-offset:1px}
 <body>
 <div id="app"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="cases.js?v=32"></script>
-<script src="library.js?v=32"></script>
-<script src="stories.js?v=32"></script>
-<script src="stories_long.js?v=32"></script>
-<script src="practice.js?v=32"></script>
-<script src="interview.js?v=32"></script>
-<script src="en.js?v=32"></script>
-<script src="app.js?v=32"></script>
+<script src="cases.js?v=33"></script>
+<script src="library.js?v=33"></script>
+<script src="stories.js?v=33"></script>
+<script src="stories_long.js?v=33"></script>
+<script src="practice.js?v=33"></script>
+<script src="interview.js?v=33"></script>
+<script src="en.js?v=33"></script>
+<script src="app.js?v=33"></script>
 </body>
 </html>
