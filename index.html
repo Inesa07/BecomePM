@@ -417,10 +417,33 @@ input:focus{outline:2px solid var(--amber);outline-offset:1px}
 .trackswitch button{background:none;border:0;border-radius:999px;padding:8px 16px;min-height:40px;color:var(--soft);font-size:14px;font-weight:600}
 .trackswitch button:hover{color:var(--ink)}
 .trackswitch button.on{background:var(--amber);color:var(--onacc)}
+.coursebtn{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--panel);border:1px solid var(--line2);border-radius:14px;padding:10px 12px;color:var(--ink)}
+.coursebtn:hover{border-color:var(--amber)}
+.cicon{flex:none;width:38px;height:38px;border-radius:11px;display:grid;place-items:center;background:color-mix(in srgb,var(--amber) 16%,var(--panel2));color:var(--amber)}
+.coursebtn .cicon{width:32px;height:32px;border-radius:9px}
+.coursebtn .cbody{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.coursebtn .cname{font-size:13px;font-weight:600;line-height:1.25}
+.coursebtn .cbar{display:block;height:4px;border-radius:4px;background:var(--line2);overflow:hidden}
+.coursebtn .cbar i{display:block;height:100%;background:var(--amber)}
+.coursebtn .cchev{flex:none;color:var(--mute)}
+.cpage{min-height:100vh;display:flex;flex-direction:column}
+.cpage .top{padding:18px clamp(16px,4vw,40px)}
+.cmain{flex:1;width:min(1180px,100%);margin:0 auto;padding:clamp(24px,5vw,60px) clamp(16px,4vw,40px);display:flex;flex-direction:column;gap:32px;box-sizing:border-box}
+.coursegrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:16px}
+.coursecard{padding:24px;display:flex;flex-direction:column;gap:16px}
+.coursecard.on{border-color:color-mix(in srgb,var(--amber) 55%,var(--line))}
+.coursecard.soon{opacity:.8}
+.coursecard p{margin:0;color:var(--soft);line-height:1.6;font-size:15px}
+.coursecard .btn,.coursecard .line-btn{margin-top:auto;text-align:center}
+.cstats{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;color:var(--soft)}
+.cstats b{color:var(--ink);font-size:18px}
+.coursegrid.compact .coursecard{padding:18px}
+.coursegrid.compact .coursecard p{font-size:14px}
+@media(max-width:900px){.coursebtn{width:auto;flex:none;padding:6px 10px}.coursebtn .cbody{min-width:110px}.coursebtn .cname{white-space:nowrap}}
 </style>
 <script>
 /* If the browser shows an old saved copy of the site, load the newest version automatically. */
-(function () { var V = '31';
+(function () { var V = '32';
   fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
     t = (t || '').trim(); var key = 'bpm-upd-' + t;
     try { if (t && t !== V && !sessionStorage.getItem(key)) { sessionStorage.setItem(key, '1'); location.replace(location.pathname + '?v=' + t); } } catch (e) {}
@@ -430,13 +453,13 @@ input:focus{outline:2px solid var(--amber);outline-offset:1px}
 <body>
 <div id="app"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="cases.js?v=31"></script>
-<script src="library.js?v=31"></script>
-<script src="stories.js?v=31"></script>
-<script src="stories_long.js?v=31"></script>
-<script src="practice.js?v=31"></script>
-<script src="interview.js?v=31"></script>
-<script src="en.js?v=31"></script>
-<script src="app.js?v=31"></script>
+<script src="cases.js?v=32"></script>
+<script src="library.js?v=32"></script>
+<script src="stories.js?v=32"></script>
+<script src="stories_long.js?v=32"></script>
+<script src="practice.js?v=32"></script>
+<script src="interview.js?v=32"></script>
+<script src="en.js?v=32"></script>
+<script src="app.js?v=32"></script>
 </body>
 </html>
