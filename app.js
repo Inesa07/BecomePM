@@ -33,6 +33,9 @@ const SOURCES = [
   { id:'ceo', label:'CEO', cost:0, color:'#C9B6E4', tag:['#E7DFF3','#4A3470'], title:'Сообщение от CEO', sub:'Мнение руководителя важно учесть, но это ещё не факт.' }
 ];
 const SRC = Object.fromEntries(SOURCES.map(s => [s.id, s]));
+/* a case may rename a source (e.g. project cases interview the team, not users) */
+const srcOf = id => Object.assign({}, SRC[id], ((CASES.find(c => c.id === S.caseId) || {}).srcText || {})[id]);
+const srcList = () => SOURCES.map(s => srcOf(s.id));
 const LEVELS = [[0, 'Стажёр'], [150, 'Младший продакт'], [320, 'Продакт'], [520, 'Старший продакт'], [800, 'Head of Product']];
 const ORDER = 'SABCD';
 const better = (a, b) => !a ? b : !b ? a : ORDER.indexOf(a) <= ORDER.indexOf(b) ? a : b;
@@ -60,9 +63,15 @@ const app = document.getElementById('app');
 const go = v => { if (v !== S.view) { track('page_view', ['brief', 'work', 'decide', 'result'].includes(v) ? S.caseId : null, { view: v, lang: LANG }); if (v === 'work' && S.view === 'brief') track('case_work', S.caseId); if (v === 'decide') track('case_decide', S.caseId); } S.view = v; S.last = null; render(); window.scrollTo(0, 0); };
 const level = () => { let i = 0; LEVELS.forEach((l, k) => { if (XP >= l[0]) i = k; }); const next = LEVELS[i + 1]; return { n: i + 1, name: LEVELS[i][1], from: LEVELS[i][0], to: next ? next[0] : LEVELS[i][0] + 300 }; };
 const levelPct = () => { const lv = level(); return Math.min(100, Math.round((XP - lv.from) / (lv.to - lv.from) * 100)); };
-const SIMS = () => CASES.filter(c => !c.real), REALS = () => CASES.filter(c => c.real);
-const unlocked = c => { if (c.real) { const k = REALS().indexOf(c), sim = SIMS()[k]; return !sim || k === 0 || !!PROG[SIMS()[k - 1].id]; } return c.n === 1 || !!PROG[CASES[c.n - 2].id]; };
-const nextCase = () => CASES.find(c => !c.real && !PROG[c.id] && unlocked(c)) || CASES[0];
+/* tracks: product manager (default) and project manager */
+const TRACKS = [['product', 'Продакт-менеджер'], ['project', 'Проджект-менеджер']];
+let TRACK = (() => { try { return localStorage.getItem('becomepm-track') === 'project' ? 'project' : 'product'; } catch (e) { return 'product'; } })();
+const caseTrack = c => c.track || 'product';
+function setTrack(t) { if (t === TRACK) return; TRACK = t; try { localStorage.setItem('becomepm-track', t); } catch (e) {} S.hubTab = 'sim'; S.pt = null; S.pi = null; S.iv = null; track('track', null, { to: t }); }
+const SIMS = (tr = 'product') => CASES.filter(c => !c.real && caseTrack(c) === tr), REALS = () => CASES.filter(c => c.real);
+const unlocked = c => { if (c.real) { const k = REALS().indexOf(c), sim = SIMS()[k]; return !sim || k === 0 || !!PROG[SIMS()[k - 1].id]; } const l = SIMS(caseTrack(c)), i = l.indexOf(c); return i <= 0 || !!PROG[l[i - 1].id]; };
+const nextCase = (tr = TRACK) => SIMS(tr).find(c => !PROG[c.id] && unlocked(c)) || SIMS(tr)[0];
+const trackSwitch = () => `<div class="trackswitch" role="radiogroup" aria-label="Направление">${TRACKS.map(([k, n]) => `<button role="radio" aria-checked="${TRACK === k}" class="${TRACK === k ? 'on' : ''}" data-track="${k}">${n}</button>`).join('')}</div>`;
 const supportOf = h => { let pro = 0, con = 0; S.ins.forEach(k => { const i = INS()[k]; if (i.hyp === h) { i.s > 0 ? pro++ : con++; } }); return { pro, con }; };
 const diff = () => DIFF[S.diff] || DIFF.normal;
 const maxDay = () => diff().days;
@@ -166,7 +175,7 @@ const footer = () => `<footer class="foot"><div>${logo()}<p>Игра-симул�
 
 /* ---------- actions ---------- */
 function openSource(id) {
-  const s = SRC[id];
+  const s = srcOf(id);
   if (!S.opened[id]) {
     if (s.cost > daysLeft()) { S.warn = 'Не хватает дней, чтобы открыть этот источник. Пора принимать решение.'; render(); return; }
     S.day += s.cost; S.opened[id] = true;
@@ -261,7 +270,7 @@ function topBar() {
   </div>`;
 }
 function sourceView() {
-  const c = C(), s = SRC[S.src];
+  const c = C(), s = srcOf(S.src);
   if (S.src === 'overview') {
     return `<section class="card" style="padding:clamp(20px,3vw,30px);display:flex;flex-direction:column;gap:22px;flex:1">
       <div style="display:flex;flex-direction:column;gap:8px"><span class="label" style="color:var(--amber)">День ${S.day} · обзор</span><h2 class="serif" style="margin:0;font-weight:500;font-size:clamp(26px,3.5vw,32px)">С чего начнём?</h2><p class="lead" style="font-size:16px">${c.problem}</p></div>
@@ -270,7 +279,7 @@ function sourceView() {
         <div style="flex:1 1 200px;background:var(--panel2);border-radius:12px;padding:16px 18px"><span style="font-size:12px;color:var(--mute)">Времени на решение</span><div class="serif" style="font-size:28px">${daysLeft()} <span style="font-family:Manrope;font-size:13px;color:var(--mute)">рабочих дней</span></div></div>
       </div>
       <div style="display:flex;flex-direction:column;gap:10px"><span class="label">Где искать ответы</span>
-        <div class="srcgrid">${SOURCES.filter(x => x.id !== 'overview').map(x => `<button class="pcard" data-src="${x.id}" style="gap:6px"><span style="display:flex;align-items:center;gap:10px"><span class="dot" style="background:${x.color};width:9px;height:9px"></span><b style="font-weight:600;font-size:16px">${x.label}</b></span><span style="font-size:14px;color:var(--soft)">${c.blurb[x.id]}</span><span style="font-size:12px;color:${S.opened[x.id] ? 'var(--teal)' : 'var(--amber)'}">${S.opened[x.id] ? 'уже открыто' : x.id === 'users' ? '1 день за разговор' : x.cost ? x.cost + ' день' : 'бесплатно'}</span></button>`).join('')}</div>
+        <div class="srcgrid">${srcList().filter(x => x.id !== 'overview').map(x => `<button class="pcard" data-src="${x.id}" style="gap:6px"><span style="display:flex;align-items:center;gap:10px"><span class="dot" style="background:${x.color};width:9px;height:9px"></span><b style="font-weight:600;font-size:16px">${x.label}</b></span><span style="font-size:14px;color:var(--soft)">${c.blurb[x.id]}</span><span style="font-size:12px;color:${S.opened[x.id] ? 'var(--teal)' : 'var(--amber)'}">${S.opened[x.id] ? 'уже открыто' : x.id === 'users' ? '1 день за разговор' : x.cost ? x.cost + ' день' : 'бесплатно'}</span></button>`).join('')}</div>
       </div>
     </section>`;
   }
@@ -316,7 +325,7 @@ function sourceView() {
 }
 function insightsPanel() {
   const c = C();
-  const cards = S.ins.map(k => { const i = c.ins[k], s = SRC[i.src]; return `<div class="ins ${k === S.last ? 'new' : ''}"><span class="tag" style="background:${s.tag[0]};color:${s.tag[1]}">${s.label}</span><span class="serif">${i.text}</span></div>`; }).join('');
+  const cards = S.ins.map(k => { const i = c.ins[k], s = srcOf(i.src); return `<div class="ins ${k === S.last ? 'new' : ''}"><span class="tag" style="background:${s.tag[0]};color:${s.tag[1]}">${s.label}</span><span class="serif">${i.text}</span></div>`; }).join('');
   const hyps = c.hyps.map(h => { const { pro, con } = supportOf(h.id); const strong = pro >= 3 && con === 0; return `<div class="hyp"><div style="display:flex;justify-content:space-between;gap:8px"><span>${h.title}</span><span class="serif" style="color:var(--amber)">${pro}</span></div><div class="bar"><i style="width:${Math.min(100, pro * 20)}%;background:${strong ? 'var(--teal)' : 'var(--amber)'}"></i></div><small>за: ${pro}${con ? ` · против: ${con}` : ''}${strong ? ' · <span style="color:var(--teal)">сильная гипотеза</span>' : ''}</small></div>`; }).join('');
   return `<span class="label">Инсайты · ${S.ins.length}</span>
     ${cards || '<p class="serif it" style="margin:0;color:var(--mute);font-size:15px;line-height:1.55">Сохраняй важное из источников — инсайты появятся здесь.</p>'}
@@ -341,7 +350,7 @@ function mentorTip() {
 }
 function work() {
   const c = C();
-  const nav = SOURCES.map(s => `<button class="src ${S.src === s.id ? 'on' : ''}" data-src="${s.id}"><span class="dot" style="background:${s.color}"></span><span>${s.label}</span><small>${s.id === 'overview' || S.opened[s.id] ? '' : s.id === 'users' ? '1 день / чел.' : s.cost ? s.cost + ' день' : 'бесплатно'}</small></button>`).join('');
+  const nav = srcList().map(s => `<button class="src ${S.src === s.id ? 'on' : ''}" data-src="${s.id}"><span class="dot" style="background:${s.color}"></span><span>${s.label}</span><small>${s.id === 'overview' || S.opened[s.id] ? '' : s.id === 'users' ? '1 день / чел.' : s.cost ? s.cost + ' день' : 'бесплатно'}</small></button>`).join('');
   const nudge = S.day >= 10 ? `<div class="nudge">${av(c.ceo, 30)}<span style="font-size:14px"><b>${c.ceoName}:</b> <span style="color:var(--soft)">«${S.day >= 15 ? c.nudges[1] : c.nudges[0]}»</span></span></div>` : '';
   const warn = S.warn ? `<div class="nudge" style="border-color:var(--rose)"><span style="color:var(--rose);font-size:14px">${S.warn}</span></div>` : '';
   const toast = S.last ? `<div class="toast" role="status">${SPARK}<span><b>Инсайт сохранён.</b> <span style="color:var(--soft)">${c.ins[S.last].text}</span></span><b style="color:var(--amber);white-space:nowrap">+10 опыта</b></div>` : '';
@@ -525,7 +534,7 @@ function result() {
   const path = c.path.map(([k, t]) => { const ok = [].concat(k).some(x => S.ins.includes(x)); return `<div style="display:flex;gap:12px;align-items:flex-start"><span class="check" style="${ok ? 'background:var(--teal);color:var(--onacc)' : 'border:1px solid var(--rose);color:var(--rose)'}">${ok ? '✓' : '!'}</span><span style="line-height:1.55;${ok ? '' : 'color:var(--soft)'}">${ok ? t : 'Пропущено: ' + t.charAt(0).toLowerCase() + t.slice(1)}</span></div>`; }).join('');
   const badQs = Object.keys(S.asked).filter(k => { const [pid, i] = k.split('|'); return c.people[pid].qs[+i].tip; }).length;
   const fixTitle = S.fix === 'other' ? '<span>Твоё решение не повлияло на настоящую причину.</span>' : `<span>Ты выбрала:</span> «<span>${c.fixes.find(f => f.id === S.fix).title}</span>».`;
-  const nxt = CASES.find(x => x.n === c.n + 1);
+  const tl = SIMS(caseTrack(c)), nxt = c.real ? null : tl[tl.indexOf(c) + 1];
   const lv = level();
   return `<div class="wrap" style="max-width:1100px">
     <header class="top">${logo()}<span style="font-size:12px;letter-spacing:.18em;color:var(--amber);font-weight:600">КЕЙС ${c.n} · ИТОГ</span></header>
@@ -572,11 +581,11 @@ function home() {
   return `<div class="pagein">
     <section class="hero">
       <div style="flex:1 1 420px;display:flex;flex-direction:column;gap:24px">
-        <span style="font-size:13px;color:var(--amber);font-weight:600">Игра-симулятор для тех, кто хочет стать продакт-менеджером</span>
-        <h1>Метрики падают.<br><span class="it" style="color:var(--amber)">Найди причину.</span></h1>
-        <p>Ты — новый продакт-менеджер. Говори с пользователями, читай данные, проверяй гипотезы и принимай решение, которое изменит продукт.</p>
+        <span style="font-size:13px;color:var(--amber);font-weight:600">${TRACK === 'project' ? 'Игра-симулятор для тех, кто хочет стать проджект-менеджером' : 'Игра-симулятор для тех, кто хочет стать продакт-менеджером'}</span>
+        ${TRACK === 'project' ? '<h1>Проект горит.<br><span class="it" style="color:var(--amber)">Найди причину.</span></h1><p>Ты — новый проджект-менеджер. Говори с командой и заказчиками, смотри план и бюджет, находи настоящую причину проблем и веди проект к запуску.</p>' : '<h1>Метрики падают.<br><span class="it" style="color:var(--amber)">Найди причину.</span></h1><p>Ты — новый продакт-менеджер. Говори с пользователями, читай данные, проверяй гипотезы и принимай решение, которое изменит продукт.</p>'}
         <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap">${played ? `<button class="btn" data-case="${nc.id}" style="font-size:16px;padding:15px 28px">Продолжить: кейс ${nc.n}</button>` : `<button class="btn" data-go="start" style="font-size:16px;padding:15px 28px">Сыграть первый кейс</button>`}<button class="line-btn" data-go="hub" style="min-height:52px;padding:12px 22px">Все кейсы</button></div>
         <span style="font-size:13px;color:var(--mute)">Бесплатно · без регистрации · кейс ≈ 15 минут</span>
+        <div style="display:flex;flex-direction:column;gap:8px"><span class="label">Твоё направление</span>${trackSwitch()}</div>
       </div>
       <div style="flex:1 1 420px;position:relative;height:440px">
         <div class="city" aria-hidden="true">${windows}</div>
@@ -630,7 +639,7 @@ function hub() {
   const lv = level(), played = Object.keys(PROG).length;
   const card = c => {
     const p = PROG[c.id], open = unlocked(c), cur = open && !p && nextCase().id === c.id;
-    if (!open) return `<div class="card casecard locked"><div class="cc-top"><span class="label">${c.real ? `<span>Реальная история</span> · ${c.year}` : `Кейс ${c.n}`}</span><span style="font-size:12px;color:var(--mute)">откроется после кейса ${c.real ? REALS().indexOf(c) : c.n - 1}</span></div><span class="serif" style="font-size:22px;line-height:1.25;color:var(--soft)">${c.title}</span><p>${c.short}</p><div class="cc-foot">Навык: ${c.skill}</div></div>`;
+    if (!open) return `<div class="card casecard locked"><div class="cc-top"><span class="label">${c.real ? `<span>Реальная история</span> · ${c.year}` : `Кейс ${c.n}`}</span><span style="font-size:12px;color:var(--mute)">откроется после кейса ${c.real ? REALS().indexOf(c) : SIMS(caseTrack(c)).indexOf(c)}</span></div><span class="serif" style="font-size:22px;line-height:1.25;color:var(--soft)">${c.title}</span><p>${c.short}</p><div class="cc-foot">Навык: ${c.skill}</div></div>`;
     return `<div class="card casecard ${cur ? 'current' : ''}"><div class="cc-top"><span class="label" style="color:${c.real ? 'var(--teal)' : 'var(--amber)'}">${c.real ? `<span>Реальная история</span> · ${c.company} · ${c.year}` : `Кейс ${c.n} · ${c.company}`}</span>${p ? `<span class="pill" style="background:var(--teal)">пройден · ${p.grade}</span>` : '<span class="pill" style="background:var(--amber)">доступен</span>'}</div>
       <span class="serif" style="font-size:23px;line-height:1.25">${c.title}</span><p>${c.short}</p>
       <div style="display:flex;align-items:center;gap:10px"><div style="display:flex">${c.cast.map((x, i) => `<span style="margin-left:${i ? -8 : 0}px;display:flex">${av(x, 30)}</span>`).join('')}</div><span style="font-size:12px;color:var(--mute)">~${c.minutes} минут · навык: ${c.skill}</span></div>
@@ -638,9 +647,10 @@ function hub() {
   };
   return `<div class="pagein">
     <section style="display:flex;flex-direction:column;gap:12px;padding:8px 0 28px">
-      <h1 class="serif" style="margin:0;font-weight:500;font-size:clamp(34px,5vw,48px);line-height:1.08">${played ? 'С возвращением.' : 'Готова к первому кейсу?'}</h1><p class="lead">Каждый кейс — история продуктовой проблемы. Кейсы-симуляции открываются по очереди, как уровни. Пройдено: ${played} из ${CASES.length}.</p>
+      ${trackSwitch()}
+      <h1 class="serif" style="margin:0;font-weight:500;font-size:clamp(34px,5vw,48px);line-height:1.08">${played ? 'С возвращением.' : 'Готова к первому кейсу?'}</h1><p class="lead">${TRACK === 'project' ? 'Каждый кейс — история проекта, который пошёл не по плану: сроки, зависимости, бюджет. Кейсы открываются по очереди, как уровни.' : 'Каждый кейс — история продуктовой проблемы. Кейсы-симуляции открываются по очереди, как уровни.'} <span>Пройдено:</span> <span>${(TRACK === 'project' ? SIMS('project') : CASES.filter(c => caseTrack(c) === 'product')).filter(c => PROG[c.id]).length} из ${(TRACK === 'project' ? SIMS('project') : CASES.filter(c => caseTrack(c) === 'product')).length}</span>.</p>
     </section>
-    ${(() => { const sim = CASES.filter(c => !c.real), real = CASES.filter(c => c.real), isReal = S.hubTab === 'real';
+    ${TRACK === 'project' ? `<div class="cases">${SIMS('project').map(card).join('')}</div>` : (() => { const sim = SIMS('product'), real = REALS(), isReal = S.hubTab === 'real';
       const done = l => l.filter(c => PROG[c.id]).length;
       return `<div class="hubtabs" role="tablist">
         <button role="tab" aria-selected="${!isReal}" class="${!isReal ? 'on' : ''}" data-hubtab="sim"><b>Кейсы-симуляции</b><small>${done(sim)} из ${sim.length} · открываются по очереди</small></button>
@@ -648,7 +658,7 @@ function hub() {
       </div>
       ${isReal ? '<p class="lead" style="margin:0 0 18px;max-width:760px">Настоящие ситуации из продуктовых команд известных компаний. История и её итог — реальные; люди, диалоги и часть цифр в игре придуманы. Каждый пройденный кейс-симуляция открывает одну реальную историю.</p>' : ''}
       <div class="cases">${(isReal ? real : sim).map(card).join('')}</div>`; })()}
-    <div class="card" style="margin-top:20px;padding:22px 26px;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap"><div style="display:flex;flex-direction:column;gap:4px"><span class="serif" style="font-size:20px">Скоро новые кейсы</span><span style="color:var(--soft);font-size:14px">А пока — выучи пару слов продакта или почитай реальные истории продуктов.</span></div><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="line-btn" data-nav="learn">Тренировать слова</button><button class="line-btn" data-nav="stories">Истории продуктов</button></div></div>
+    <div class="card" style="margin-top:20px;padding:22px 26px;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap"><div style="display:flex;flex-direction:column;gap:4px"><span class="serif" style="font-size:20px">Скоро новые кейсы</span><span style="color:var(--soft);font-size:14px">${TRACK === 'project' ? 'Направление проджект-менеджера только начинается — новые кейсы будут добавляться. А пока потренируй слова и задачи.' : 'А пока — выучи пару слов продакта или почитай реальные истории продуктов.'}</span></div><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="line-btn" data-nav="learn">Тренировать слова</button><button class="line-btn" data-nav="stories">Истории продуктов</button></div></div>
   </div>`;
 }
 
@@ -726,6 +736,7 @@ function quiz() {
   </div>`;
 }
 function dictionary() {
+  if (S.dgroup == null && TRACK === 'project') S.dgroup = 'Проекты';
   const q = (S.q || '').toLowerCase(), grp = S.dgroup || '', mode = S.gmode || 'list';
   const word = GLOSSARY[todayN() % GLOSSARY.length], pct = Math.round(KNOWN.length / GLOSSARY.length * 100);
   const groups = [...new Set(GLOSSARY.map(g => g.g))];
@@ -799,6 +810,7 @@ function skillProfile() {
   ];
   const pavg = k => { const v = (PRACTICE[k] || []).map((_, i) => PRAC[k + i]).filter(x => x != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
   skills.push(['Приоритизация', pavg('prio'), 'задачи «Что делать первым?» в Практике'], ['Решения на данных', (() => { const a = pavg('ab'), f = pavg('feat'); return a == null ? f : f == null ? a : (a + f) / 2; })(), 'A/B-тесты и «Нужна ли фича?» в Практике'], ['Словарь продакта', (store.get('becomepm-wordtest', null) || {}).last ?? null, 'последний тест по словам']);
+  { const a = pavg('pjprio'), b = pavg('pjdec'); if (a != null || b != null) skills.push(['Управление проектом', a == null ? b : b == null ? a : (a + b) / 2, 'задачи проджекта в Практике']); }
   const known = skills.filter(x => x[1] != null), best = known.slice().sort((a, b) => b[1] - a[1])[0], weak = known.slice().sort((a, b) => a[1] - b[1])[0];
   return `<div class="card" style="padding:24px;margin-bottom:20px;display:flex;flex-direction:column;gap:14px">
     <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><span class="label">Профиль навыков</span>${st.length ? `<span style="font-size:12px;color:var(--mute)">по ${st.length} кейсам</span>` : ""}</div>
@@ -810,17 +822,21 @@ function skillProfile() {
 
 /* ---------- practice: short PM tasks ---------- */
 const PRACTICE = window.BPM_PRACTICE || { prio: [], ab: [], feat: [] };
-const PTYPES = [['prio', 'Что делать первым?', 'расставь задачи по порядку'], ['ab', 'Решение по A/B-тесту', 'прочитай результат и реши'], ['feat', 'Нужна ли фича?', 'делать, проверить или отказать'], ['words', 'Тест по словам', 'проверь, как знаешь слова']];
+const PCHOICE = t => t !== 'prio' && t !== 'pjprio';
+const PTYPES_ALL = [['prio', 'Что делать первым?', 'расставь задачи по порядку', 'product'], ['ab', 'Решение по A/B-тесту', 'прочитай результат и реши', 'product'], ['feat', 'Нужна ли фича?', 'делать, проверить или отказать', 'product'], ['pjprio', 'Что делать первым?', 'порядок задач проджекта', 'project'], ['pjdec', 'Решения проджекта', 'сроки, риски, команда', 'project'], ['words', 'Тест по словам', 'проверь, как знаешь слова', 'both']];
+const PTYPES = PTYPES_ALL;
+const ptypes = () => PTYPES_ALL.filter(x => x[3] === 'both' || x[3] === TRACK);
 function practiceTask() { return S.pi == null ? null : (PRACTICE[S.pt] || [])[S.pi]; }
 function practice() {
-  if (!S.pt) S.pt = 'prio';
+  if (!S.pt || !ptypes().some(x => x[0] === S.pt)) S.pt = ptypes()[0][0];
   const t = practiceTask();
   if (!t) {
     const list = PRACTICE[S.pt] || [];
     return `<div class="pagein">
       <h1 class="serif pageh">Практика</h1>
       <p class="lead" style="margin:0 0 22px;max-width:760px">Короткие задачи из работы продакта. Каждая занимает пару минут и учит одному решению.</p>
-      <div class="hubtabs ptabs" role="tablist">${PTYPES.map(([k, n, h]) => { const all = PRACTICE[k] || [], dn = all.filter((_, i) => PRAC[k + i] != null).length, wt = store.get('becomepm-wordtest', null); return `<button role="tab" aria-selected="${S.pt === k}" class="${S.pt === k ? 'on' : ''}" data-ptype="${k}"><b>${n}</b><small><span>${h}</span> · ${k === 'words' ? (wt ? `<span>лучший: ${wt.best} из ${wt.total}</span>` : `<span>${GLOSSARY.length} слов</span>`) : `<span>${dn} из ${all.length}</span>`}</small></button>`; }).join('')}</div>
+      ${trackSwitch()}
+      <div class="hubtabs ptabs" role="tablist">${ptypes().map(([k, n, h]) => { const all = PRACTICE[k] || [], dn = all.filter((_, i) => PRAC[k + i] != null).length, wt = store.get('becomepm-wordtest', null); return `<button role="tab" aria-selected="${S.pt === k}" class="${S.pt === k ? 'on' : ''}" data-ptype="${k}"><b>${n}</b><small><span>${h}</span> · ${k === 'words' ? (wt ? `<span>лучший: ${wt.best} из ${wt.total}</span>` : `<span>${GLOSSARY.length} слов</span>`) : `<span>${dn} из ${all.length}</span>`}</small></button>`; }).join('')}</div>
       ${S.pt === 'words' ? quiz() : `<div class="plist">${list.map((x, i) => { const r = PRAC[S.pt + i]; return `<button class="card ptask" data-ptask="${i}"><span class="serif" style="font-size:19px">${x.title}</span><span style="color:var(--soft);font-size:14px;line-height:1.55">${x.ctx}</span><span style="font-size:13px;color:${r == null ? 'var(--amber)' : r >= 1 ? 'var(--teal)' : 'var(--mute)'}">${r == null ? 'Решить →' : r >= 1 ? '✓ Решено верно' : '✓ Решено · можно попробовать снова'}</span></button>`; }).join('')}</div>`}
     </div>`;
   }
@@ -828,7 +844,7 @@ function practice() {
   const table = t.table ? `<div class="ptable"><table><thead><tr>${t.table.head.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${t.table.rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : '';
   const facts = t.facts && t.facts.length ? `<ul class="pfacts">${t.facts.map(f => `<li>${f}</li>`).join('')}</ul>` : '';
   let body = '';
-  if (S.pt === 'prio') {
+  if (!PCHOICE(S.pt)) {
     const ord = S.pord || [];
     if (!S.pdone) body = `<p class="label" style="margin:0">Нажимай задачи по порядку: первая — самая важная</p>
       <div class="pitems">${t.items.map(it => { const n = ord.indexOf(it.id); return `<button class="pitem ${n >= 0 ? 'on' : ''}" data-pitem="${it.id}"><i>${n >= 0 ? n + 1 : ''}</i><span>${it.t}</span></button>`; }).join('')}</div>
@@ -870,13 +886,13 @@ function practiceFinish(score) {
 
 /* ---------- PM job interview practice ---------- */
 const IVB = window.BPM_INTERVIEW || {};
-const IV_TOPICS = ['product', 'metrics', 'prio', 'behavior'];
+const ivTopics = () => TRACK === 'project' ? ['pjplan', 'pjpeople', 'behavior'] : ['product', 'metrics', 'prio', 'behavior'];
 function ivStart(topic) {
   const pick = t => { const qs = IVB[t].qs; return { t, i: Math.floor(Math.random() * qs.length) }; };
   let list;
-  if (topic === 'mix') list = ['product', 'metrics', 'prio'].map(pick);
+  if (topic === 'mix') list = (TRACK === 'project' ? ['pjplan', 'pjpeople', 'behavior'] : ['product', 'metrics', 'prio']).map(pick);
   else list = shuffle(IVB[topic].qs.map((_, i) => ({ t: topic, i }))).slice(0, 3);
-  S.iv = { topic, list, k: 0, res: [], phase: 'answer' }; S.ivDraft = ''; S.ivErr = ''; S.ivHint = false;
+  S.iv = { topic, list, k: 0, res: [], phase: 'answer', role: TRACK }; S.ivDraft = ''; S.ivErr = ''; S.ivHint = false;
   track('mock_start', null, { topic });
 }
 const ivQ = () => { const x = S.iv.list[S.iv.k]; return IVB[x.t].qs[x.i]; };
@@ -887,7 +903,7 @@ async function ivSend() {
   const ctrl = new AbortController(); const to = setTimeout(() => ctrl.abort(), 30000);
   try {
     if (!AI_URL || window.BPM_NO_AI) throw new Error('no ai');
-    const r = await fetch(AI_URL, { method:'POST', signal: ctrl.signal, headers:{ 'Content-Type':'application/json', apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY }, body: JSON.stringify({ mode: 'pminterview', lang: LANG, question: LANG === 'en' ? trText(q.q) : q.q, rubric: q.rubric.map(x => LANG === 'en' ? trText(x) : x), messages: [{ role: 'user', content: text }] }) });
+    const r = await fetch(AI_URL, { method:'POST', signal: ctrl.signal, headers:{ 'Content-Type':'application/json', apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY }, body: JSON.stringify({ mode: 'pminterview', lang: LANG, role: S.iv.role || 'product', question: LANG === 'en' ? trText(q.q) : q.q, rubric: q.rubric.map(x => LANG === 'en' ? trText(x) : x), messages: [{ role: 'user', content: text }] }) });
     if (!r.ok) throw new Error('http ' + r.status);
     const raw = (await r.json()).reply || '';
     const j = JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1));
@@ -907,10 +923,10 @@ function mock() {
   if (!S.iv) {
     const hist = store.get('becomepm-mock', null);
     return `<div class="pagein">${head}
-      <p class="lead" style="margin:0 0 22px;max-width:760px">Тренировка настоящего собеседования на продакт-менеджера. Интервьюер задаёт 3 вопроса, ты отвечаешь текстом или голосом, а ИИ оценивает ответ и подсказывает, что улучшить.</p>
+      <p class="lead" style="margin:0 0 22px;max-width:760px">${TRACK === 'project' ? 'Тренировка настоящего собеседования на проджект-менеджера.' : 'Тренировка настоящего собеседования на продакт-менеджера.'} Интервьюер задаёт 3 вопроса, ты отвечаешь текстом или голосом, а ИИ оценивает ответ и подсказывает, что улучшить.</p>
       ${hist ? `<p style="margin:-8px 0 20px;color:var(--soft);font-size:14px"><span>Пройдено тренировок:</span> <b>${hist.runs}</b> · <span>лучший средний балл:</span> <b style="color:var(--amber)">${hist.best}</b> <span>из 5</span></p>` : ''}
-      <div class="plist">${IV_TOPICS.map(t => `<button class="card ptask" data-ivtopic="${t}"><span class="label" style="color:var(--amber)">${IVB[t].en}</span><span class="serif" style="font-size:20px">${IVB[t].title}</span><span style="color:var(--soft);font-size:14px">${IVB[t].sub}</span><span style="font-size:13px;color:var(--mute)"><span>вопросов в базе:</span> ${IVB[t].qs.length}</span></button>`).join('')}
-        <button class="card ptask" data-ivtopic="mix" style="border-color:color-mix(in srgb,var(--amber) 45%,var(--line))"><span class="label" style="color:var(--amber)">Mix</span><span class="serif" style="font-size:20px">Смешанное собеседование</span><span style="color:var(--soft);font-size:14px">По одному вопросу: продукт, метрики, приоритизация</span><span style="font-size:13px;color:var(--amber)">Начать →</span></button></div>
+      ${trackSwitch()}<div class="plist">${ivTopics().map(t => `<button class="card ptask" data-ivtopic="${t}"><span class="label" style="color:var(--amber)">${IVB[t].en}</span><span class="serif" style="font-size:20px">${IVB[t].title}</span><span style="color:var(--soft);font-size:14px">${IVB[t].sub}</span><span style="font-size:13px;color:var(--mute)"><span>вопросов в базе:</span> ${IVB[t].qs.length}</span></button>`).join('')}
+        <button class="card ptask" data-ivtopic="mix" style="border-color:color-mix(in srgb,var(--amber) 45%,var(--line))"><span class="label" style="color:var(--amber)">Mix</span><span class="serif" style="font-size:20px">Смешанное собеседование</span><span style="color:var(--soft);font-size:14px">${TRACK === 'project' ? 'По одному вопросу: планирование, команда, твой опыт' : 'По одному вопросу: продукт, метрики, приоритизация'}</span><span style="font-size:13px;color:var(--amber)">Начать →</span></button></div>
     </div>`;
   }
   const iv = S.iv, n = iv.list.length;
@@ -1249,6 +1265,7 @@ app.addEventListener('click', e => {
   if (d.hubtab) { S.hubTab = d.hubtab; return render(); }
   if (d.adays) { S.adminDays = +d.adays; loadAdmin().then(render); return; }
   if (b.hasAttribute('data-areload')) { loadAdmin().then(render); return; }
+  if (d.track) { setTrack(d.track); return render(); }
   if (d.ivtopic) { ivStart(d.ivtopic); scrollTo(0, 0); return render(); }
   if (b.hasAttribute('data-ivexit')) { if (REC) try { REC.stop(); } catch (e) {} S.iv = null; return render(); }
   if (b.hasAttribute('data-ivhint')) { S.ivHint = true; return render(); }

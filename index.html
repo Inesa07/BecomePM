@@ -413,10 +413,14 @@ input:focus{outline:2px solid var(--amber);outline-offset:1px}
 .apages{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px}
 .apages li{display:flex;justify-content:space-between;gap:10px;font-size:14px;color:var(--soft);border-bottom:1px solid var(--line);padding-bottom:6px}
 .apages b{color:var(--ink)}
+.trackswitch{display:inline-flex;align-self:flex-start;gap:4px;padding:4px;border-radius:999px;background:var(--panel);border:1px solid var(--line2);margin-bottom:8px;flex-wrap:wrap}
+.trackswitch button{background:none;border:0;border-radius:999px;padding:8px 16px;min-height:40px;color:var(--soft);font-size:14px;font-weight:600}
+.trackswitch button:hover{color:var(--ink)}
+.trackswitch button.on{background:var(--amber);color:var(--onacc)}
 </style>
 <script>
 /* If the browser shows an old saved copy of the site, load the newest version automatically. */
-(function () { var V = '30';
+(function () { var V = '31';
   fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
     t = (t || '').trim(); var key = 'bpm-upd-' + t;
     try { if (t && t !== V && !sessionStorage.getItem(key)) { sessionStorage.setItem(key, '1'); location.replace(location.pathname + '?v=' + t); } } catch (e) {}
@@ -426,13 +430,13 @@ input:focus{outline:2px solid var(--amber);outline-offset:1px}
 <body>
 <div id="app"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="cases.js?v=30"></script>
-<script src="library.js?v=30"></script>
-<script src="stories.js?v=30"></script>
-<script src="stories_long.js?v=30"></script>
-<script src="practice.js?v=30"></script>
-<script src="interview.js?v=30"></script>
-<script src="en.js?v=30"></script>
-<script src="app.js?v=30"></script>
+<script src="cases.js?v=31"></script>
+<script src="library.js?v=31"></script>
+<script src="stories.js?v=31"></script>
+<script src="stories_long.js?v=31"></script>
+<script src="practice.js?v=31"></script>
+<script src="interview.js?v=31"></script>
+<script src="en.js?v=31"></script>
+<script src="app.js?v=31"></script>
 </body>
 </html>
