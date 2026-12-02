@@ -5424,5 +5424,6 @@ window.BPM_EN = {
 "Проджект": "Project",
 "Сохрани прогресс": "Save your progress",
 "Без аккаунта он исчезнет, когда закроешь сайт.": "Without an account it disappears when you close the site.",
-"Пройди больше кейсов и задач — появится, что стоит подтянуть.": "Complete more cases and tasks — then you’ll see what to improve."
+"Пройди больше кейсов и задач — появится, что стоит подтянуть.": "Complete more cases and tasks — then you’ll see what to improve.",
+"Бесплатно · войди в аккаунт, чтобы сохранять прогресс": "Free · log in to save your progress"
 };

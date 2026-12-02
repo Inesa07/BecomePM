@@ -448,7 +448,7 @@ input:focus{outline:2px solid var(--amber);outline-offset:1px}
 </style>
 <script>
 /* If the browser shows an old saved copy of the site, load the newest version automatically. */
-(function () { var V = '36';
+(function () { var V = '37';
   fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
     t = (t || '').trim(); var key = 'bpm-upd-' + t;
     try { if (t && t !== V && !sessionStorage.getItem(key)) { sessionStorage.setItem(key, '1'); location.replace(location.pathname + '?v=' + t); } } catch (e) {}
@@ -458,13 +458,13 @@ input:focus{outline:2px solid var(--amber);outline-offset:1px}
 <body>
 <div id="app"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="cases.js?v=36"></script>
-<script src="library.js?v=36"></script>
-<script src="stories.js?v=36"></script>
-<script src="stories_long.js?v=36"></script>
-<script src="practice.js?v=36"></script>
-<script src="interview.js?v=36"></script>
-<script src="en.js?v=36"></script>
-<script src="app.js?v=36"></script>
+<script src="cases.js?v=37"></script>
+<script src="library.js?v=37"></script>
+<script src="stories.js?v=37"></script>
+<script src="stories_long.js?v=37"></script>
+<script src="practice.js?v=37"></script>
+<script src="interview.js?v=37"></script>
+<script src="en.js?v=37"></script>
+<script src="app.js?v=37"></script>
 </body>
 </html>

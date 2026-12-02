@@ -123,7 +123,7 @@ function courses() {
         <p class="lead" style="margin:0">В каждом курсе — кейсы из настоящей работы, практика, словарь и тренировка собеседования. Начни с одного, а сменить курс можно в любой момент вверху меню.</p>
       </section>
       ${courseCards(false)}
-      <p style="color:var(--mute);font-size:13px;margin:0">Бесплатно · без регистрации · прогресс сохраняется отдельно для каждого курса</p>
+      <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center"><p style="color:var(--mute);font-size:13px;margin:0">Бесплатно · войди в аккаунт, чтобы сохранять прогресс</p><button class="navlink" data-fb="open" style="padding:0;min-height:0;font-size:13px;color:var(--amber)">Сообщить о проблеме или идее</button></div>
     </main>
   </div>`;
 }
