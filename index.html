@@ -441,10 +441,14 @@ input:focus{outline:2px solid var(--amber);outline-offset:1px}
 .coursegrid.compact .coursecard p{font-size:14px}
 .coursebtn .cshort{display:none}
 @media(max-width:900px){.coursebtn{width:auto;flex:none;padding:5px 8px;gap:6px;border-radius:999px}.coursebtn .cicon{width:28px;height:28px;border-radius:50%}.coursebtn .cbody{flex:none}.coursebtn .cname,.coursebtn .cbar{display:none}.coursebtn .cshort{display:block;font-size:13px;font-weight:600;white-space:nowrap}}
+.menu-save{display:flex;flex-direction:column;gap:3px;text-align:left;background:color-mix(in srgb,var(--amber) 12%,var(--panel));border:1px solid color-mix(in srgb,var(--amber) 40%,var(--line));border-radius:14px;padding:10px 12px;color:var(--ink)}
+.menu-save b{font-size:13px;color:var(--amber)}
+.menu-save span{font-size:12px;color:var(--soft);line-height:1.4}
+@media(max-width:900px){.menu-save{display:none}}
 </style>
 <script>
 /* If the browser shows an old saved copy of the site, load the newest version automatically. */
-(function () { var V = '34';
+(function () { var V = '35';
   fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
     t = (t || '').trim(); var key = 'bpm-upd-' + t;
     try { if (t && t !== V && !sessionStorage.getItem(key)) { sessionStorage.setItem(key, '1'); location.replace(location.pathname + '?v=' + t); } } catch (e) {}
@@ -454,13 +458,13 @@ input:focus{outline:2px solid var(--amber);outline-offset:1px}
 <body>
 <div id="app"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="cases.js?v=34"></script>
-<script src="library.js?v=34"></script>
-<script src="stories.js?v=34"></script>
-<script src="stories_long.js?v=34"></script>
-<script src="practice.js?v=34"></script>
-<script src="interview.js?v=34"></script>
-<script src="en.js?v=34"></script>
-<script src="app.js?v=34"></script>
+<script src="cases.js?v=35"></script>
+<script src="library.js?v=35"></script>
+<script src="stories.js?v=35"></script>
+<script src="stories_long.js?v=35"></script>
+<script src="practice.js?v=35"></script>
+<script src="interview.js?v=35"></script>
+<script src="en.js?v=35"></script>
+<script src="app.js?v=35"></script>
 </body>
 </html>

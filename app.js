@@ -43,10 +43,18 @@ const better = (a, b) => !a ? b : !b ? a : ORDER.indexOf(a) <= ORDER.indexOf(b) 
 /* ---------- state ---------- */
 const fresh = caseId => ({ diff: (() => { try { return JSON.parse(localStorage.getItem('becomepm-diff')) || 'normal'; } catch (e) { return 'normal'; } })(), view:'home', caseId: caseId || 'fitstart', day:1, src:'overview', opened:{}, talked:{}, person:null, asked:{}, ins:[], last:null, cause:null, fix:null, ev:[], result:null, warn:'', step:0, hidden:{}, auth:null, d:null, aiQuality:null, aiFeedback:'', tab:'glossary', q:'' });
 let S = fresh();
+/* Progress belongs to the account. Without an account it lives only in this browser tab (sessionStorage):
+   a new visit starts clean from the course catalog. Settings (theme, language) always stay. */
+const PKEYS = ['becomepm-xp2', 'becomepm-cases', 'becomepm-words', 'becomepm-practice', 'becomepm-later', 'becomepm-wordtest', 'becomepm-mock', 'becomepm-track', 'becomepm-notify'];
+const signedIn = () => { try { return Object.keys(localStorage).some(k => /^sb-.+-auth-token$/.test(k)); } catch (e) { return false; } };
+const pstore = () => { try { return signedIn() ? localStorage : sessionStorage; } catch (e) { return localStorage; } };
+if (!signedIn()) { try { PKEYS.forEach(k => localStorage.removeItem(k)); ['becomepm-best', 'becomepm-xp'].forEach(k => localStorage.removeItem(k)); } catch (e) {} }
 const store = {
-  get(k, def) { try { const v = localStorage.getItem(k); return v == null ? def : JSON.parse(v); } catch (e) { return def; } },
-  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  get(k, def) { let v = null; try { v = (PKEYS.includes(k) ? pstore() : localStorage).getItem(k); return v == null ? def : JSON.parse(v); } catch (e) { return v != null ? v : def; } },
+  set(k, v) { try { (PKEYS.includes(k) ? pstore() : localStorage).setItem(k, JSON.stringify(v)); } catch (e) {} }
 };
+/* after logging in: keep what was done in this tab, now saved with the account */
+function moveSessionToLocal() { try { PKEYS.forEach(k => { const v = sessionStorage.getItem(k); if (v != null) { if (localStorage.getItem(k) == null) localStorage.setItem(k, v); sessionStorage.removeItem(k); } }); } catch (e) {} }
 let XP = +store.get('becomepm-xp2', 0) || 0;
 let PRAC = store.get('becomepm-practice', {}) || {};
 let LATER = store.get('becomepm-later', []) || [];
@@ -65,9 +73,9 @@ const level = () => { let i = 0; LEVELS.forEach((l, k) => { if (XP >= l[0]) i = 
 const levelPct = () => { const lv = level(); return Math.min(100, Math.round((XP - lv.from) / (lv.to - lv.from) * 100)); };
 /* tracks: product manager (default) and project manager */
 const TRACKS = [['product', 'Продакт-менеджер'], ['project', 'Проджект-менеджер']];
-let TRACK = (() => { try { return localStorage.getItem('becomepm-track') === 'project' ? 'project' : 'product'; } catch (e) { return 'product'; } })();
+let TRACK = store.get('becomepm-track', 'product') === 'project' ? 'project' : 'product';
 const caseTrack = c => c.track || 'product';
-function setTrack(t) { if (t === TRACK) return; TRACK = t; try { localStorage.setItem('becomepm-track', t); } catch (e) {} S.hubTab = 'sim'; S.pt = null; S.pi = null; S.iv = null; track('track', null, { to: t }); }
+function setTrack(t) { if (t === TRACK) return; TRACK = t; store.set('becomepm-track', t); S.hubTab = 'sim'; S.pt = null; S.pi = null; S.iv = null; track('track', null, { to: t }); }
 const SIMS = (tr = 'product') => CASES.filter(c => !c.real && caseTrack(c) === tr), REALS = () => CASES.filter(c => c.real);
 const unlocked = c => { if (c.real) { const k = REALS().indexOf(c), sim = SIMS()[k]; return !sim || k === 0 || !!PROG[SIMS()[k - 1].id]; } const l = SIMS(caseTrack(c)), i = l.indexOf(c); return i <= 0 || !!PROG[l[i - 1].id]; };
 const nextCase = (tr = TRACK) => SIMS(tr).find(c => !PROG[c.id] && unlocked(c)) || SIMS(tr)[0];
@@ -76,7 +84,7 @@ const COURSES = [
   { id:'project', title:'Проджект-менеджмент', en:'Project management', who:'Для тех, кто хочет вести проекты к цели: сроки, команда, риски, бюджет.', icon:'<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h5M8 17h3"/>' },
   { id:'marketing', title:'Маркетинг', en:'Marketing', who:'Как находить клиентов, запускать кампании и считать их результат.', icon:'<path d="M4 10v4h3l6 4V6L7 10z"/><path d="M17 9a4 4 0 0 1 0 6"/>', soon:true }
 ];
-let COURSE_CHOSEN = (() => { try { return !!localStorage.getItem('becomepm-track'); } catch (e) { return false; } })();
+let COURSE_CHOSEN = store.get('becomepm-track', null) != null;
 const PROJECT_SHARED = ['KPI', 'MVP', 'User story', 'Бэклог', 'Спринт', 'Приоритизация', 'Критерии приёмки', 'Релиз', 'Технический долг', 'Баг', 'Хотфикс', 'Agile', 'Scrum', 'Канбан', 'Ретроспектива', 'Стейкхолдер', 'Стендап', 'Кросс-функциональная команда', 'QA', 'Согласование', 'Компромисс', 'Расползание объёма', 'Лёгкая победа', 'Пограничный случай', 'Блокер', 'Синк', 'ETA', 'Итерация'];
 const WORDS = (tr = TRACK) => tr === 'project' ? GLOSSARY.filter(g => g.g === 'Проекты' || PROJECT_SHARED.includes(g.t)) : GLOSSARY.filter(g => g.g !== 'Проекты');
 const courseOf = id => COURSES.find(c => c.id === id) || COURSES[0];
@@ -90,7 +98,7 @@ function courseStats(id) {
 function pickCourse(id) {
   const c = courseOf(id); if (c.soon) return;
   COURSE_CHOSEN = true; S.coursePick = false;
-  if (TRACK !== id) setTrack(id); else { try { localStorage.setItem('becomepm-track', id); } catch (e) {} }
+  if (TRACK !== id) setTrack(id); else store.set('becomepm-track', id);
   S.dgroup = null; track('course_pick', null, { course: id });
 }
 const courseIcon = (c, size = 22) => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${c.icon}</svg>`;
@@ -147,7 +155,7 @@ const RU_ERR = m => /Invalid login/i.test(m) ? 'Неверный email или п
 const bestOverall = () => Object.values(PROG).reduce((b, p) => better(b, p.grade), null);
 async function setUser(u) {
   user = u ? { id: u.id, email: u.email, name: (u.user_metadata && u.user_metadata.name) || u.email.split('@')[0] } : null;
-  if (user) await syncProgress();
+  if (user) { moveSessionToLocal(); await syncProgress(); }
   IS_ADMIN = false; S.adminData = null;
   if (user) await loadAdmin();
   render();
@@ -207,7 +215,7 @@ async function logout() {
   if (sb) await sb.auth.signOut();
   user = null; IS_ADMIN = false; S.adminData = null;
   /* the progress is saved in the account, so after logging out this device starts clean, from the course catalog */
-  ['becomepm-xp2', 'becomepm-cases', 'becomepm-words', 'becomepm-practice', 'becomepm-later', 'becomepm-wordtest', 'becomepm-mock', 'becomepm-track', 'becomepm-notify'].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
+  PKEYS.forEach(k => { try { localStorage.removeItem(k); sessionStorage.removeItem(k); } catch (e) {} });
   XP = 0; PROG = {}; KNOWN = []; PRAC = {}; LATER = [];
   COURSE_CHOSEN = false; TRACK = 'product';
   S = Object.assign(fresh(), { view: 'courses' }); scrollTo(0, 0); render();
@@ -1241,6 +1249,7 @@ function shell(inner) {
       <div class="menu-items">${MENU.map(([k, t]) => `<button class="${active === k ? 'on' : ''}" data-nav="${k}" ${active === k ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${IC[k]}</svg><span>${t}</span>${badge(k)}</button>`).join('')}</div>
       <div class="menu-foot">
         <button class="menu-lv" data-nav="path">${av('me', 34)}<span style="flex:1;display:flex;flex-direction:column;gap:5px;text-align:left"><span style="font-size:12px"><b>Ур. ${lv.n}</b> <span style="color:var(--mute)">· ${lv.name}</span></span><span class="bar"><i style="width:${levelPct()}%"></i></span></span></button>
+        ${!user && (Object.keys(PROG).length || XP > 0) ? '<button class="menu-save" data-auth="signup"><b>Сохрани прогресс</b><span>Без аккаунта он исчезнет, когда закроешь сайт.</span></button>' : ''}
         <button class="menu-help" data-help="open">Как играть</button>
         <button class="menu-help" data-fb="open">Идея или проблема?</button>
       </div>
@@ -1406,6 +1415,6 @@ document.addEventListener('keydown', e => {
 });
 track('page_view', null, { view: S.view, lang: LANG, first: true });
 /* first visit: start from the course catalog; people who already played keep the product course */
-if (!COURSE_CHOSEN) { if (Object.keys(PROG).length || XP > 0) { COURSE_CHOSEN = true; try { localStorage.setItem('becomepm-track', TRACK); } catch (e) {} } else S.view = 'courses'; }
+if (!COURSE_CHOSEN) { if (Object.keys(PROG).length || XP > 0) { COURSE_CHOSEN = true; store.set('becomepm-track', TRACK); } else S.view = 'courses'; }
 render();
 }

@@ -5421,5 +5421,7 @@ window.BPM_EN = {
 "Открыть кейсы →": "Open cases →",
 "Решать →": "Solve →",
 "Открыть кейсы": "Open cases",
-"Проджект": "Project"
+"Проджект": "Project",
+"Сохрани прогресс": "Save your progress",
+"Без аккаунта он исчезнет, когда закроешь сайт.": "Without an account it disappears when you close the site."
 };
