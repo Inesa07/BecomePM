@@ -203,7 +203,15 @@ async function authSubmit() {
   } catch (e) { S.authErr = RU_ERR(e.message || String(e)); }
   S.authBusy = false; render();
 }
-async function logout() { if (sb) await sb.auth.signOut(); user = null; render(); }
+async function logout() {
+  if (sb) await sb.auth.signOut();
+  user = null; IS_ADMIN = false; S.adminData = null;
+  /* the progress is saved in the account, so after logging out this device starts clean, from the course catalog */
+  ['becomepm-xp2', 'becomepm-cases', 'becomepm-words', 'becomepm-practice', 'becomepm-later', 'becomepm-wordtest', 'becomepm-mock', 'becomepm-track', 'becomepm-notify'].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
+  XP = 0; PROG = {}; KNOWN = []; PRAC = {}; LATER = [];
+  COURSE_CHOSEN = false; TRACK = 'product';
+  S = Object.assign(fresh(), { view: 'courses' }); scrollTo(0, 0); render();
+}
 if (sb) {
   sb.auth.getSession().then(({ data }) => setUser(data.session && data.session.user));
   sb.auth.onAuthStateChange((ev, session) => { if (ev === 'SIGNED_IN' || ev === 'SIGNED_OUT') setUser(session && session.user); });
@@ -631,7 +639,7 @@ function home() {
     ['practice', 'Практика', 'Короткие задачи: что делать первым, как ответить спонсору, что делать с риском.', 'Решать'],
     ['mock', 'Собеседование', 'Тренировка собеседования на проджект-менеджера с оценкой от ИИ.', 'Начать']
   ] : [
-    ['cases', 'Решать кейсы', `${CASES.length} кейсов из реальной работы продакта: казино, доставка еды, мобильные приложения. Каждый открывается после предыдущего.`, played ? `Пройдено: ${played} из ${CASES.length}` : 'Начни с первого'],
+    ['cases', 'Решать кейсы', `${courseStats('product').cases} кейсов из реальной работы продакта: казино, доставка еды, мобильные приложения. Каждый открывается после предыдущего.`, courseStats('product').done ? `Пройдено: ${courseStats('product').done} из ${courseStats('product').cases}` : 'Начни с первого'],
     ['glossary', 'Словарь продакта', `${WORDS().length} главных слов продакт-менеджера простым языком: retention, воронка, MVP, A/B-тест…`, 'Читать'],
     ['principles', 'Мышление продакта', `${PRINCIPLES.length} логических правил, которые помогают решать любые продуктовые задачи.`, 'Читать'],
     ['stories', 'Истории продуктов', `${STORIES.length} реальных историй: как Instagram и Airbnb нашли успех — и почему провалились Quibi и Google Glass.`, 'Читать']
