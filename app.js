@@ -153,9 +153,23 @@ const RU_ERR = m => /Invalid login/i.test(m) ? 'Неверный email или п
   : /rate limit|too many/i.test(m) ? 'Слишком много попыток. Подожди пару минут.'
   : 'Что-то пошло не так: ' + m;
 const bestOverall = () => Object.values(PROG).reduce((b, p) => better(b, p.grade), null);
+/* Not logged in (confirmed by Supabase): progress saved on this device belongs to an account, so hide it.
+   Also removes a stale login token that Supabase no longer accepts. */
+function resetToGuest() {
+  let had = false;
+  try {
+    Object.keys(localStorage).filter(k => /^sb-.+-auth-token$/.test(k)).forEach(k => localStorage.removeItem(k));
+    PKEYS.forEach(k => { if (localStorage.getItem(k) != null) { had = true; localStorage.removeItem(k); } });
+  } catch (e) {}
+  if (!had) return false;
+  XP = +store.get('becomepm-xp2', 0) || 0; PROG = store.get('becomepm-cases', {}) || {}; KNOWN = store.get('becomepm-words', []) || []; PRAC = store.get('becomepm-practice', {}) || {}; LATER = store.get('becomepm-later', []) || [];
+  TRACK = store.get('becomepm-track', 'product') === 'project' ? 'project' : 'product'; COURSE_CHOSEN = store.get('becomepm-track', null) != null;
+  if (!COURSE_CHOSEN) S = Object.assign(fresh(), { view: 'courses' });
+  return true;
+}
 async function setUser(u) {
   user = u ? { id: u.id, email: u.email, name: (u.user_metadata && u.user_metadata.name) || u.email.split('@')[0] } : null;
-  if (user) { moveSessionToLocal(); await syncProgress(); }
+  if (user) { moveSessionToLocal(); await syncProgress(); } else resetToGuest();
   IS_ADMIN = false; S.adminData = null;
   if (user) await loadAdmin();
   render();
@@ -888,7 +902,7 @@ function skillProfile() {
   return `<div class="card" style="padding:24px;margin-bottom:20px;display:flex;flex-direction:column;gap:14px">
     <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><span class="label">Профиль навыков</span>${st.length ? `<span style="font-size:12px;color:var(--mute)">по ${st.length} кейсам</span>` : ""}</div>
     <div class="skills">${skills.map(([n, v, h]) => v == null ? `<div class="skill"><div style="display:flex;justify-content:space-between;gap:8px"><b>${n}</b><span style="color:var(--mute)">нет данных</span></div><div class="bar" style="height:5px"><i style="width:0"></i></div><small>${h}</small></div>` : `<div class="skill"><div style="display:flex;justify-content:space-between;gap:8px"><b>${n}</b><span style="color:var(--amber)">${Math.round(v * 100)}%</span></div><div class="bar" style="height:5px"><i style="width:${Math.round(v * 100)}%;background:${v >= .7 ? 'var(--teal)' : v >= .4 ? 'var(--amber)' : 'var(--rose)'}"></i></div><small>${h}</small></div>`).join('')}</div>
-    <p style="margin:0;color:var(--soft);font-size:14px;line-height:1.6"><span style="color:var(--teal)">Сильная сторона:</span> <span>${best[0]}</span>. <span style="color:var(--rose)">Стоит подтянуть:</span> <span>${weak[0]}</span>.</p>
+    <p style="margin:0;color:var(--soft);font-size:14px;line-height:1.6"><span style="color:var(--teal)">Сильная сторона:</span> <span>${best[0]}</span>.${best !== weak && best[1] !== weak[1] ? ` <span style="color:var(--rose)">Стоит подтянуть:</span> <span>${weak[0]}</span>.` : ' <span>Пройди больше кейсов и задач — появится, что стоит подтянуть.</span>'}</p>
   </div>`;
 }
 

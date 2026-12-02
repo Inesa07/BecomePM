@@ -5423,5 +5423,6 @@ window.BPM_EN = {
 "Открыть кейсы": "Open cases",
 "Проджект": "Project",
 "Сохрани прогресс": "Save your progress",
-"Без аккаунта он исчезнет, когда закроешь сайт.": "Without an account it disappears when you close the site."
+"Без аккаунта он исчезнет, когда закроешь сайт.": "Without an account it disappears when you close the site.",
+"Пройди больше кейсов и задач — появится, что стоит подтянуть.": "Complete more cases and tasks — then you’ll see what to improve."
 };
