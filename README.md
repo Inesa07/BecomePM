@@ -6,7 +6,7 @@
 
 You join a company as a new PM. Metrics are falling and nobody knows why. You look at the data, talk to users and your team, save insights, test hypotheses, and then defend your decision in front of the CEO. A month later you see what your decision did to the product. Between cases you practise the everyday tasks of a PM, learn the words PMs use and get ready for a real job interview.
 
-### 👉 [Become PM](https://inesa07.github.io/BecomePM/)
+👉 **Try it:** [Become PM](https://inesa07.github.io/BecomePM/) · free, no installation
 
 Nothing to download or install: open the link in any browser on your computer or phone. You can start right away. Sign up with your email if you want your progress to be saved. The app is in Russian and English.
 
@@ -232,6 +232,6 @@ docs/                   pictures for this page
 
 ---
 
-### 👉 [Become PM](https://inesa07.github.io/BecomePM/)
+👉 **Try it:** [Become PM](https://inesa07.github.io/BecomePM/) · free, no installation
 
 Free, nothing to install: open the link in any browser on your computer or phone.
