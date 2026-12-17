@@ -2,13 +2,13 @@
 
 *learn product management by doing the job*
 
-**A free simulation game for people who want to become a product manager or a project manager.**
+**A free simulator for people who want to become a product manager or a project manager.**
 
 You join a company as a new PM. Metrics are falling and nobody knows why. You look at the data, talk to users and your team, save insights, test hypotheses, and then defend your decision in front of the CEO. A month later you see what your decision did to the product. Between cases you practise the everyday tasks of a PM, learn the words PMs use and get ready for a real job interview.
 
-### 👉 [Play Become PM](https://inesa07.github.io/BecomePM/)
+### 👉 [Become PM](https://inesa07.github.io/BecomePM/)
 
-Nothing to download or install: open the link in any browser on your computer or phone. You can start playing right away. Sign up with your email if you want your progress to be saved. The app is in Russian and English.
+Nothing to download or install: open the link in any browser on your computer or phone. You can start right away. Sign up with your email if you want your progress to be saved. The app is in Russian and English.
 
 ![Home](docs/home.jpg)
 
@@ -68,7 +68,7 @@ Users answer differently depending on **how you ask**. "Did you like our app?" g
 </p>
 
 ### 🎤 Defend your decision in front of the CEO
-Write your answer in your own words and attach insights as proof. The CEO doesn't just agree: he questions weak arguments, asks for facts and asks how you will measure success. If the AI is not available, the game switches to a simpler mode with ready answers, so you can always finish the case.
+Write your answer in your own words and attach insights as proof. The CEO doesn't just agree: he questions weak arguments, asks for facts and asks how you will measure success. If the AI is not available, the program switches to a simpler mode with ready answers, so you can always finish the case.
 
 ![Defending the decision](docs/defend.jpg)
 
@@ -81,7 +81,7 @@ Your grade, what happened to the metric, what the users and the CEO said a month
 
 **Product management: 10 simulation cases.** Each one opens after the previous one: a fitness app, a live casino, free chips without deposits, food delivery, payments, VIP players, sports betting, a news app, ad traffic and taxi cancellations.
 
-**8 real stories**, rebuilt as cases from what really happened: Burbn → Instagram (2010), Airbnb in New York (2009), the Snapchat redesign (2018), Netflix and Qwikster (2011), the Facebook News Feed protest (2006), Spotify Discover Weekly (2015), Duolingo leagues (2018) and Uber upfront prices (2016). You play the PM, and then learn what the real company did.
+**8 real stories**, rebuilt as cases from what really happened: Burbn → Instagram (2010), Airbnb in New York (2009), the Snapchat redesign (2018), Netflix and Qwikster (2011), the Facebook News Feed protest (2006), Spotify Discover Weekly (2015), Duolingo leagues (2018) and Uber upfront prices (2016). You act as the PM, and then learn what the real company did.
 
 **Project management: 3 cases.** A launch that is late, a team that misses every sprint, and a budget that runs out faster than the work. Here the sources are interviews with the team, the tracker and the sponsor.
 
@@ -150,7 +150,7 @@ Your level (from Intern to Head of Product), XP, solved cases, learned words and
 
 ![Six themes](docs/themes.gif)
 
-It works on a phone as well as on a computer, and has an **"Idea or problem?"** button on every page so players can send feedback.
+It works on a phone as well as on a computer, and has an **"Idea or problem?"** button on every page so people can send feedback.
 
 <p align="center">
   <img src="docs/phone-home.jpg" width="280" alt="Become PM on a phone">
@@ -177,12 +177,12 @@ Turn learning into a **simulation of the job**. Instead of a lesson about interv
 | **Every source costs a day** | A real PM can't check everything. The day limit makes you choose where to look, which is the real skill. |
 | **How you ask changes the answer** | The most common mistake of new PMs is asking for opinions. Here a bad question gets a polite, useless answer, and a hint explains why. |
 | **An AI CEO that argues back** | Choosing from a list is guessing. Writing your own argument and defending it is what the job really is. The AI questions weak points and asks for facts. |
-| **A simple mode when AI is not available** | The game never breaks: without AI, the defence continues with ready answers. |
-| **Real stories as cases** | Playing the PM at Instagram or Netflix, and then learning what really happened, is more memorable than reading about it. |
+| **A simple mode when AI is not available** | The program never breaks: without AI, the defence continues with ready answers. |
+| **Real stories as cases** | Being the PM at Instagram or Netflix, and then learning what really happened, is more memorable than reading about it. |
 | **Practice between cases** | A case takes 15 minutes. Practice tasks take 2, so there is always something small to do and a reason to come back. |
 | **"Learn later" from your mistakes** | Users asked for it: after a test you want to keep the words you didn't know, not search for them again. |
 | **Courses like Sololearn** | The project management track started as a switch on every page, and it was confusing. A course catalog and one course card at the top of the menu keep each course clean: you only see your course's content. |
-| **Play first, sign up later** | You can play the first case without an account. Progress is saved only with an account, so a shared or public computer doesn't show someone else's progress. |
+| **Try first, sign up later** | You can do the first case without an account. Progress is saved only with an account, so a shared or public computer doesn't show someone else's progress. |
 | **Russian and English** | The first audience speaks Russian, but PM words are English. Every word in the dictionary has its English term. |
 
 ### Measuring it
@@ -232,6 +232,6 @@ docs/                   pictures for this page
 
 ---
 
-### 👉 [Play Become PM](https://inesa07.github.io/BecomePM/)
+### 👉 [Become PM](https://inesa07.github.io/BecomePM/)
 
 Free, nothing to install: open the link in any browser on your computer or phone.
