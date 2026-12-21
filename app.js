@@ -119,7 +119,7 @@ function courses() {
     <main class="pagein cmain">
       ${COURSE_CHOSEN ? '<button class="navlink" data-nav="home" style="padding:0;min-height:0;color:var(--mute);align-self:flex-start">← Назад к курсу</button>' : ''}
       <section style="display:flex;flex-direction:column;gap:14px;max-width:760px">
-        <span style="font-size:13px;color:var(--amber);font-weight:600">Игра-симулятор для будущих менеджеров</span>
+        <span style="font-size:13px;color:var(--amber);font-weight:600">Симулятор для будущих менеджеров</span>
         <h1 class="serif" style="margin:0;font-weight:var(--dw);font-size:clamp(36px,5.5vw,58px);line-height:1.05">Выбери, кем хочешь стать.</h1>
         <p class="lead" style="margin:0">В каждом курсе — кейсы из настоящей работы, практика, словарь и тренировка собеседования. Начни с одного, а сменить курс можно в любой момент вверху меню.</p>
       </section>
@@ -261,7 +261,7 @@ const authArea = () => user
   : `<button class="line-btn" data-auth="login" style="font-size:14px;min-height:40px">Войти</button><button class="btn" data-auth="signup" style="padding:9px 18px;min-height:40px;font-size:14px">Регистрация</button>`;
 const header = (extra = '') => `<header class="top">${logo()}<nav class="topnav">${extra}<button class="navlink" data-go="hub">Кейсы</button><button class="navlink" data-lib="glossary">Словарь</button><button class="navlink" data-help="open">Как играть</button>${authArea()}</nav></header>`;
 const saveBtn = (k, label = '+ Сохранить инсайт') => S.ins.includes(k) ? `<button class="done" data-save="${k}">✓ Сохранено</button>` : `<button class="ghost" data-save="${k}">${label}</button>`;
-const footer = () => `<footer class="foot"><div>${logo()}<p>Игра-симулятор для будущих продакт-менеджеров. Все компании и люди в кейсах выдуманы.</p></div><div style="display:flex;flex-direction:column;gap:8px;align-items:flex-start"><p class="foot-small" style="margin:0">Сделано Inesa · ${new Date().getFullYear()}</p><button class="navlink" data-fb="open" style="padding:0;min-height:0;font-size:13px;color:var(--amber)">Сообщить о проблеме или идее</button></div></footer>`;
+const footer = () => `<footer class="foot"><div>${logo()}<p>Симулятор для будущих продакт- и проджект-менеджеров. Все компании и люди в кейсах выдуманы.</p></div><div style="display:flex;flex-direction:column;gap:8px;align-items:flex-start"><p class="foot-small" style="margin:0">Сделано Inesa · ${new Date().getFullYear()}</p><button class="navlink" data-help="open" style="padding:0;min-height:0;font-size:13px">Как это работает</button><button class="navlink" data-fb="open" style="padding:0;min-height:0;font-size:13px;color:var(--amber)">Сообщить о проблеме или идее</button></div></footer>`;
 
 /* ---------- actions ---------- */
 function openSource(id) {
@@ -739,46 +739,79 @@ function daily() {
   </div>`;
 }
 
+/* ---------- home: career map ---------- */
+const CASE_EMOJI = { fitstart:'🏋️', live:'🎰', bonus:'🎁', bystro:'🛵', nova:'💳', vip:'👑', arena:'⚽', lumo:'📰', traffic:'📣', taxi:'🚕', pjscope:'📱', pjdeps:'🛒', pjbudget:'📦', burbn:'📍', airbnb:'🏠', snap:'👻', qwikster:'🎬', newsfeed:'📰', spotify:'🎧', duolingo:'🦉', uber:'🚗' };
+const PASTELS = ['#C8F0DD', '#FFD9E6', '#CDE8FF', '#FFE7A3', '#E3DBFF', '#FFD6C2'];
+function catmullPath(P) {
+  let d = `M ${P[0][0]} ${P[0][1]}`;
+  for (let i = 0; i < P.length - 1; i++) {
+    const p0 = P[i - 1] || P[i], p1 = P[i], p2 = P[i + 1], p3 = P[i + 2] || P[i + 1];
+    d += ` C ${(p1[0] + (p2[0] - p0[0]) / 6).toFixed(1)} ${(p1[1] + (p2[1] - p0[1]) / 6).toFixed(1)}, ${(p2[0] - (p3[0] - p1[0]) / 6).toFixed(1)} ${(p2[1] - (p3[1] - p1[1]) / 6).toFixed(1)}, ${p2[0]} ${p2[1]}`;
+  }
+  return d;
+}
+function caseMap() {
+  const list = SIMS(TRACK), cur = nextCase(), allDone = list.every(c => PROG[c.id]);
+  const ci = allDone ? list.length - 1 : list.indexOf(cur);
+  let start = Math.max(0, ci - 3), end = Math.min(list.length, start + 6); start = Math.max(0, end - 6);
+  const nodes = list.slice(start, end), n = nodes.length;
+  const XS = [16, 46, 80, 66, 32, 82], YT = [86, 62, 74, 42, 20, 14];
+  const ys = YT.slice(0, n), lo = Math.min(...ys), hi = Math.max(...ys);
+  const pos = nodes.map((c, i) => [XS[i], n === 1 ? 50 : +(14 + (ys[i] - lo) / ((hi - lo) || 1) * 70).toFixed(1)]);
+  const pts = (start > 0 ? [[2, 98]] : []).concat(pos, end < list.length ? [[97, 3]] : []);
+  const donePts = (start > 0 ? [[2, 98]] : []).concat(pos.slice(0, allDone ? n : Math.max(0, ci - start) + 1));
+  const tile = (c, i) => {
+    const done = !!PROG[c.id], isCur = !allDone && c === cur, open = done || isCur || unlocked(c), [x, y] = pos[i];
+    return `<div class="mnode ${done ? 'is-done' : ''} ${isCur ? 'is-cur' : ''} ${open ? '' : 'is-lock'}" style="left:${x}%;top:${y}%">
+      ${isCur ? `<span class="youare"><span>Ты здесь</span> · <span>кейс ${c.n}</span></span>` : ''}
+      <button class="mtile" ${open ? `data-case="${c.id}"` : 'disabled'} style="background:${isCur ? 'var(--amber)' : PASTELS[(c.n - 1) % PASTELS.length]}" aria-label="${esc(c.company)}"><span aria-hidden="true">${CASE_EMOJI[c.id] || '💼'}</span>${done ? '<i class="mcheck" aria-hidden="true">✓</i>' : ''}${done && PROG[c.id].grade ? `<i class="mgrade">${PROG[c.id].grade}</i>` : ''}</button>
+      <b data-notr>${esc(c.company)}</b><small>${done ? 'Пройден' : isCur ? '≈ 15 минут' : open ? 'Открыт' : 'Закрыто'}</small>
+    </div>`;
+  };
+  return `<div class="cmap">
+    <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="${catmullPath(pts)}" class="mroad"/><path d="${catmullPath(pts)}" class="mroad2"/>${donePts.length > 1 ? `<path d="${catmullPath(donePts)}" class="mdone"/>` : ''}</svg>
+    ${nodes.map(tile).join('')}
+  </div>`;
+}
+function veraCard() {
+  const list = SIMS(TRACK), cur = nextCase(), allDone = list.every(c => PROG[c.id]), any = list.some(c => PROG[c.id]);
+  const name = user && user.name ? user.name.split(' ')[0] : '';
+  const last = [...list].reverse().find(c => PROG[c.id]);
+  const msg = !any ? `${name ? `<span>Привет,</span> <span data-notr>${esc(name)}</span>! ` : '<span>Привет!</span> '}<span>Я Вера, твой наставник. Начнём с первой компании:</span> <b data-notr>${esc(cur.company)}</b>. <span>Кейс займёт около 15 минут.</span>`
+    : allDone ? '<span>Все кейсы курса пройдены! Попробуй реальные истории компаний или потренируйся в практике.</span>'
+    : `${name ? `<span data-notr>${esc(name)}</span>, <span>хорошая работа в</span>` : '<span>Хорошая работа в</span>'} <b data-notr>${esc(last.company)}</b>! <span>Следующая компания —</span> <b data-notr>${esc(cur.company)}</b>: <span>«${cur.title}»</span>`;
+  const btn = !any ? `<button class="btn" data-go="start">Начать первый кейс →</button>` : allDone ? `<button class="btn" data-nav="${TRACK === 'project' ? 'practice' : 'real'}">${TRACK === 'project' ? 'К практике' : 'Реальные кейсы'} →</button>` : `<button class="btn" data-case="${cur.id}"><span>Продолжить: кейс ${cur.n}</span> →</button>`;
+  return `<section class="card hcard vera"><div class="vhead">${av('mentor', 44, 'happy')}<div><b>Вера</b><small>твой наставник · сейчас</small></div></div><div class="vbub">${msg}</div>${btn}</section>`;
+}
+function dailyHomeCard() {
+  const t = dailyTask(); if (!t) return '';
+  const done = dailyDone(), st = dailyStreak(), hist = DAILY.hist || {};
+  const dots = Array.from({ length: 7 }, (_, i) => 6 - i).map(off => { const k = dayKey(off), on = Object.keys(hist).some(h => h.startsWith(k + '|')); return `<i class="${on ? 'on' : ''} ${off === 0 && !on ? 'today' : ''}">${on ? '✓' : off === 0 ? '?' : ''}</i>`; }).join('');
+  return `<button class="card hcard dailyh" data-nav="daily"><span class="dflame" aria-hidden="true">🔥</span><span class="dbody"><span class="label">Задача дня · 1 минута</span><b>${st ? `<span>${st}</span> <span>${plural(st, 'день', 'дня', 'дней')} подряд</span>` : done ? 'Готово на сегодня' : 'Новая ситуация ждёт'}</b><span class="ddots">${dots}</span></span><span class="dgo" aria-hidden="true">→</span></button>`;
+}
+function ladderCard() {
+  const lv = level(), left = Math.max(0, lv.to - XP);
+  return `<button class="card hcard ladder" data-nav="path"><span class="label">Карьерная лестница</span><span class="lsteps">${LEVELS.map((l, i) => [l, i]).reverse().map(([l, i]) => `<span class="lstep ${i + 1 < lv.n ? 'd' : i + 1 === lv.n ? 'now' : ''}"><i></i><span>${l[1]}</span>${i + 1 === lv.n && i < LEVELS.length - 1 ? `<em><span>ещё</span> ${left} <span>опыта</span></em>` : ''}</span>`).join('')}</span></button>`;
+}
 function home() {
-  const lit = [1, 7, 10, 14, 22, 25, 34, 38, 41];
-  const windows = Array.from({ length: 45 }, (_, i) => `<i class="${lit.includes(i) ? 'l' : [4, 16, 28].includes(i) ? 't' : ''}" style="${lit.includes(i) ? `opacity:${.35 + (i % 5) * .12};animation-delay:${i * .37}s` : ''}"></i>`).join('');
-  const played = Object.keys(PROG).length, nc = nextCase();
-  const doCards = TRACK === 'project' ? [
-    ['cases', 'Решать кейсы', `${SIMS('project').length} кейса о проектах, которые пошли не по плану: сроки, зависимости, бюджет. Каждый открывается после предыдущего.`, 'Открыть кейсы'],
-    ['glossary', 'Словарь проджекта', `${WORDS('project').length} слов проджект-менеджера простым языком: критический путь, риск, веха, Scrum…`, 'Читать'],
-    ['practice', 'Практика', 'Короткие задачи: что делать первым, как ответить спонсору, что делать с риском.', 'Решать'],
-    ['mock', 'Собеседование', 'Тренировка собеседования на проджект-менеджера с оценкой от ИИ.', 'Начать']
-  ] : [
-    ['cases', 'Решать кейсы', `${courseStats('product').cases} кейсов из реальной работы продакта: казино, доставка еды, мобильные приложения. Каждый открывается после предыдущего.`, courseStats('product').done ? `Пройдено: ${courseStats('product').done} из ${courseStats('product').cases}` : 'Начни с первого'],
-    ['glossary', 'Словарь продакта', `${WORDS().length} главных слов продакт-менеджера простым языком: retention, воронка, MVP, A/B-тест…`, 'Читать'],
-    ['principles', 'Мышление продакта', `${PRINCIPLES.length} логических правил, которые помогают решать любые продуктовые задачи.`, 'Читать'],
-    ['stories', 'Истории продуктов', `${STORIES.length} реальных историй: как Instagram и Airbnb нашли успех — и почему провалились Quibi и Google Glass.`, 'Читать']
+  const st = courseStats(TRACK), list = SIMS(TRACK), done = list.filter(c => PROG[c.id]).length;
+  const tiles = [
+    ['practice', '#C8F0DD', '✅', 'Практика', `<span>${st.tdone} из ${st.tasks}</span>`, 'Задачи на 2 минуты'],
+    ['glossary', '#CDE8FF', '📖', 'Словарь', `<span>${st.known} из ${st.words}</span>`, LATER.length ? `<span>«Учить позже»:</span> <span>${LATER.length}</span>` : 'Слова простым языком'],
+    ['mock', '#E3DBFF', '💬', 'Собеседование', 'С ИИ', 'Ответь и получи оценку']
   ];
-  return `<div class="pagein">
-    ${dailyCard()}
-    <section class="hero">
-      <div style="flex:1 1 420px;display:flex;flex-direction:column;gap:24px">
-        <span style="font-size:13px;color:var(--amber);font-weight:600">${TRACK === 'project' ? 'Игра-симулятор для тех, кто хочет стать проджект-менеджером' : 'Игра-симулятор для тех, кто хочет стать продакт-менеджером'}</span>
-        ${TRACK === 'project' ? '<h1>Проект горит.<br><span class="it" style="color:var(--amber)">Найди причину.</span></h1><p>Ты — новый проджект-менеджер. Говори с командой и заказчиками, смотри план и бюджет, находи настоящую причину проблем и веди проект к запуску.</p>' : '<h1>Метрики падают.<br><span class="it" style="color:var(--amber)">Найди причину.</span></h1><p>Ты — новый продакт-менеджер. Говори с пользователями, читай данные, проверяй гипотезы и принимай решение, которое изменит продукт.</p>'}
-        <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap">${played ? `<button class="btn" data-case="${nc.id}" style="font-size:16px;padding:15px 28px">Продолжить: кейс ${nc.n}</button>` : `<button class="btn" data-go="start" style="font-size:16px;padding:15px 28px">Сыграть первый кейс</button>`}<button class="line-btn" data-go="hub" style="min-height:52px;padding:12px 22px">Все кейсы</button></div>
-        <span style="font-size:13px;color:var(--mute)">Бесплатно · без регистрации · кейс ≈ 15 минут</span>
-      </div>
-      <div style="flex:1 1 420px;position:relative;height:440px">
-        <div class="city" aria-hidden="true">${windows}</div>
-        <div class="card" style="position:absolute;left:0;top:60px;width:min(330px,88%);background:var(--panel2);border-color:var(--line2);padding:20px;display:flex;flex-direction:column;gap:14px;box-shadow:0 30px 60px rgba(0,0,0,.5)">
-          <div style="display:flex;justify-content:space-between;align-items:center">${TRACK === 'project' ? '<span style="font-size:12px;color:var(--mute)">Финик · задач в плане</span><span style="font-size:13px;color:var(--rose)">+70%</span>' : '<span style="font-size:12px;color:var(--mute)">FitStart · удержание D7</span><span style="font-size:13px;color:var(--rose)">−30%</span>'}</div>
-          <span class="serif" style="font-size:30px">${TRACK === 'project' ? '68' : '26%'}</span>
-          <div style="display:flex;align-items:flex-end;gap:8px;height:80px;border-bottom:1px solid var(--line2)" aria-hidden="true">${(TRACK === 'project' ? [40, 44, 49, 100, 90, 100].map((v, i) => i === 3 ? 100 : Math.round(v * 0.68)) : [100, 72, 64, 31, 28, 26]).map((v, i) => `<i style="flex:1;height:${v}%;background:${i === 3 ? 'var(--amber)' : 'var(--bar)'};border-radius:4px 4px 0 0"></i>`).join('')}</div>
-        </div>
-        <div style="position:absolute;left:min(230px,40%);top:300px;width:210px;background:var(--paper);color:var(--paperink);border-radius:3px;padding:16px 18px;transform:rotate(-2deg);box-shadow:0 18px 36px rgba(0,0,0,.5)"><span class="serif it" style="font-size:17px;line-height:1.4">${TRACK === 'project' ? '«Маркетинг прислал ещё три мелочи прямо в чат»' : '«На 10-й минуте поняла, что не вытяну»'}</span><div style="font-size:11px;letter-spacing:.14em;margin-top:10px;color:#6B6457">${TRACK === 'project' ? 'ИНСАЙТ · КОМАНДА' : 'ИНСАЙТ · ИНТЕРВЬЮ'}</div></div>
-      </div>
-    </section>
-    <section class="band"><h2 class="h2">Что здесь можно делать</h2><div class="docards">${doCards.map(([k, t, d, a]) => `<button class="card docard" ${k === 'cases' ? 'data-go="hub"' : ['practice', 'mock'].includes(k) ? `data-nav="${k}"` : `data-lib="${k}"`}><span class="serif" style="font-size:22px">${t}</span><span style="color:var(--soft);font-size:14px;line-height:1.6">${d}</span><span style="margin-top:auto;color:var(--amber);font-size:14px;font-weight:600">${a} →</span></button>`).join('')}</div></section>
-    <section class="band steps">
-      <div><span class="serif it" style="font-size:26px;color:var(--amber)">I</span><div class="serif" style="font-size:21px;margin:6px 0">Думать как продакт</div><p style="margin:0;font-weight:300;color:var(--soft)">Искать настоящую причину, а не первое попавшееся объяснение.</p></div>
-      <div><span class="serif it" style="font-size:26px;color:var(--amber)">II</span><div class="serif" style="font-size:21px;margin:6px 0">Говорить с людьми</div><p style="margin:0;font-weight:300;color:var(--soft)">Задавать вопросы, на которые люди отвечают честно.</p></div>
-      <div><span class="serif it" style="font-size:26px;color:var(--amber)">III</span><div class="serif" style="font-size:21px;margin:6px 0">Защищать решения</div><p style="margin:0;font-weight:300;color:var(--soft)">Спорить с руководителем фактами — с настоящим ИИ-собеседником.</p></div>
-    </section>
+  return `<div class="pagein homegrid">
+    <div class="hmain">
+      <div class="hhead"><div><h1 class="pageh" style="margin:0">${TRACK === 'project' ? 'Твоя карьера проджекта' : 'Твоя карьера продакта'}</h1><p class="lead" style="margin:6px 0 0">${TRACK === 'project' ? 'Каждая компания — новый проект. Пройди все, чтобы вести проекты любой сложности.' : 'Каждая компания — новый кейс. Пройди все, чтобы стать Head of Product.'}</p></div><button class="line-btn" data-go="hub"><span>Все кейсы</span> · <span>${done} из ${list.length}</span></button></div>
+      ${caseMap()}
+    </div>
+    <aside class="hside">
+      ${veraCard()}
+      ${dailyHomeCard()}
+      ${ladderCard()}
+      ${!user && (Object.keys(PROG).length || XP > 0) ? '<button class="card hcard savecard" data-auth="signup"><b>Сохрани прогресс</b><span>Без аккаунта он исчезнет, когда закроешь сайт.</span></button>' : ''}
+    </aside>
+      <div class="htiles">${tiles.map(([k, bg, e, t, big, sub]) => `<button class="htile" style="background:${bg}" ${k === 'glossary' ? 'data-lib="glossary"' : `data-nav="${k}"`}><span class="label">${t}</span><b>${big}</b><small>${sub}</small><span class="hemo" aria-hidden="true">${e}</span></button>`).join('')}</div>
   </div>`;
 }
 
@@ -1228,6 +1261,7 @@ function library() {
   if (tab === 'principles') body = `<div class="glossary">${PRINCIPLES.map((p, i) => `<article class="card term"><span class="serif it" style="color:var(--amber);font-size:24px">${i + 1}</span><span class="serif" style="font-size:21px">${p.t}</span><p style="margin:0;color:var(--soft);line-height:1.65">${p.d}</p></article>`).join('')}</div>`;
   if (tab === 'stories') body = storiesPage();
   return `<div class="pagein">
+    ${tab !== 'glossary' ? `<div class="seg" role="tablist" style="margin-bottom:18px"><button role="tab" aria-selected="${tab === 'stories'}" class="${tab === 'stories' ? 'on' : ''}" data-lib="stories">Истории продуктов</button><button role="tab" aria-selected="${tab === 'principles'}" class="${tab === 'principles' ? 'on' : ''}" data-lib="principles">Мышление продакта</button></div>` : ''}
     <h1 class="serif pageh">${titles[tab]}</h1>
     <p class="lead" style="margin:0 0 22px;max-width:760px">${leads[tab]}</p>
     <div>${body}</div>
@@ -1318,10 +1352,10 @@ function translateDom(root) {
   nodes.forEach(n => { if (n.parentNode && n.parentNode.closest('textarea,[data-notr]')) return; const v = trText(n.nodeValue).replace(/«/g, '“').replace(/»/g, '”'); if (v !== n.nodeValue) n.nodeValue = v; });
   root.querySelectorAll('[placeholder],[aria-label],[title]').forEach(el => ['placeholder', 'aria-label', 'title'].forEach(a => { const v = el.getAttribute(a); if (v) el.setAttribute(a, trText(v)); }));
 }
-const THEMES = [['night', 'Ночь', '#0D1416', '#F2B56B'], ['midnight', 'Полночь', '#0A0D13', '#9DBBF5'], ['graphite', 'Графит', '#000000', '#EDEDED'], ['dusk', 'Сумерки', '#110F1C', '#C4B5FD'], ['forest', 'Лес', '#0C1410', '#A8D5A2'], ['morning', 'Утро', '#F6F2EA', '#B5562F']];
-let THEME = (() => { try { return localStorage.getItem('becomepm-theme') || 'night'; } catch (e) { return 'night'; } })();
+const THEMES = [['pastel', 'Пастель', '#FFFBF5', '#FF7A59'], ['night', 'Ночь', '#0D1416', '#F2B56B'], ['midnight', 'Полночь', '#0A0D13', '#9DBBF5'], ['graphite', 'Графит', '#000000', '#EDEDED'], ['dusk', 'Сумерки', '#110F1C', '#C4B5FD'], ['forest', 'Лес', '#0C1410', '#A8D5A2'], ['morning', 'Утро', '#F6F2EA', '#B5562F']];
+let THEME = (() => { try { return localStorage.getItem('becomepm-theme') || 'pastel'; } catch (e) { return 'pastel'; } })();
 function setTheme(t) { THEME = t; try { localStorage.setItem('becomepm-theme', t); } catch (e) {} if (t === 'night') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', t); }
-const themePick = () => `<div class="themewrap"><button class="themebtn" data-themeopen aria-expanded="${!!S.themeOpen}"><i aria-hidden="true"></i><span>Тема</span></button>${S.themeOpen ? `<div class="themepop" role="dialog" aria-label="Тема оформления"><span class="label">Тема оформления</span><div class="themegrid">${THEMES.map(([k, n, bg, ac]) => `<button class="${THEME === k ? 'on' : ''}" data-theme="${k}"><b style="background:linear-gradient(135deg,${bg} 0 55%,${ac} 55%)"></b><span>${n}</span></button>`).join('')}</div></div>` : ''}</div>`;
+const themePick = () => `<div class="themewrap"><button class="themebtn" data-themeopen aria-expanded="${!!S.themeOpen}"><i aria-hidden="true"></i><span>Тема</span></button>${S.themeOpen ? `<div class="themepop" role="dialog" aria-label="Тема оформления"><span class="label">Тема оформления</span><div class="themegrid">${THEMES.map(([k, n, bg, ac]) => `<button class="${THEME === k ? 'on' : ''}" data-theme="${k}"><b style="background:linear-gradient(135deg,${bg} 0 55%,${ac} 55%)"></b><span>${n}</span></button>`).join('')}</div><span class="label" style="margin-top:6px">Язык</span>${langSwitch()}</div>` : ''}</div>`;
 const langSwitch = () => `<div class="lang" role="group" aria-label="Язык"><button class="${LANG === 'ru' ? 'on' : ''}" data-lang="ru" data-notr>RU</button><button class="${LANG === 'en' ? 'on' : ''}" data-lang="en" data-notr>EN</button></div>`;
 
 /* ---------- app shell with left menu ---------- */
@@ -1339,26 +1373,24 @@ const IC = {
   stories:'<path d="M5 4h14v16l-7-4-7 4z"/>',
   path:'<path d="M5 19c4 0 3-6 7-6s3-6 7-6"/><circle cx="5" cy="19" r="1.6"/><circle cx="19" cy="7" r="1.6"/>'
 };
-const MENU_BASE = [['home', 'Главная'], ['daily', 'Задача дня'], ['hub', 'Кейсы'], ['practice', 'Практика'], ['mock', 'Собеседование'], ['glossary', 'Словарь'], ['principles', 'Мышление продакта'], ['stories', 'Истории продуктов'], ['path', 'Мой путь']];
+const MENU_BASE = [['home', 'Главная'], ['hub', 'Кейсы'], ['practice', 'Практика'], ['mock', 'Собеседование'], ['glossary', 'Словарь'], ['library', 'Библиотека']];
 const SHELL_VIEWS = ['home', 'daily', 'hub', 'practice', 'mock', 'admin', 'library', 'learn', 'path'];
 function shell(inner) {
-  const MENU = (TRACK === 'project' ? MENU_BASE.filter(([k]) => !['principles', 'stories'].includes(k)) : MENU_BASE).concat(IS_ADMIN ? [['admin', 'Аналитика']] : []);
-  const cc = courseOf(TRACK), cst = courseStats(TRACK);
-  const active = S.view === 'library' ? S.tab : S.view, lv = level();
-  const badge = k => k === 'daily' ? (dailyDone() ? (dailyStreak() ? `<small class="dbadge">🔥 ${dailyStreak()}</small>` : '') : '<small class="ddot" aria-label="новая"></small>') : k === 'practice' ? `<small>${cst.tdone}/${cst.tasks}</small>` : k === 'hub' ? `<small>${cst.done}/${cst.cases}</small>` : k === 'real' ? `<small>${CASES.filter(c => c.real && PROG[c.id]).length}/${CASES.filter(c => c.real).length}</small>` : k === 'glossary' ? `<small>${KNOWN.length}/${WORDS().length}</small>` : '';
+  const MENU = (TRACK === 'project' ? MENU_BASE.filter(([k]) => k !== 'library') : MENU_BASE).concat(IS_ADMIN ? [['admin', 'Аналитика']] : []);
+  const cc = courseOf(TRACK), st = dailyStreak();
+  const active = S.view === 'library' ? (S.tab === 'glossary' ? 'glossary' : 'library') : S.view;
   return `<div class="shell">
-    <nav class="menu" aria-label="Меню">
-      <span class="menu-logo">${logo()}</span>
-      <button class="coursebtn" data-cpopen aria-haspopup="dialog"><span class="cicon">${courseIcon(cc, 18)}</span><span class="cbody"><span class="cname">${cc.title}</span><span class="cshort">${cc.id === 'project' ? 'Проджект' : 'Продакт'}</span><span class="cbar"><i style="width:${cst.pct}%"></i></span></span><svg class="cchev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
-      <div class="menu-items">${MENU.map(([k, t]) => `<button class="${active === k ? 'on' : ''}" data-nav="${k}" ${active === k ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${IC[k]}</svg><span>${t}</span>${badge(k)}</button>`).join('')}</div>
-      <div class="menu-foot">
-        <button class="menu-lv" data-nav="path">${av('me', 34)}<span style="flex:1;display:flex;flex-direction:column;gap:5px;text-align:left"><span style="font-size:12px"><b>Ур. ${lv.n}</b> <span style="color:var(--mute)">· ${lv.name}</span></span><span class="bar"><i style="width:${levelPct()}%"></i></span></span></button>
-        ${!user && (Object.keys(PROG).length || XP > 0) ? '<button class="menu-save" data-auth="signup"><b>Сохрани прогресс</b><span>Без аккаунта он исчезнет, когда закроешь сайт.</span></button>' : ''}
-        <button class="menu-help" data-help="open">Как играть</button>
-        <button class="menu-help" data-fb="open">Идея или проблема?</button>
+    <header class="topbar">
+      ${logo()}
+      <nav class="tnav" aria-label="Меню">${MENU.map(([k, t]) => `<button class="${active === k ? 'on' : ''}" data-nav="${k}" ${active === k ? 'aria-current="page"' : ''}>${t}</button>`).join('')}</nav>
+      <div class="tright">
+        <button class="tpill ${dailyDone() ? '' : 'hot'}" data-nav="daily" title="Задача дня"><span aria-hidden="true">🔥</span> <b>${st}</b></button>
+        <button class="tpill" data-nav="path" title="Мой путь"><span aria-hidden="true">⭐</span> <b>${XP}</b></button>
+        <button class="tpill tcourse" data-cpopen aria-haspopup="dialog"><span aria-hidden="true">${TRACK === 'project' ? '📋' : '🧭'}</span> <span>${cc.id === 'project' ? 'Проджект' : 'Продакт'}</span> <span aria-hidden="true" class="caret">▾</span></button>
+        ${themePick()}${user ? authArea() : '<button class="line-btn" data-auth="login" style="font-size:14px;min-height:40px">Войти</button>'}
       </div>
-    </nav>
-    <div class="shell-main"><div class="shell-top">${themePick()}${langSwitch()}${authArea()}</div>${inner}${footer()}</div>
+    </header>
+    <main class="shell-main">${inner}${footer()}</main>
   </div>`;
 }
 
@@ -1467,6 +1499,7 @@ app.addEventListener('click', e => {
   if (d.pitem) { const o = S.pord || (S.pord = []); const i = o.indexOf(d.pitem); if (i >= 0) o.splice(i, 1); else o.push(d.pitem); return render(); }
   if (b.hasAttribute('data-pcheck')) { const t = practiceTask(); practiceFinish(t.order.filter((id, i) => S.pord[i] === id).length / t.order.length); return render(); }
   if (d.popt) { const t = practiceTask(); S.pchoice = d.popt; practiceFinish(d.popt === t.right ? 1 : 0); return render(); }
+  if (d.nav === 'library') { S.tab = S.tab === 'principles' ? 'principles' : 'stories'; S.q = ''; return go('library'); }
   if (d.nav) { if (d.nav === 'real' || d.nav === 'hub') { S.hubTab = d.nav === 'real' ? 'real' : 'sim'; return go('hub'); } if (d.nav === 'learn') { S.tab = 'glossary'; S.gmode = 'train'; S.q = ''; return go('library'); } if (['glossary', 'principles', 'stories'].includes(d.nav)) { S.tab = d.nav; S.q = ''; if (d.nav === 'glossary') S.gmode = 'list'; return go('library'); } S.flip = false; if (d.nav === 'practice') { S.pi = null; S.pdone = false; } return go(d.nav); }
   if (d.spage != null) { S.spage = +d.spage; render(); const m = app.querySelector('.storymodal'); if (m) m.scrollTop = 0; return; }
   if (d.story != null && d.story !== '') { S.story = d.story === 'close' ? null : +d.story; S.spage = 0; render(); const m = app.querySelector('.storymodal'); if (m) m.scrollTop = 0; return; }
