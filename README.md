@@ -96,6 +96,11 @@ Cases also have **difficulty levels** and **events** that happen in the middle o
 
 ## Between cases
 
+### 🔥 Daily task
+One short work situation every day, and you guess which PM word it describes. For example: *"The release is a week away, and the team has added five more small improvements"* → **scope creep**. It takes a minute. Come back every day to build a **streak** 🔥 and beat your record. Product and project courses have their own situations, and a word you didn't know goes to **Learn later** in one tap.
+
+![Daily task](docs/daily-task.jpg)
+
 ### 🧩 Practice
 Short tasks from a PM's work, each takes a couple of minutes:
 
@@ -199,7 +204,7 @@ The main questions: *do people finish the first case,* and *do they come back fo
 
 ### What I would do next
 
-1. D1 / D7 retention on the analytics page, then a daily challenge and streaks to build a habit
+1. D1 / D7 retention on the analytics page, to see if the daily task brings people back
 2. A result card to share on LinkedIn
 3. Spaced repetition for the words
 4. More project management cases, and the marketing course
@@ -221,6 +226,7 @@ cases.js                the 21 cases: data, interviews, team chat, hypotheses, r
 practice.js             practice tasks for both courses
 interview.js            PM interview questions and what a good answer covers
 library.js              the PM dictionary and PM thinking
+daily.js                situations for the daily task
 stories.js              57 product stories (short versions)
 stories_long.js         the long versions of the stories
 en.js                   English text

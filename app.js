@@ -45,7 +45,7 @@ const fresh = caseId => ({ diff: (() => { try { return JSON.parse(localStorage.g
 let S = fresh();
 /* Progress belongs to the account. Without an account it lives only in this browser tab (sessionStorage):
    a new visit starts clean from the course catalog. Settings (theme, language) always stay. */
-const PKEYS = ['becomepm-xp2', 'becomepm-cases', 'becomepm-words', 'becomepm-practice', 'becomepm-later', 'becomepm-wordtest', 'becomepm-mock', 'becomepm-track', 'becomepm-notify'];
+const PKEYS = ['becomepm-xp2', 'becomepm-cases', 'becomepm-words', 'becomepm-practice', 'becomepm-later', 'becomepm-wordtest', 'becomepm-mock', 'becomepm-track', 'becomepm-notify', 'becomepm-daily'];
 const signedIn = () => { try { return Object.keys(localStorage).some(k => /^sb-.+-auth-token$/.test(k)); } catch (e) { return false; } };
 const pstore = () => { try { return signedIn() ? localStorage : sessionStorage; } catch (e) { return localStorage; } };
 if (!signedIn()) { try { PKEYS.forEach(k => localStorage.removeItem(k)); ['becomepm-best', 'becomepm-xp'].forEach(k => localStorage.removeItem(k)); } catch (e) {} }
@@ -58,6 +58,7 @@ function moveSessionToLocal() { try { PKEYS.forEach(k => { const v = sessionStor
 let XP = +store.get('becomepm-xp2', 0) || 0;
 let PRAC = store.get('becomepm-practice', {}) || {};
 let LATER = store.get('becomepm-later', []) || [];
+let DAILY = store.get('becomepm-daily', {}) || {}; // { last:'YYYY-MM-DD', streak, best, hist:{ 'YYYY-MM-DD|product': { w, pick, ok } } }
 let PROG = store.get('becomepm-cases', {}) || {}; // { caseId: { grade, bestScore, plays } }
 (() => { // migrate the first version's saved data
   try { const oldBest = localStorage.getItem('becomepm-best'), oldXp = +localStorage.getItem('becomepm-xp') || 0;
@@ -162,7 +163,7 @@ function resetToGuest() {
     PKEYS.forEach(k => { if (localStorage.getItem(k) != null) { had = true; localStorage.removeItem(k); } });
   } catch (e) {}
   if (!had) return false;
-  XP = +store.get('becomepm-xp2', 0) || 0; PROG = store.get('becomepm-cases', {}) || {}; KNOWN = store.get('becomepm-words', []) || []; PRAC = store.get('becomepm-practice', {}) || {}; LATER = store.get('becomepm-later', []) || [];
+  XP = +store.get('becomepm-xp2', 0) || 0; PROG = store.get('becomepm-cases', {}) || {}; KNOWN = store.get('becomepm-words', []) || []; PRAC = store.get('becomepm-practice', {}) || {}; LATER = store.get('becomepm-later', []) || []; DAILY = store.get('becomepm-daily', {}) || {};
   TRACK = store.get('becomepm-track', 'product') === 'project' ? 'project' : 'product'; COURSE_CHOSEN = store.get('becomepm-track', null) != null;
   if (!COURSE_CHOSEN) S = Object.assign(fresh(), { view: 'courses' });
   return true;
@@ -190,18 +191,24 @@ function mergeCases(remote) {
     PROG[id] = { grade: better(l.grade, r.grade), bestScore: Math.max(l.bestScore || 0, r.bestScore || 0), plays: Math.max(l.plays || 0, r.plays || 0), last: r.last || l.last };
   });
 }
+function mergeDaily(r) {
+  if (!r || typeof r !== 'object') return;
+  const l = DAILY, newer = (r.last || '') > (l.last || '') ? r : l;
+  DAILY = { last: newer.last, streak: newer.streak || 0, best: Math.max(l.best || 0, r.best || 0), hist: Object.assign({}, r.hist, l.hist) };
+  store.set('becomepm-daily', DAILY);
+}
 async function syncProgress() {
   if (!sb || !user) return;
   try {
     const { data } = await sb.from('becomepm_progress').select('xp,best_grade,cases').eq('user_id', user.id).maybeSingle();
-    if (data) { XP = Math.max(XP, data.xp || 0); const c = Object.assign({}, data.cases || {}), pr = c._practice, lt = c._later; delete c._practice; delete c._later; if (Array.isArray(lt)) { LATER = [...new Set(LATER.concat(lt))]; store.set('becomepm-later', LATER); } mergeCases(c); if (pr) { for (const k in pr) PRAC[k] = Math.max(PRAC[k] ?? 0, pr[k]); store.set('becomepm-practice', PRAC); } persist(); }
+    if (data) { XP = Math.max(XP, data.xp || 0); const c = Object.assign({}, data.cases || {}), pr = c._practice, lt = c._later, dl = c._daily; delete c._practice; delete c._later; delete c._daily; if (dl) mergeDaily(dl); if (Array.isArray(lt)) { LATER = [...new Set(LATER.concat(lt))]; store.set('becomepm-later', LATER); } mergeCases(c); if (pr) { for (const k in pr) PRAC[k] = Math.max(PRAC[k] ?? 0, pr[k]); store.set('becomepm-practice', PRAC); } persist(); }
     await saveProgress();
   } catch (e) { console.warn('progress sync failed', e); }
 }
 async function saveProgress() {
   if (!sb || !user) return;
   try {
-    const { error } = await sb.from('becomepm_progress').upsert({ user_id: user.id, xp: XP, best_grade: bestOverall(), cases: Object.assign({}, PROG, { _practice: PRAC, _later: LATER }), updated_at: new Date().toISOString() });
+    const { error } = await sb.from('becomepm_progress').upsert({ user_id: user.id, xp: XP, best_grade: bestOverall(), cases: Object.assign({}, PROG, { _practice: PRAC, _later: LATER, _daily: DAILY }), updated_at: new Date().toISOString() });
     if (error) console.warn('save failed', error.message);
   } catch (e) { console.warn('save failed', e); }
 }
@@ -230,7 +237,7 @@ async function logout() {
   user = null; IS_ADMIN = false; S.adminData = null;
   /* the progress is saved in the account, so after logging out this device starts clean, from the course catalog */
   PKEYS.forEach(k => { try { localStorage.removeItem(k); sessionStorage.removeItem(k); } catch (e) {} });
-  XP = 0; PROG = {}; KNOWN = []; PRAC = {}; LATER = [];
+  XP = 0; PROG = {}; KNOWN = []; PRAC = {}; LATER = []; DAILY = {};
   COURSE_CHOSEN = false; TRACK = 'product';
   S = Object.assign(fresh(), { view: 'courses' }); scrollTo(0, 0); render();
 }
@@ -651,6 +658,87 @@ function result() {
 }
 
 /* ---------- home, intro, hub, case brief ---------- */
+
+/* ---------- daily task: «word in action» + streak ---------- */
+const plural = (n, one, few, many) => { if (LANG === 'en') return n === 1 ? one : many; const m10 = n % 10, m100 = n % 100; return m10 === 1 && m100 !== 11 ? one : m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? few : many; };
+const GW = t => GLOSSARY.find(g => g.t === t) || { t, en: '', d: '', ex: '' };
+const dayKey = (off = 0) => { const d = new Date(); d.setDate(d.getDate() - off); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const localDayN = () => { const d = new Date(); return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); };
+function seededOrder(n, seed) { const a = [...Array(n).keys()]; let x = (seed * 9301 + 49297) % 233280; for (let i = n - 1; i > 0; i--) { x = (x * 9301 + 49297) % 233280; const j = x % (i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function dailyPool(tr = TRACK) {
+  const D = window.BPM_DAILY || { product: [], project: [] };
+  if (tr !== 'project') return D.product;
+  const own = D.project.map(x => x.w);
+  return D.project.concat(D.product.filter(x => PROJECT_SHARED.includes(x.w) && !own.includes(x.w)));
+}
+function dailyTask(tr = TRACK) {
+  const pool = dailyPool(tr); if (!pool.length) return null;
+  const n = localDayN(), it = pool[seededOrder(pool.length, tr === 'project' ? 7 : 3)[n % pool.length]];
+  const all = [it.w, ...it.o];
+  return { w: it.w, s: it.s, opts: seededOrder(3, n).map(i => all[i]) };
+}
+const dailyDone = (tr = TRACK) => (DAILY.hist || {})[dayKey(0) + '|' + tr];
+const dailyStreak = () => DAILY.last === dayKey(0) || DAILY.last === dayKey(1) ? DAILY.streak || 0 : 0;
+function dailyAnswer(k) {
+  const t = dailyTask(); if (!t || dailyDone()) return;
+  const pick = t.opts[k], ok = pick === t.w, today = dayKey(0);
+  if (DAILY.last !== today) { DAILY.streak = DAILY.last === dayKey(1) ? (DAILY.streak || 0) + 1 : 1; DAILY.last = today; DAILY.best = Math.max(DAILY.best || 0, DAILY.streak); }
+  const hist = Object.assign({}, DAILY.hist, { [today + '|' + TRACK]: { w: t.w, pick, ok } });
+  DAILY.hist = Object.fromEntries(Object.entries(hist).sort((a, b) => a[0] < b[0] ? 1 : -1).slice(0, 90));
+  if (ok) XP += 10;
+  store.set('becomepm-daily', DAILY); persist(); saveProgress();
+  track('daily', null, { ok, w: t.w, tr: TRACK, streak: DAILY.streak });
+  S.dailyJust = true; render();
+}
+const flame = (sz = 18) => `<svg viewBox="0 0 24 24" width="${sz}" height="${sz}" aria-hidden="true" style="flex:none"><path d="M12 2c1 4 5 5.5 5 11a5 5 0 0 1-10 0c0-2.4 1.2-4 2.5-5 .2 1.8 1 2.8 2 3.2C11 8.5 11.5 5 12 2z" fill="var(--amber)"/><path d="M12 13c.6 1.6 2.2 2.2 2.2 4.2a2.2 2.2 0 0 1-4.4 0c0-1.2.7-2 1.3-2.4.2.7.5 1 .9 1.1-.1-1.1-.1-2 0-2.9z" fill="var(--bg)" opacity=".55"/></svg>`;
+const WDAYS = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
+function dailyWeek() {
+  const hist = DAILY.hist || {};
+  return `<div class="dweek" aria-label="Последние 7 дней">${Array.from({ length: 7 }, (_, i) => 6 - i).map(off => {
+    const k = dayKey(off), d = new Date(); d.setDate(d.getDate() - off);
+    const done = Object.keys(hist).some(h => h.startsWith(k + '|'));
+    return `<div class="${done ? 'on' : ''} ${off === 0 ? 'today' : ''}"><i>${done ? '✓' : ''}</i><small>${WDAYS[d.getDay()]}</small></div>`;
+  }).join('')}</div>`;
+}
+function dailyCard() {
+  const t = dailyTask(); if (!t) return '';
+  const done = dailyDone(), st = dailyStreak();
+  return `<section class="card dailycard">
+    <div class="dleft">${flame(30)}<div style="display:flex;flex-direction:column;gap:4px">
+      <span class="label" style="color:var(--amber)">Задача дня · 1 минута</span>
+      <span class="serif" style="font-size:21px">${done ? 'Готово на сегодня' : 'Новая ситуация ждёт тебя'}</span>
+      <span style="color:var(--soft);font-size:14px">${st ? `<span>Серия:</span> <b>${st}</b> <span>${plural(st, 'день', 'дня', 'дней')} подряд</span>` : '<span>Решай каждый день и собирай серию.</span>'}</span>
+    </div></div>
+    <button class="${done ? 'line-btn' : 'btn'}" data-nav="daily">${done ? 'Посмотреть' : 'Решить'}</button>
+  </section>`;
+}
+function daily() {
+  const t = dailyTask();
+  if (!t) return `<div class="pagein"><h1 class="serif pageh">Задача дня</h1><p class="lead">Скоро здесь появятся задачи.</p></div>`;
+  const rec = dailyDone(), w = GW(t.w), st = dailyStreak(), just = S.dailyJust;
+  const opt = (x, k) => { const g = GW(x), cls = !rec ? '' : x === t.w ? 'ok' : x === rec.pick ? 'bad' : 'dim'; return `<button class="pitem qopt ${cls}" data-dopt="${k}" ${rec ? 'disabled' : ''}><span><b>${g.t}</b> ${LANG === 'en' ? '' : `<small style="color:var(--mute)">${g.en}</small>`}</span></button>`; };
+  return `<div class="pagein">
+    <div class="dhead">
+      <div><h1 class="serif pageh" style="margin-bottom:6px">Задача дня</h1><p class="lead" style="margin:0">Одна короткая ситуация из работы каждый день. Узнай, о каком слове идёт речь.</p></div>
+      <div class="card dstreak">${flame(34)}<div style="display:flex;flex-direction:column"><span class="serif" style="font-size:30px;line-height:1">${st}</span><span style="font-size:13px;color:var(--soft)">${plural(st, 'день', 'дня', 'дней')} подряд</span></div><div class="dbest"><span>Рекорд:</span> <b>${DAILY.best || 0}</b></div></div>
+    </div>
+    ${dailyWeek()}
+    <div class="card flash">
+      <span class="label">Ситуация</span>
+      <p class="qprompt">${t.s}</p>
+      <span class="label" style="margin-top:4px">Как это называется?</span>
+      <div class="popts">${t.opts.map(opt).join('')}</div>
+      ${rec ? `<div class="presult ${rec.ok ? 'good' : 'bad'}">
+        <span class="serif" style="font-size:20px">${rec.ok ? (just ? 'Верно! +10 опыта' : 'Верно!') : 'Не совсем'}</span>
+        <p style="margin:0;line-height:1.65"><b>${w.t}</b> ${LANG === 'en' ? '' : `<small style="color:var(--mute)">${w.en}</small>`} — <span>${w.d}</span></p>
+        <p class="ex" style="margin:0">${w.ex}</p>
+      </div>
+      ${just && st ? `<div class="dcheer">${flame(22)}<span>${st === 1 ? '<span>Первый день серии! Возвращайся завтра, чтобы продолжить.</span>' : `<span><b>${st}</b> ${plural(st, 'день', 'дня', 'дней')} подряд! Возвращайся завтра.</span>`}</span></div>` : `<p style="margin:0;color:var(--mute);font-size:14px">Новая ситуация появится завтра.</p>`}
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">${laterBtn(w.t)}<button class="line-btn" data-nav="practice">Ещё практика</button></div>` : ''}
+    </div>
+  </div>`;
+}
+
 function home() {
   const lit = [1, 7, 10, 14, 22, 25, 34, 38, 41];
   const windows = Array.from({ length: 45 }, (_, i) => `<i class="${lit.includes(i) ? 'l' : [4, 16, 28].includes(i) ? 't' : ''}" style="${lit.includes(i) ? `opacity:${.35 + (i % 5) * .12};animation-delay:${i * .37}s` : ''}"></i>`).join('');
@@ -667,6 +755,7 @@ function home() {
     ['stories', 'Истории продуктов', `${STORIES.length} реальных историй: как Instagram и Airbnb нашли успех — и почему провалились Quibi и Google Glass.`, 'Читать']
   ];
   return `<div class="pagein">
+    ${dailyCard()}
     <section class="hero">
       <div style="flex:1 1 420px;display:flex;flex-direction:column;gap:24px">
         <span style="font-size:13px;color:var(--amber);font-weight:600">${TRACK === 'project' ? 'Игра-симулятор для тех, кто хочет стать проджект-менеджером' : 'Игра-симулятор для тех, кто хочет стать продакт-менеджером'}</span>
@@ -1237,6 +1326,7 @@ const langSwitch = () => `<div class="lang" role="group" aria-label="Язык"><
 
 /* ---------- app shell with left menu ---------- */
 const IC = {
+  daily:'<path d="M12 3c1 3.5 5 5 5 10a5 5 0 0 1-10 0c0-2.3 1-3.8 2.3-4.8.2 1.6.9 2.6 1.9 3C11 8.5 11.5 5.5 12 3z"/>',
   home:'<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>',
   hub:'<rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 10h16"/>',
   real:'<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>',
@@ -1249,13 +1339,13 @@ const IC = {
   stories:'<path d="M5 4h14v16l-7-4-7 4z"/>',
   path:'<path d="M5 19c4 0 3-6 7-6s3-6 7-6"/><circle cx="5" cy="19" r="1.6"/><circle cx="19" cy="7" r="1.6"/>'
 };
-const MENU_BASE = [['home', 'Главная'], ['hub', 'Кейсы'], ['practice', 'Практика'], ['mock', 'Собеседование'], ['glossary', 'Словарь'], ['principles', 'Мышление продакта'], ['stories', 'Истории продуктов'], ['path', 'Мой путь']];
-const SHELL_VIEWS = ['home', 'hub', 'practice', 'mock', 'admin', 'library', 'learn', 'path'];
+const MENU_BASE = [['home', 'Главная'], ['daily', 'Задача дня'], ['hub', 'Кейсы'], ['practice', 'Практика'], ['mock', 'Собеседование'], ['glossary', 'Словарь'], ['principles', 'Мышление продакта'], ['stories', 'Истории продуктов'], ['path', 'Мой путь']];
+const SHELL_VIEWS = ['home', 'daily', 'hub', 'practice', 'mock', 'admin', 'library', 'learn', 'path'];
 function shell(inner) {
   const MENU = (TRACK === 'project' ? MENU_BASE.filter(([k]) => !['principles', 'stories'].includes(k)) : MENU_BASE).concat(IS_ADMIN ? [['admin', 'Аналитика']] : []);
   const cc = courseOf(TRACK), cst = courseStats(TRACK);
   const active = S.view === 'library' ? S.tab : S.view, lv = level();
-  const badge = k => k === 'practice' ? `<small>${cst.tdone}/${cst.tasks}</small>` : k === 'hub' ? `<small>${cst.done}/${cst.cases}</small>` : k === 'real' ? `<small>${CASES.filter(c => c.real && PROG[c.id]).length}/${CASES.filter(c => c.real).length}</small>` : k === 'glossary' ? `<small>${KNOWN.length}/${WORDS().length}</small>` : '';
+  const badge = k => k === 'daily' ? (dailyDone() ? (dailyStreak() ? `<small class="dbadge">🔥 ${dailyStreak()}</small>` : '') : '<small class="ddot" aria-label="новая"></small>') : k === 'practice' ? `<small>${cst.tdone}/${cst.tasks}</small>` : k === 'hub' ? `<small>${cst.done}/${cst.cases}</small>` : k === 'real' ? `<small>${CASES.filter(c => c.real && PROG[c.id]).length}/${CASES.filter(c => c.real).length}</small>` : k === 'glossary' ? `<small>${KNOWN.length}/${WORDS().length}</small>` : '';
   return `<div class="shell">
     <nav class="menu" aria-label="Меню">
       <span class="menu-logo">${logo()}</span>
@@ -1308,8 +1398,8 @@ function glossaryHints(root) {
 }
 
 /* ---------- render & events ---------- */
-const VIEWS = { courses, home, intro, hub, practice, mock, admin, brief, work, decide, result, library, learn, path };
-const TITLES = { home:'Become PM — симулятор продакт-менеджера', intro:'Как играть — Become PM', hub:'Кейсы — Become PM', practice:'Практика — Become PM', courses:'Курсы — Become PM', mock:'Собеседование — Become PM', admin:'Аналитика — Become PM', brief:'Брифинг — Become PM', work:'Работа над кейсом — Become PM', decide:'Защита решения — Become PM', result:'Итог кейса — Become PM', library:'Библиотека продакта — Become PM', learn:'Учить слова — Become PM', path:'Мой путь — Become PM' };
+const VIEWS = { courses, home, daily, intro, hub, practice, mock, admin, brief, work, decide, result, library, learn, path };
+const TITLES = { home:'Become PM — симулятор продакт-менеджера', daily:'Задача дня — Become PM', intro:'Как играть — Become PM', hub:'Кейсы — Become PM', practice:'Практика — Become PM', courses:'Курсы — Become PM', mock:'Собеседование — Become PM', admin:'Аналитика — Become PM', brief:'Брифинг — Become PM', work:'Работа над кейсом — Become PM', decide:'Защита решения — Become PM', result:'Итог кейса — Become PM', library:'Библиотека продакта — Become PM', learn:'Учить слова — Become PM', path:'Мой путь — Become PM' };
 function render() {
   const focusQ = document.activeElement && document.activeElement.id === 'libq';
   const fresh_ = S.view !== render.last; render.last = S.view;
@@ -1385,6 +1475,7 @@ app.addEventListener('click', e => {
   if (d.qsrc) { S.qsrc = d.qsrc; return render(); }
   if (b.hasAttribute('data-qstart')) { quizStart(); return render(); }
   if (b.hasAttribute('data-qnew')) { S.qz = null; return render(); }
+  if (d.dopt != null) return dailyAnswer(+d.dopt);
   if (d.qopt != null && S.qz && S.qz.picked == null) { const z = S.qz, q = z.list[z.i]; z.picked = +d.qopt; if (q.opts[z.picked] === q.w) { z.right++; XP += 2; persist(); } else z.wrong.push(q.w); return render(); }
   if (b.hasAttribute('data-qnext') && S.qz) { const z = S.qz; z.i++; z.picked = null; if (z.i >= z.list.length) { track('word_quiz', null, { src: S.qsrc, right: z.right, total: z.list.length }); const wt = store.get('becomepm-wordtest', null) || { best: 0, total: z.list.length, runs: 0 }; if (z.right / z.list.length >= wt.best / wt.total) { wt.best = z.right; wt.total = z.list.length; } wt.last = z.right / z.list.length; wt.runs++; store.set('becomepm-wordtest', wt); saveProgress(); } return render(); }
   if (b.hasAttribute('data-qback') && S.qz) { KNOWN = KNOWN.filter(t => !S.qz.wrong.includes(t)); store.set('becomepm-words', KNOWN); persist(); saveProgress(); S.qz = null; S.tab = 'glossary'; S.gmode = 'train'; S.tgroup = 'later'; S.flip = false; S.fc = 0; S.q = ''; return go('library'); }

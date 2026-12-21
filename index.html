@@ -276,6 +276,7 @@ input:focus{outline:2px solid var(--amber);outline-offset:1px}
 .wbody p{margin:0;color:var(--body);line-height:1.7}
 .ex{margin:0;font-size:15px;line-height:1.6;border-left:2px solid var(--amber);padding-left:12px;color:var(--soft)}
 .ex::before{content:'Пример: ';color:var(--amber)}
+:root[lang=en] .ex::before{content:'Example: '}
 .stgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:14px}
 .sttile{display:flex;flex-direction:column;gap:8px;align-items:flex-start;text-align:left;padding:20px;min-height:170px;background:var(--panel);color:var(--ink);transition:transform .15s,border-color .15s}
 .sttile:hover{border-color:var(--amber);transform:translateY(-2px)}
@@ -358,6 +359,20 @@ input:focus{outline:2px solid var(--amber);outline-offset:1px}
 .plesson{border-left:2px solid var(--amber);padding:4px 0 4px 16px;display:flex;flex-direction:column;gap:6px}
 @media (max-width:1000px){.ptabs{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:560px){.ptabs{grid-template-columns:1fr}}
+.dailycard{display:flex;justify-content:space-between;align-items:center;gap:18px;flex-wrap:wrap;padding:18px 22px;margin-bottom:28px;border-color:color-mix(in srgb,var(--amber) 35%,var(--line))}
+.dailycard .dleft{display:flex;gap:16px;align-items:center}
+.dhead{display:flex;justify-content:space-between;align-items:flex-end;gap:18px;flex-wrap:wrap;margin-bottom:18px}
+.dstreak{display:flex;align-items:center;gap:14px;padding:14px 20px}
+.dstreak .dbest{border-left:1px solid var(--line);padding-left:14px;font-size:13px;color:var(--mute)}
+.dweek{display:flex;gap:10px;margin-bottom:18px}
+.dweek>div{display:flex;flex-direction:column;align-items:center;gap:6px}
+.dweek i{width:34px;height:34px;border-radius:50%;border:1px solid var(--line2);display:grid;place-items:center;font-style:normal;font-size:14px;color:var(--onacc)}
+.dweek .on i{background:var(--amber);border-color:var(--amber)}
+.dweek .today i{box-shadow:0 0 0 2px var(--bg),0 0 0 4px color-mix(in srgb,var(--amber) 60%,transparent)}
+.dweek small{font-size:11px;color:var(--mute)}
+.dcheer{display:flex;gap:10px;align-items:center;color:var(--amber);font-weight:600}
+.ddot{width:8px;height:8px;border-radius:50%;background:var(--amber);margin-left:auto;padding:0!important}
+.dbadge{color:var(--amber)!important}
 .qprompt{margin:0;font-size:clamp(17px,2vw,20px);line-height:1.6;color:var(--ink)}
 .qopt.ok{border-color:var(--teal);background:color-mix(in srgb,var(--teal) 12%,transparent)}
 .qopt.bad{border-color:var(--rose);background:color-mix(in srgb,var(--rose) 10%,transparent)}
@@ -448,7 +463,7 @@ input:focus{outline:2px solid var(--amber);outline-offset:1px}
 </style>
 <script>
 /* If the browser shows an old saved copy of the site, load the newest version automatically. */
-(function () { var V = '37';
+(function () { var V = '38';
   fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
     t = (t || '').trim(); var key = 'bpm-upd-' + t;
     try { if (t && t !== V && !sessionStorage.getItem(key)) { sessionStorage.setItem(key, '1'); location.replace(location.pathname + '?v=' + t); } } catch (e) {}
@@ -458,13 +473,14 @@ input:focus{outline:2px solid var(--amber);outline-offset:1px}
 <body>
 <div id="app"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="cases.js?v=37"></script>
-<script src="library.js?v=37"></script>
-<script src="stories.js?v=37"></script>
-<script src="stories_long.js?v=37"></script>
-<script src="practice.js?v=37"></script>
-<script src="interview.js?v=37"></script>
-<script src="en.js?v=37"></script>
-<script src="app.js?v=37"></script>
+<script src="cases.js?v=38"></script>
+<script src="library.js?v=38"></script>
+<script src="daily.js?v=38"></script>
+<script src="stories.js?v=38"></script>
+<script src="stories_long.js?v=38"></script>
+<script src="practice.js?v=38"></script>
+<script src="interview.js?v=38"></script>
+<script src="en.js?v=38"></script>
+<script src="app.js?v=38"></script>
 </body>
 </html>
