@@ -775,7 +775,7 @@ function caseMap() {
 }
 function veraCard() {
   const list = SIMS(TRACK), cur = nextCase(), allDone = list.every(c => PROG[c.id]), any = list.some(c => PROG[c.id]);
-  const name = user && user.name ? user.name.split(' ')[0] : '';
+  const name = user && user.name && user.name !== (user.email || '').split('@')[0] ? user.name.split(' ')[0] : '';
   const last = [...list].reverse().find(c => PROG[c.id]);
   const msg = !any ? `${name ? `<span>Привет,</span> <span data-notr>${esc(name)}</span>! ` : '<span>Привет!</span> '}<span>Я Вера, твой наставник. Начнём с первой компании:</span> <b data-notr>${esc(cur.company)}</b>. <span>Кейс займёт около 15 минут.</span>`
     : allDone ? '<span>Все кейсы курса пройдены! Попробуй реальные истории компаний или потренируйся в практике.</span>'
@@ -791,7 +791,7 @@ function dailyHomeCard() {
 }
 function ladderCard() {
   const lv = level(), left = Math.max(0, lv.to - XP);
-  return `<button class="card hcard ladder" data-nav="path"><span class="label">Карьерная лестница</span><span class="lsteps">${LEVELS.map((l, i) => [l, i]).reverse().map(([l, i]) => `<span class="lstep ${i + 1 < lv.n ? 'd' : i + 1 === lv.n ? 'now' : ''}"><i></i><span>${l[1]}</span>${i + 1 === lv.n && i < LEVELS.length - 1 ? `<em><span>ещё</span> ${left} <span>опыта</span></em>` : ''}</span>`).join('')}</span></button>`;
+  return `<button class="card hcard ladder" data-nav="path"><span class="label">Карьерная лестница</span><span class="lsteps">${LEVELS.map((l, i) => [l, i]).reverse().map(([l, i]) => `<span class="lstep ${i + 1 < lv.n ? 'd' : i + 1 === lv.n ? 'now' : ''}"><i></i><span>${l[1]}</span>${i + 1 === lv.n && i < LEVELS.length - 1 ? `<em>ещё ${left} опыта</em>` : ''}</span>`).join('')}</span></button>`;
 }
 function home() {
   const st = courseStats(TRACK), list = SIMS(TRACK), done = list.filter(c => PROG[c.id]).length;

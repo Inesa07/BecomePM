@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<script>try{var T=localStorage.getItem("becomepm-theme")||"pastel";if(T!=="night")document.documentElement.setAttribute("data-theme",T)}catch(e){document.documentElement.setAttribute("data-theme","pastel")}</script>
+<script>try{if(!localStorage.getItem("becomepm-look2")){localStorage.setItem("becomepm-look2","1");localStorage.setItem("becomepm-theme","pastel")}var T=localStorage.getItem("becomepm-theme")||"pastel";if(T!=="night")document.documentElement.setAttribute("data-theme",T)}catch(e){document.documentElement.setAttribute("data-theme","pastel")}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Become PM — симулятор продакт-менеджера</title>
 <meta name="description" content="Симулятор для тех, кто хочет стать продакт-менеджером: реальные кейсы, интервью, данные и защита решения перед ИИ-руководителем.">
@@ -559,7 +559,7 @@ input:focus{outline:2px solid var(--amber);outline-offset:1px}
 </style>
 <script>
 /* If the browser shows an old saved copy of the site, load the newest version automatically. */
-(function () { var V = '39';
+(function () { var V = '40';
   fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
     t = (t || '').trim(); var key = 'bpm-upd-' + t;
     try { if (t && t !== V && !sessionStorage.getItem(key)) { sessionStorage.setItem(key, '1'); location.replace(location.pathname + '?v=' + t); } } catch (e) {}
@@ -569,14 +569,14 @@ input:focus{outline:2px solid var(--amber);outline-offset:1px}
 <body>
 <div id="app"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="cases.js?v=39"></script>
-<script src="library.js?v=39"></script>
-<script src="daily.js?v=39"></script>
-<script src="stories.js?v=39"></script>
-<script src="stories_long.js?v=39"></script>
-<script src="practice.js?v=39"></script>
-<script src="interview.js?v=39"></script>
-<script src="en.js?v=39"></script>
-<script src="app.js?v=39"></script>
+<script src="cases.js?v=40"></script>
+<script src="library.js?v=40"></script>
+<script src="daily.js?v=40"></script>
+<script src="stories.js?v=40"></script>
+<script src="stories_long.js?v=40"></script>
+<script src="practice.js?v=40"></script>
+<script src="interview.js?v=40"></script>
+<script src="en.js?v=40"></script>
+<script src="app.js?v=40"></script>
 </body>
 </html>

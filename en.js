@@ -5570,5 +5570,6 @@ window.BPM_EN = {
 "К практике": "To practice",
 "«Учить позже»:": "\"Learn later\":",
 "Задачи на # минуты": "#-minute tasks",
-"Кейс займёт около # минут.": "The case takes about # minutes."
+"Кейс займёт около # минут.": "The case takes about # minutes.",
+"ещё # опыта": "# XP to go"
 };
