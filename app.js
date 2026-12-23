@@ -982,17 +982,36 @@ function quiz() {
     ${done ? `<div class="presult ${q.opts[z.picked] === w.t ? 'good' : 'bad'}"><span class="serif" style="font-size:20px">${q.opts[z.picked] === w.t ? 'Верно!' : 'Не совсем'}</span><p style="margin:0;line-height:1.65"><b>${w.t}</b> — <span>${w.d}</span></p><p class="ex" style="margin:0">${w.ex}</p></div><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><button class="btn" data-qnext>${z.i + 1 < z.list.length ? 'Дальше →' : 'Посмотреть результат'}</button>${laterBtn(w.t)}</div>` : ''}
   </div>`;
 }
+const GCOL = ['#5FD3A3', '#F59BC2', '#8FB8FF', '#FFD78A', '#C5B2FF', '#9FE3F2'];
+function deckView() {
+  const grp = S.tgroup || '';
+  const pool = grp === 'later' ? WORDS().filter(g => LATER.includes(g.t)) : WORDS().filter(g => !grp || g.g === grp);
+  const queue = pool.map((g, i) => pool[(i + todayN()) % pool.length]).filter(g => grp === 'later' || !KNOWN.includes(g.t));
+  const cur = queue[(S.fc || 0) % Math.max(1, queue.length)];
+  const groups = [...new Set(WORDS().map(g => g.g))];
+  const known = WORDS().filter(g => KNOWN.includes(g.t)).length;
+  let card;
+  if (!queue.length) card = `<div class="dcard d1 dempty"><span class="serif dterm" style="font-size:clamp(28px,3.6vw,40px)">${grp === 'later' ? '★ Список «Учить позже» пока пуст' : `Все слова${grp ? ' в теме «' + grp + '»' : ''} выучены!`}</span><p>${grp === 'later' ? 'Нажимай «☆ Учить позже» на словах, которые хочешь повторить. Они соберутся здесь.' : 'Отличная база для любого кейса.'}</p>${grp === 'later' ? '' : '<button class="line-btn" data-wreset>Начать заново</button>'}</div>`;
+  else if (!S.flip) card = `<button class="dcard d1" data-wflip aria-label="Показать значение"><span class="label">${cur.g}</span><span class="serif dterm">${cur.t}</span><span class="serif den">${cur.en}</span><span class="dhint">Нажми на карточку, чтобы увидеть объяснение и пример</span></button>`;
+  else card = `<div class="dcard d1 dback"><span class="label">${cur.g}</span><span class="serif dterm sm">${cur.t} <span class="den">${cur.en}</span></span><p class="dd">${cur.d}</p><p class="ex">${cur.ex}</p>${grp === 'later' ? '' : laterBtn(cur.t, 1)}<button class="dflipb" data-wflip>↺ <span>Перевернуть</span></button></div>`;
+  const ring = (lab, have, all, col, key) => { const pc = all ? Math.round(have / all * 100) : 0; return `<button class="card dtopic ${grp === key ? 'on' : ''}" data-tgroup="${esc(key)}"><span class="dring" style="background:conic-gradient(${col} 0 ${pc}%,var(--panel2) 0)"><i>${pc}%</i></span><span class="dtt"><b class="serif">${lab}</b><small><span>${have} из ${all}</span> <span>слов</span></small></span></button>`; };
+  const rings = ring('Все слова', known, WORDS().length, 'var(--ink)', '') + groups.map((g, i) => { const ws = WORDS().filter(w => w.g === g); return ring(g, ws.filter(w => KNOWN.includes(w.t)).length, ws.length, GCOL[i % GCOL.length], g); }).join('') + (LATER.length ? `<button class="card dtopic ${grp === 'later' ? 'on' : ''}" data-tgroup="later"><span class="dring star"><i>★</i></span><span class="dtt"><b class="serif">Учить позже</b><small><span>${LATER.length}</span> <span>слов</span></small></span></button>` : '');
+  return `<div class="dhd"><span class="label"><span>Словарь</span> · <span>${WORDS().length} слов</span></span><h1 class="serif hbig">${TRACK === 'project' ? '<span>Говори на языке</span> <i class="holo">проджекта</i>' : '<span>Говори на языке</span> <i class="holo">продакта</i>'}</h1></div>
+    <div class="deck">${queue.length > 2 ? '<div class="dcard d3" aria-hidden="true"></div>' : ''}${queue.length > 1 ? '<div class="dcard d2" aria-hidden="true"></div>' : ''}${card}</div>
+    ${queue.length ? `<div class="dctl"><button class="line-btn" data-wnext>← <span>Не знаю</span></button><button class="btn" data-wknow="${esc(cur.t)}">✓ <span>Знаю</span> →</button></div>
+    <p class="dcnt"><span>${grp === 'later' ? 'В списке «Учить позже»' : 'Осталось выучить'}: ${queue.length}</span> · <span>выучено ${known} из ${WORDS().length}</span></p>` : ''}
+    <div class="dtopics">${rings}</div>
+    <div class="dlinks"><button class="card dlink" data-gmode="list"><span><b class="serif"><span>Все ${WORDS().length} слов списком</span></b><small>Поиск, темы и объяснения с примерами</small></span><span class="dgo">→</span></button><button class="card dlink" data-gmode="quiz"><span><b class="serif">Проверь себя</b><small>Тест до 10 вопросов по словам</small></span><span class="dgo">→</span></button></div>`;
+}
 function dictionary() {
   if (S.dgroup == null && TRACK === 'project') S.dgroup = 'Проекты';
-  const q = (S.q || '').toLowerCase(), grp = S.dgroup || '', mode = S.gmode || 'list';
-  const word = WORDS()[todayN() % WORDS().length], pct = Math.round(KNOWN.length / WORDS().length * 100);
+  const q = (S.q || '').toLowerCase(), grp = S.dgroup || '';
+  let mode = S.gmode || 'deck'; if (mode === 'train') mode = 'deck';
+  if (mode === 'deck') return deckView();
   const groups = [...new Set(WORDS().map(g => g.g))];
-  const top = `<div class="dicttop">
-    <div class="card sidecard wod"><span class="label" style="color:var(--amber)">Слово дня</span><div><span class="serif" style="font-size:24px">${word.t}</span> <span style="color:var(--mute);font-size:13px">${word.en}</span></div><p>${word.d}</p></div>
-    <div class="card sidecard"><span class="label">Выучено</span><span class="serif" style="font-size:30px">${KNOWN.length} <span style="font-size:15px;color:var(--mute)">из ${WORDS().length}</span></span><div class="bar" style="height:5px"><i style="width:${pct}%;background:var(--teal)"></i></div><button class="${mode === 'train' ? 'line-btn' : 'btn'}" data-gmode="${mode === 'train' ? 'list' : 'train'}">${mode === 'train' ? 'К списку слов' : 'Тренироваться'}</button><button class="laterbtn ${LATER.length ? 'on' : ''}" data-golater>★ <span>Учить позже</span> · <span>${LATER.length}</span></button></div>
-  </div>
-  <div class="seg" role="tablist"><button role="tab" aria-selected="${mode === 'list'}" class="${mode === 'list' ? 'on' : ''}" data-gmode="list">Все слова</button><button role="tab" aria-selected="${mode === 'train'}" class="${mode === 'train' ? 'on' : ''}" data-gmode="train">Тренировка</button><button role="tab" aria-selected="${mode === 'quiz'}" class="${mode === 'quiz' ? 'on' : ''}" data-gmode="quiz">Тест</button></div>`;
-  if (mode === 'train') return top + trainer();
+  const top = `<div class="dsub"><button class="navlink dbackl" data-gmode="deck">← <span>К карточкам</span></button>
+    <h1 class="serif hbig">${mode === 'quiz' ? '<span>Проверь</span> <i class="holo">себя</i>' : '<span>Все слова</span> <i class="holo">продакта</i>'}</h1>
+    <div class="hseg" role="tablist"><button role="tab" aria-selected="${mode === 'list'}" class="${mode === 'list' ? 'on' : ''}" data-gmode="list">Все слова</button><button role="tab" aria-selected="${mode === 'quiz'}" class="${mode === 'quiz' ? 'on' : ''}" data-gmode="quiz">Тест</button></div></div>`;
   if (mode === 'quiz') return top + quiz();
   const items = WORDS().filter(g => (!grp || g.g === grp || (grp === 'later' && LATER.includes(g.t))) && (!q || (g.t + ' ' + g.en + ' ' + g.d).toLowerCase().includes(q)));
   const row = g => { const open = S.openWord === g.t, known = KNOWN.includes(g.t);
@@ -1096,10 +1115,42 @@ const PCHOICE = t => t !== 'prio' && t !== 'pjprio';
 const PTYPES_ALL = [['prio', 'Что делать первым?', 'расставь задачи по порядку', 'product'], ['ab', 'Решение по A/B-тесту', 'прочитай результат и реши', 'product'], ['feat', 'Нужна ли фича?', 'делать, проверить или отказать', 'product'], ['pjprio', 'Что делать первым?', 'порядок задач проджекта', 'project'], ['pjdec', 'Решения проджекта', 'сроки, риски, команда', 'project'], ['words', 'Тест по словам', 'проверь, как знаешь слова', 'both']];
 const PTYPES = PTYPES_ALL;
 const ptypes = () => PTYPES_ALL.filter(x => x[3] === 'both' || x[3] === TRACK);
+const PEMO = { prio: '🧭', ab: '🧪', feat: '🤔', pjprio: '🧭', pjdec: '🗂️', words: '📖' };
+const PDESC = { prio: 'У команды всегда больше задач, чем времени. Расставь их по порядку и посмотри, как решил бы опытный продакт.', ab: 'Прочитай результаты теста и реши: запускать, не запускать или проверить ещё.', feat: 'Команда или CEO хотят новую фичу. Реши: делать, сначала проверить или отказаться.', pjprio: 'Задач больше, чем людей и времени. Расставь их так, чтобы проект успел к сроку.', pjdec: 'Сроки горят, риски растут, команда устала. Выбери лучшее решение проджекта.', words: 'До 10 вопросов по словарю. Ошибки можно отправить в «Учить позже».' };
+const PTINT = ['95,211,163', '245,155,194', '143,184,255', '255,215,138', '197,178,255', '159,227,242'];
+function practiceBoard() {
+  const types = ptypes(), wt = store.get('becomepm-wordtest', null);
+  const stat = k => { const all = PRACTICE[k] || []; return { all: all.length, done: all.filter((_, i) => PRAC[k + i] != null).length }; };
+  const tasks = types.filter(x => x[0] !== 'words');
+  const main = tasks.find(x => { const z = stat(x[0]); return z.done > 0 && z.done < z.all; }) || tasks.find(x => stat(x[0]).done < stat(x[0]).all) || tasks[0];
+  const rest = types.filter(x => x !== main);
+  const dots = (k) => { const z = stat(k); return `<span class="bdots">${Array.from({ length: z.all }, (_, i) => `<i class="${PRAC[k + i] != null ? 'f' : ''}"></i>`).join('')}</span><span><span>${z.done} из ${z.all}</span></span>`; };
+  const tint = i => `background:linear-gradient(160deg,rgba(${PTINT[i % 6]},.5),rgba(${PTINT[i % 6]},.16))`;
+  const mz = stat(main[0]), mi = (PRACTICE[main[0]] || []).findIndex((_, i) => PRAC[main[0] + i] == null);
+  const all = types.reduce((a, x) => x[0] === 'words' ? a : a + stat(x[0]).done, 0);
+  const tile = (x, i, cls) => `<button class="card btile ${cls}" style="${tint(i + 1)}" data-pgo="${x[0]}"><span class="bemo" aria-hidden="true">${PEMO[x[0]] || '🧩'}</span><b class="serif">${x[1]}</b><span class="bsub">${x[2]}</span><span class="bprog">${x[0] === 'words' ? `<span><span>${WORDS().length} слов</span>${wt ? ` · <span>лучший результат ${wt.best} из ${wt.total}</span>` : ''}</span>` : dots(x[0])}</span></button>`;
+  return `<div class="pagein">
+    <div class="bhd"><span class="label">${TRACK === 'project' ? 'Тренажёр проджекта' : 'Тренажёр продакта'}</span><h1 class="serif hbig"><span>Короткие задачи,</span> <i class="holo">большие решения</i></h1><p class="lead">Каждая задача — пара минут и одно решение из настоящей работы. Выбери, что тренировать сегодня.</p>${all ? `<span class="bstat">✓ <span>Решено задач:</span> ${all}</span>` : ''}</div>
+    <div class="bento n${rest.length}">
+      <div class="card btile big" style="${tint(0)}"><span class="bemo" aria-hidden="true">${PEMO[main[0]] || '🧩'}</span><span class="label">${mz.done ? 'Продолжить' : 'Начни отсюда'}</span><b class="serif">${main[1]}</b><span class="bsub">${PDESC[main[0]] || main[2]}</span><span class="bprog">${dots(main[0])}</span>
+        <div class="bacts">${mi >= 0 ? `<button class="btn" data-pgo="${main[0]}" data-pgi="${mi}">${mz.done ? 'Следующая задача →' : 'Первая задача →'}</button>` : ''}<button class="line-btn" data-pgo="${main[0]}">Все задачи</button></div></div>
+      ${rest.map((x, i) => tile(x, i, rest.length === 3 && i === 2 ? 'wide' : rest.length < 3 ? 'wide' : '')).join('')}
+    </div>
+  </div>`;
+}
 function practiceTask() { return S.pi == null ? null : (PRACTICE[S.pt] || [])[S.pi]; }
 function practice() {
   if (!S.pt || !ptypes().some(x => x[0] === S.pt)) S.pt = ptypes()[0][0];
   const t = practiceTask();
+  if (!t && !S.popen) return practiceBoard();
+  if (!t) {
+    const list = PRACTICE[S.pt] || [], tp = ptypes().find(x => x[0] === S.pt);
+    return `<div class="pagein">
+      <div style="margin-bottom:14px"><button class="navlink" data-pboard style="padding:0;min-height:0;color:var(--mute)">← <span>Все тренажёры</span></button></div>
+      <div class="ptop"><span class="pemo" aria-hidden="true">${PEMO[S.pt] || '🧩'}</span><div><span class="label"><span>Тренажёр</span> · <span>${S.pt === 'words' ? WORDS().length + ' слов' : list.length + ' задачи'}</span></span><h1 class="serif hbig">${tp[1]}</h1><p class="lead" style="margin:6px 0 0">${PDESC[S.pt] || tp[2]}</p></div></div>
+      ${S.pt === 'words' ? quiz() : `<div class="plist2">${list.map((x, i) => { const r = PRAC[S.pt + i], nx = r == null && list.findIndex((_, j) => PRAC[S.pt + j] == null) === i; return `<button class="card ptask2 ${nx ? 'nx' : ''}" data-ptask="${i}"><span class="ptx"><span class="label"><span>Задача</span> ${i + 1}</span><b class="serif">${x.title}</b><small>${x.ctx}</small></span>${r == null ? `<span class="${nx ? 'btn' : 'line-btn'}">Решить${nx ? ' →' : ''}</span>` : `<span class="pok ${r >= 1 ? '' : 'mid'}">${r >= 1 ? '✓ Решено верно' : '✓ Решено'}</span>`}</button>`; }).join('')}</div>`}
+    </div>`;
+  }
   if (!t) {
     const list = PRACTICE[S.pt] || [];
     return `<div class="pagein">
@@ -1191,12 +1242,29 @@ async function ivSend() {
 function mock() {
   const head = `<h1 class="serif pageh">Собеседование</h1>`;
   if (!S.iv) {
-    const hist = store.get('becomepm-mock', null);
-    return `<div class="pagein">${head}
-      <p class="lead" style="margin:0 0 22px;max-width:760px">${TRACK === 'project' ? 'Тренировка настоящего собеседования на проджект-менеджера.' : 'Тренировка настоящего собеседования на продакт-менеджера.'} Интервьюер задаёт 3 вопроса, ты отвечаешь текстом или голосом, а ИИ оценивает ответ и подсказывает, что улучшить.</p>
-      ${hist ? `<p style="margin:-8px 0 20px;color:var(--soft);font-size:14px"><span>Пройдено тренировок:</span> <b>${hist.runs}</b> · <span>лучший средний балл:</span> <b style="color:var(--amber)">${hist.best}</b> <span>из 5</span></p>` : ''}
-      <div class="plist">${ivTopics().map(t => `<button class="card ptask" data-ivtopic="${t}"><span class="label" style="color:var(--amber)">${IVB[t].en}</span><span class="serif" style="font-size:20px">${IVB[t].title}</span><span style="color:var(--soft);font-size:14px">${IVB[t].sub}</span><span style="font-size:13px;color:var(--mute)"><span>вопросов в базе:</span> ${IVB[t].qs.length}</span></button>`).join('')}
-        <button class="card ptask" data-ivtopic="mix" style="border-color:color-mix(in srgb,var(--amber) 45%,var(--line))"><span class="label" style="color:var(--amber)">Mix</span><span class="serif" style="font-size:20px">Смешанное собеседование</span><span style="color:var(--soft);font-size:14px">${TRACK === 'project' ? 'По одному вопросу: планирование, команда, твой опыт' : 'По одному вопросу: продукт, метрики, приоритизация'}</span><span style="font-size:13px;color:var(--amber)">Начать →</span></button></div>
+    const hist = store.get('becomepm-mock', null), sel = S.ivSel && (S.ivSel === 'mix' || ivTopics().includes(S.ivSel)) ? S.ivSel : 'mix';
+    const IVE = ['💡', '📊', '⚖️', '🙋', '🗓️', '🤝'];
+    const name = sel === 'mix' ? 'Смешанное' : IVB[sel].title;
+    const hello = sel === 'mix' ? (TRACK === 'project' ? 'Привет! Сегодня три вопроса: про планирование, команду и твой опыт. Отвечай так, как на настоящем собеседовании.' : 'Привет! Сегодня три вопроса: про продукт, метрики и приоритизацию. Отвечай так, как на настоящем собеседовании.') : `<span>Привет! Сегодня три вопроса на тему</span> «<span>${IVB[sel].title}</span>». <span>Не торопись и отвечай по шагам, с примерами.</span>`;
+    return `<div class="pagein">
+      <section class="hhero"><div class="hhl"><h1 class="serif hbig"><span>Собеседование</span> <i class="holo">без стресса</i></h1><p class="lead">Как настоящий созвон: интервьюер задаёт 3 вопроса, ты отвечаешь текстом или голосом, а ИИ оценивает ответ и подсказывает, что улучшить.</p></div></section>
+      <div class="ivstage">
+        <div class="ivcall">
+          <span class="ivlive"><i></i><span>Интервью</span> · <span>${name}</span></span><span class="ivtime"><span>3 вопроса</span> · <span>~10 мин</span></span>
+          <span class="ivface">${av('nicole', 120)}</span>
+          <div class="ivwho"><b class="serif">${esc(PEOPLE.nicole.name)}</b><span>${TRACK === 'project' ? 'Head of Delivery · интервьюер' : 'Head of Product · интервьюер'}</span></div>
+          <p class="serif ivsay">«<span>${hello}</span>»</p>
+          <div class="ivctl"><span class="ivmode">✍️ <span>Текстом</span>${SPEECH ? ' · 🎙 <span>или голосом</span>' : ''}</span><button class="btn" data-ivtopic="${sel}">Начать собеседование →</button></div>
+          <span class="ivself" aria-hidden="true">${av('me', 40)}<span>ты</span></span>
+        </div>
+        <aside class="card ivpan">
+          <span class="label">Тема собеседования</span>
+          ${ivTopics().map((t, i) => `<button class="ivty ${sel === t ? 'on' : ''}" data-ivsel="${t}" aria-pressed="${sel === t}"><span>${IVE[i % IVE.length]} <span>${IVB[t].title}</span></span><small>${sel === t ? '✓' : IVB[t].qs.length}</small></button>`).join('')}
+          <button class="ivty ${sel === 'mix' ? 'on' : ''}" data-ivsel="mix" aria-pressed="${sel === 'mix'}"><span>🎲 <span>Смешанное</span></span><small>${sel === 'mix' ? '✓' : ''}</small></button>
+          <span class="label" style="margin-top:14px">Твои тренировки</span>
+          ${hist ? `<div class="ivsc"><span>Пройдено</span><b class="serif">${hist.runs}</b></div><div class="ivsc"><span>Лучший средний балл</span><b class="serif">${hist.best} <small>из 5</small></b></div>` : '<p class="ivnone">Пока нет — первое собеседование займёт около 10 минут.</p>'}
+        </aside>
+      </div>
     </div>`;
   }
   const iv = S.iv, n = iv.list.length;
@@ -1318,7 +1386,7 @@ function library() {
   const titles = { glossary: TRACK === 'project' ? 'Словарь проджекта' : 'Словарь продакта', principles:'Мышление продакта', stories:'Истории продуктов' };
   const leads = { glossary:'Главные слова продакт-менеджера простым языком. Нажми на слово, чтобы прочитать объяснение и пример, или тренируйся на карточках.', principles:'Это не правила из учебника, а привычки мышления. Они помогают в любом кейсе — и в настоящей работе.', stories:'Реальные истории компаний. Нажми на карточку, чтобы прочитать, что случилось и чему это учит продакта.' };
   let body = '';
-  if (tab === 'glossary') body = dictionary();
+  if (tab === 'glossary') return `<div class="pagein">${dictionary()}</div>`;
   if (tab === 'principles') body = `<div class="glossary lprin">${PRINCIPLES.map((p, i) => `<article class="card term"><span class="lpn serif" style="background:${LOGO[i % LOGO.length]}">${i + 1}</span><span class="serif" style="font-size:21px">${p.t}</span><p style="margin:0;color:var(--soft);line-height:1.65">${p.d}</p></article>`).join('')}</div>`;
   if (tab === 'stories') body = storiesPage();
   const seg = tab !== 'glossary' ? `<div class="hseg" role="tablist"><button role="tab" aria-selected="${tab === 'stories'}" class="${tab === 'stories' ? 'on' : ''}" data-lib="stories"><span>Истории продуктов</span> · ${STORIES.length}</button><button role="tab" aria-selected="${tab === 'principles'}" class="${tab === 'principles' ? 'on' : ''}" data-lib="principles">Мышление продакта</button></div>` : '';
@@ -1550,6 +1618,7 @@ app.addEventListener('click', e => {
   if (b.hasAttribute('data-cpopen')) { S.coursePick = true; return render(); }
   if (b.hasAttribute('data-cpclose')) { S.coursePick = false; return render(); }
   if (d.notify) { const l = store.get('becomepm-notify', []) || []; if (!l.includes(d.notify)) { l.push(d.notify); store.set('becomepm-notify', l); track('course_notify', null, { course: d.notify }); } return render(); }
+  if (d.ivsel) { S.ivSel = d.ivsel; return render(); }
   if (d.ivtopic) { ivStart(d.ivtopic); scrollTo(0, 0); return render(); }
   if (b.hasAttribute('data-ivexit')) { if (REC) try { REC.stop(); } catch (e) {} S.iv = null; return render(); }
   if (b.hasAttribute('data-ivhint')) { S.ivHint = true; return render(); }
@@ -1558,6 +1627,8 @@ app.addEventListener('click', e => {
   if (b.hasAttribute('data-ivselfdone') && S.iv) { const r = S.iv.res[S.iv.k], q = ivQ(); r.score = Math.max(1, Math.round(1 + 4 * r.covered.length / q.rubric.length)); S.iv.phase = 'feedback'; XP += 10; persist(); saveProgress(); track('mock_answer', null, { topic: S.iv.list[S.iv.k].t, score: r.score, ai: false }); return render(); }
   if (b.hasAttribute('data-ivnext') && S.iv) { S.iv.k++; S.ivDraft = ''; S.ivHint = false; S.ivErr = ''; if (S.iv.k >= S.iv.list.length) { S.iv.phase = 'done'; const sc = S.iv.res.map(r => r && r.score).filter(Boolean), avg = Math.round(sc.reduce((a, b) => a + b, 0) / Math.max(1, sc.length) * 10) / 10; const h = store.get('becomepm-mock', null) || { runs: 0, best: 0 }; h.runs++; h.best = Math.max(h.best, avg); store.set('becomepm-mock', h); track('mock_finish', null, { topic: S.iv.topic, avg }); } else S.iv.phase = 'answer'; scrollTo(0, 0); return render(); }
   if (d.ptype) { S.pt = d.ptype; S.pi = null; S.qz = null; return render(); }
+  if (d.pgo) { S.pt = d.pgo; S.popen = true; S.qz = null; S.pi = null; if (d.pgi != null) { S.pi = +d.pgi; S.pord = []; S.pdone = false; S.pchoice = null; } scrollTo(0, 0); return render(); }
+  if ('pboard' in d) { S.popen = false; S.pi = null; S.qz = null; scrollTo(0, 0); return render(); }
   if (d.ptask != null) { S.pi = +d.ptask; S.pord = []; S.pdone = false; S.pchoice = null; scrollTo(0, 0); return render(); }
   if (b.hasAttribute('data-pback')) { S.pi = null; S.pdone = false; scrollTo(0, 0); return render(); }
   if (b.hasAttribute('data-pnext')) { S.pi += 1; S.pord = []; S.pdone = false; S.pchoice = null; scrollTo(0, 0); return render(); }
@@ -1567,7 +1638,7 @@ app.addEventListener('click', e => {
   if (b.hasAttribute('data-pcheck')) { const t = practiceTask(); practiceFinish(t.order.filter((id, i) => S.pord[i] === id).length / t.order.length); return render(); }
   if (d.popt) { const t = practiceTask(); S.pchoice = d.popt; practiceFinish(d.popt === t.right ? 1 : 0); return render(); }
   if (d.nav === 'library') { S.tab = S.tab === 'principles' ? 'principles' : 'stories'; S.q = ''; return go('library'); }
-  if (d.nav) { if (d.nav === 'real' || d.nav === 'hub') { S.hubTab = d.nav === 'real' ? 'real' : 'sim'; return go('hub'); } if (d.nav === 'learn') { S.tab = 'glossary'; S.gmode = 'train'; S.q = ''; return go('library'); } if (['glossary', 'principles', 'stories'].includes(d.nav)) { S.tab = d.nav; S.q = ''; if (d.nav === 'glossary') S.gmode = 'list'; return go('library'); } S.flip = false; if (d.nav === 'practice') { S.pi = null; S.pdone = false; } return go(d.nav); }
+  if (d.nav) { if (d.nav === 'real' || d.nav === 'hub') { S.hubTab = d.nav === 'real' ? 'real' : 'sim'; return go('hub'); } if (d.nav === 'learn') { S.tab = 'glossary'; S.gmode = 'train'; S.q = ''; return go('library'); } if (['glossary', 'principles', 'stories'].includes(d.nav)) { S.tab = d.nav; S.q = ''; if (d.nav === 'glossary') S.gmode = 'deck'; return go('library'); } S.flip = false; if (d.nav === 'practice') { S.pi = null; S.pdone = false; } return go(d.nav); }
   if (d.spage != null) { S.spage = +d.spage; render(); const m = app.querySelector('.storymodal'); if (m) m.scrollTop = 0; const r = document.getElementById('lread'); if (!m && r && r.getBoundingClientRect().top < 0) r.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
   if (d.story != null && d.story !== '') { S.story = d.story === 'close' ? null : +d.story; S.spage = 0; render(); const m = app.querySelector('.storymodal'); if (m) m.scrollTop = 0; return; }
   if (d.sfilter) { S.sfilter = d.sfilter; S.spage = 0; return render(); }
@@ -1587,7 +1658,7 @@ app.addEventListener('click', e => {
   if (d.tgroup != null) { S.tgroup = d.tgroup; S.fc = 0; S.flip = false; return render(); }
   if (d.word) { S.openWord = S.openWord === d.word ? null : d.word; return render(); }
   if (d.wtoggle) { const k = d.wtoggle; if (KNOWN.includes(k)) { KNOWN = KNOWN.filter(x => x !== k); XP = Math.max(0, XP - 5); } else { KNOWN.push(k); XP += 5; } store.set('becomepm-words', KNOWN); persist(); saveProgress(); return render(); }
-  if ('wflip' in d) { S.flip = true; return render(); }
+  if ('wflip' in d) { S.flip = !S.flip; return render(); }
   if ('wnext' in d) { S.flip = false; S.fc = (S.fc || 0) + 1; return render(); }
   if (d.wknow) { if (LATER.includes(d.wknow)) setLater(d.wknow, false); if (!KNOWN.includes(d.wknow)) { KNOWN.push(d.wknow); XP += 5; store.set('becomepm-words', KNOWN); persist(); saveProgress(); } S.flip = false; return render(); }
   if ('wreset' in d) { KNOWN = []; store.set('becomepm-words', KNOWN); S.flip = false; return render(); }
