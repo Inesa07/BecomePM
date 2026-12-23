@@ -5603,5 +5603,15 @@ window.BPM_EN = {
 "Настоящие ситуации из продуктовых команд известных компаний. История и её итог — реальные; люди, диалоги и часть цифр придуманы.": "Real situations from product teams at well-known companies. The story and its outcome are real; the people, dialogues and some numbers are made up.",
 "Начать кейс →": "Start case →",
 "оценок S": "S grades",
-"минут осталось": "minutes left"
+"минут осталось": "minutes left",
+"оценка": "grade",
+"Можно начать": "Ready to start",
+"Следующий кейс": "Next case",
+"Закрыт": "Locked",
+"Навык": "Skill",
+"Время": "Time",
+"минут": "minutes",
+"Все истории": "All stories",
+"Все кейсы курса": "All course cases",
+"Настоящие ситуации из известных компаний. История и итог — реальные; люди, диалоги и часть цифр придуманы.": "Real situations from well-known companies. The story and outcome are real; the people, dialogues and some numbers are made up."
 };

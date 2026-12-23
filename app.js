@@ -864,41 +864,47 @@ const HOW = [
 const howList = () => `<div class="howlist">${HOW.map(([t, d], i) => `<div class="howrow"><span class="serif it">${['I', 'II', 'III', 'IV'][i]}</span><div><b>${t}</b><p>${d}</p></div></div>`).join('')}</div>`;
 
 function hub() {
-  const played = Object.keys(PROG).length;
-  const after = c => c.real ? REALS().indexOf(c) : SIMS(caseTrack(c)).indexOf(c);
-  const pathItem = c => {
-    const p = PROG[c.id], open = unlocked(c), cur = open && !p && nextCase().id === c.id;
-    return `<div class="card hln ${cur ? 'now' : ''} ${open ? '' : 'lk'}">
-      <span class="arch" style="${cur || !open ? '' : `background:${ARCH[(c.n - 1) % ARCH.length]}`}" aria-hidden="true">${CASE_EMOJI[c.id] || '💼'}</span>
-      <div class="hlt"><span class="label"><span>Кейс ${c.n}</span> · <span data-notr>${esc(c.company)}</span></span><span class="serif hq">${c.title}</span>
-        ${open ? `<p>${c.short}</p><div class="hmeta"><span>⏱ ~${c.minutes} <span>мин</span></span><span>${c.skill}</span></div>` : `<p>🔒 <span>откроется после кейса ${after(c)}</span></p>`}</div>
-      ${p ? `<div class="hgr"><span class="serif">${p.grade || '✓'}</span><button class="line-btn" data-case="${c.id}">Пройти заново</button></div>` : open ? `<button class="btn" data-case="${c.id}">Начать →</button>` : ''}
-    </div>`;
-  };
-  const archCard = (c, i) => {
-    const p = PROG[c.id], open = unlocked(c);
-    return `<div class="card hcc ${open ? '' : 'lk'}">${p && p.grade ? `<span class="hbadge serif">${p.grade}</span>` : ''}
-      <span class="arch" style="${open ? `background:${ARCH[i % ARCH.length]}` : ''}" aria-hidden="true">${CASE_EMOJI[c.id] || '💼'}</span>
-      <span class="label"><span data-notr>${esc(c.company)}</span> · ${c.year}</span><span class="serif hq">${c.title}</span>
-      ${open ? `<p>${c.short}</p><button class="${p ? 'line-btn' : 'btn'}" data-case="${c.id}">${p ? 'Пройти заново' : 'Начать кейс →'}</button>` : `<p>🔒 <span>откроется после кейса ${after(c)}</span></p>`}
-    </div>`;
-  };
   const sim = SIMS(TRACK), real = REALS(), isReal = TRACK !== 'project' && S.hubTab === 'real';
-  const done = l => l.filter(c => PROG[c.id]).length;
+  const list = isReal ? real : sim, done = l => l.filter(c => PROG[c.id]).length;
+  const after = c => c.real ? REALS().indexOf(c) : SIMS(caseTrack(c)).indexOf(c);
+  const nextOf = l => l.find(c => !PROG[c.id] && unlocked(c)) || l.find(c => unlocked(c)) || l[0];
+  const sel = list.find(c => c.id === S.hubSel) || nextOf(list), idx = list.indexOf(sel);
+  const p = PROG[sel.id], open = unlocked(sel), isNext = open && !p;
+  const tag = p ? `<span>Пройден</span> · <span>оценка</span> ${p.grade || '✓'}` : open ? (isReal ? 'Можно начать' : 'Следующий кейс') : '🔒 <span>Закрыт</span>';
+  const label = isReal ? `<span data-notr>${esc(sel.company)}</span> · ${sel.year}` : `<span>Кейс ${sel.n}</span> · <span data-notr>${esc(sel.company)}</span>`;
+  const team = (sel.cast || []).filter(id => PEOPLE[id]).map(id => `<span class="hppl">${av(id, 24)}<span>${esc(PEOPLE[id].name)}</span></span>`).join('');
+  const feat = `<section class="card hfeat ${open ? '' : 'lk'}">
+    <div class="hban" style="background:${open ? ARCH[idx % ARCH.length].replace('180deg', '135deg') : 'var(--panel2)'}"><span class="htag">${tag}</span><span class="hemo" aria-hidden="true">${CASE_EMOJI[sel.id] || '💼'}</span></div>
+    <span class="label">${label}</span>
+    <h2 class="serif hft">${sel.title}</h2>
+    <p class="hfd">${sel.short}</p>
+    <div class="hinfo">
+      <div><b>Навык</b><span>${sel.skill || '—'}</span></div>
+      <div><b>Время</b><span>~${sel.minutes || 15} <span>минут</span></span></div>
+      ${team ? `<div class="wide"><b>Команда</b><span class="hteam">${team}</span></div>` : ''}
+    </div>
+    ${open ? `<button class="${p ? 'line-btn' : 'btn'}" data-case="${sel.id}">${p ? 'Пройти заново' : 'Начать кейс →'}</button>` : `<p class="hlock">🔒 <span>откроется после кейса ${after(sel)}</span></p>`}
+  </section>`;
+  const rows = list.map((c, i) => {
+    const q = PROG[c.id], o = unlocked(c), cur = o && !q && nextOf(list).id === c.id;
+    return `<button class="hrow ${c.id === sel.id ? 'sel' : ''} ${o ? '' : 'lk'}" data-hsel="${c.id}" aria-pressed="${c.id === sel.id}">
+      <span class="hn">${String(i + 1).padStart(2, '0')}</span>
+      <span class="hic" style="${o ? `background:${ARCH[i % ARCH.length]}` : ''}" aria-hidden="true">${CASE_EMOJI[c.id] || '💼'}</span>
+      <span class="hrt"><b>${c.title}</b><small><span data-notr>${esc(c.company)}</span> · <span>${isReal ? c.year : c.skill}</span></small></span>
+      <span class="hrg ${q ? 'serif' : ''}">${q ? (q.grade || '✓') : o ? (cur ? '→' : '') : '🔒'}</span>
+    </button>`;
+  }).join('');
   return `<div class="pagein">
     <section class="hhero">
       <div class="hhl">
         <h1 class="serif hbig">${TRACK === 'project' ? '<span>Каждый проект —</span> <i class="holo">новая загадка</i>' : '<span>Каждая компания —</span> <i class="holo">новая загадка</i>'}</h1>
-        <p class="lead">${isReal ? 'Настоящие ситуации из продуктовых команд известных компаний. История и её итог — реальные; люди, диалоги и часть цифр придуманы.' : 'Найди причину проблемы и защити решение. Кейсы открываются по очереди.'}</p>
-        ${TRACK === 'project' ? '' : `<div class="hseg" role="tablist"><button role="tab" aria-selected="${!isReal}" class="${!isReal ? 'on' : ''}" data-hubtab="sim"><span>Симуляции</span> · <span>${done(sim)} из ${sim.length}</span></button><button role="tab" aria-selected="${isReal}" class="${isReal ? 'on' : ''}" data-hubtab="real"><span>Реальные истории</span> · <span>${done(real)} из ${real.length}</span></button></div>`}
+        <p class="lead">${isReal ? 'Настоящие ситуации из известных компаний. История и итог — реальные; люди, диалоги и часть цифр придуманы.' : 'Найди причину проблемы и защити решение. Кейсы открываются по очереди.'}</p>
       </div>
-      ${(() => { const l = isReal ? real : sim, d = done(l), left = l.filter(c => !PROG[c.id]).reduce((a, c) => a + (c.minutes || 15), 0), top = l.filter(c => PROG[c.id] && PROG[c.id].grade === 'S').length;
-        return `<div class="card hstats"><div class="hbar"><i style="width:${Math.round(d / l.length * 100)}%"></i></div>
-          <div class="hst"><b class="serif">${d}<small>/${l.length}</small></b><span>пройдено</span></div>
-          <div class="hst"><b class="serif">${top}</b><span>оценок S</span></div>
-          <div class="hst"><b class="serif">~${left}</b><span>минут осталось</span></div></div>`; })()}
+      ${TRACK === 'project' ? '' : `<div class="hseg" role="tablist"><button role="tab" aria-selected="${!isReal}" class="${!isReal ? 'on' : ''}" data-hubtab="sim"><span>Симуляции</span> · <span>${done(sim)} из ${sim.length}</span></button><button role="tab" aria-selected="${isReal}" class="${isReal ? 'on' : ''}" data-hubtab="real"><span>Реальные истории</span> · <span>${done(real)} из ${real.length}</span></button></div>`}
     </section>
-    ${isReal ? `<div class="hgrid">${real.map(archCard).join('')}</div>` : `<div class="hpath">${sim.map(pathItem).join('')}</div>`}
+    <div class="hlay">${feat}
+      <section class="card hlist"><div class="hlh"><span>${isReal ? 'Все истории' : 'Все кейсы курса'}</span><span><span>${done(list)} из ${list.length}</span> <span>пройдено</span></span></div>${rows}</section>
+    </div>
     <div class="card" style="margin-top:24px;padding:22px 26px;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap"><div style="display:flex;flex-direction:column;gap:4px"><span class="serif" style="font-size:20px">Скоро новые кейсы</span><span style="color:var(--soft);font-size:14px">Хочешь кейс о своей сфере? Напиши, какую проблему разобрать.</span></div><button class="line-btn" data-fb="open">Предложить кейс</button></div>
   </div>`;
 }
@@ -1507,7 +1513,8 @@ app.addEventListener('click', e => {
   if (d.lib) { S.tab = d.lib; S.q = ''; return go('library'); }
   if (d.event) { const e = eventOf()[d.event]; S.evDone = d.event; S.day = Math.min(maxDay(), S.day + e.days); S.evScore = e.score; track('case_event', S.caseId, { choice: d.event }); return render(); }
   if (d.diff) { S.diff = d.diff; store.set('becomepm-diff', d.diff); return render(); }
-  if (d.hubtab) { S.hubTab = d.hubtab; return render(); }
+  if (d.hubtab) { S.hubTab = d.hubtab; S.hubSel = null; return render(); }
+  if (d.hsel) { S.hubSel = d.hsel; render(); if (innerWidth <= 1060) { const f = document.querySelector('.hfeat'); if (f) f.scrollIntoView({ behavior: 'smooth', block: 'start' }); } return; }
   if (d.adays) { S.adminDays = +d.adays; loadAdmin().then(render); return; }
   if (b.hasAttribute('data-areload')) { loadAdmin().then(render); return; }
   if (d.track) { setTrack(d.track); return render(); }
