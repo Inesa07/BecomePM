@@ -5601,5 +5601,7 @@ window.BPM_EN = {
 "Хочешь кейс о своей сфере? Напиши, какую проблему разобрать.": "Want a case from your field? Tell us which problem to explore.",
 "Предложить кейс": "Suggest a case",
 "Настоящие ситуации из продуктовых команд известных компаний. История и её итог — реальные; люди, диалоги и часть цифр придуманы.": "Real situations from product teams at well-known companies. The story and its outcome are real; the people, dialogues and some numbers are made up.",
-"Начать кейс →": "Start case →"
+"Начать кейс →": "Start case →",
+"оценок S": "S grades",
+"минут осталось": "minutes left"
 };

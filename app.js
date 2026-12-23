@@ -887,9 +887,16 @@ function hub() {
   const done = l => l.filter(c => PROG[c.id]).length;
   return `<div class="pagein">
     <section class="hhero">
-      <h1 class="serif hbig">${TRACK === 'project' ? '<span>Каждый проект —</span> <i class="holo">новая загадка</i>' : '<span>Каждая компания —</span> <i class="holo">новая загадка</i>'}</h1>
-      <p class="lead">${isReal ? 'Настоящие ситуации из продуктовых команд известных компаний. История и её итог — реальные; люди, диалоги и часть цифр придуманы.' : 'Найди причину проблемы и защити решение. Кейсы открываются по очереди.'}</p>
-      ${TRACK === 'project' ? '' : `<div class="hseg" role="tablist"><button role="tab" aria-selected="${!isReal}" class="${!isReal ? 'on' : ''}" data-hubtab="sim"><span>Симуляции</span> · <span>${done(sim)} из ${sim.length}</span></button><button role="tab" aria-selected="${isReal}" class="${isReal ? 'on' : ''}" data-hubtab="real"><span>Реальные истории</span> · <span>${done(real)} из ${real.length}</span></button></div>`}
+      <div class="hhl">
+        <h1 class="serif hbig">${TRACK === 'project' ? '<span>Каждый проект —</span> <i class="holo">новая загадка</i>' : '<span>Каждая компания —</span> <i class="holo">новая загадка</i>'}</h1>
+        <p class="lead">${isReal ? 'Настоящие ситуации из продуктовых команд известных компаний. История и её итог — реальные; люди, диалоги и часть цифр придуманы.' : 'Найди причину проблемы и защити решение. Кейсы открываются по очереди.'}</p>
+        ${TRACK === 'project' ? '' : `<div class="hseg" role="tablist"><button role="tab" aria-selected="${!isReal}" class="${!isReal ? 'on' : ''}" data-hubtab="sim"><span>Симуляции</span> · <span>${done(sim)} из ${sim.length}</span></button><button role="tab" aria-selected="${isReal}" class="${isReal ? 'on' : ''}" data-hubtab="real"><span>Реальные истории</span> · <span>${done(real)} из ${real.length}</span></button></div>`}
+      </div>
+      ${(() => { const l = isReal ? real : sim, d = done(l), left = l.filter(c => !PROG[c.id]).reduce((a, c) => a + (c.minutes || 15), 0), top = l.filter(c => PROG[c.id] && PROG[c.id].grade === 'S').length;
+        return `<div class="card hstats"><div class="hbar"><i style="width:${Math.round(d / l.length * 100)}%"></i></div>
+          <div class="hst"><b class="serif">${d}<small>/${l.length}</small></b><span>пройдено</span></div>
+          <div class="hst"><b class="serif">${top}</b><span>оценок S</span></div>
+          <div class="hst"><b class="serif">~${left}</b><span>минут осталось</span></div></div>`; })()}
     </section>
     ${isReal ? `<div class="hgrid">${real.map(archCard).join('')}</div>` : `<div class="hpath">${sim.map(pathItem).join('')}</div>`}
     <div class="card" style="margin-top:24px;padding:22px 26px;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap"><div style="display:flex;flex-direction:column;gap:4px"><span class="serif" style="font-size:20px">Скоро новые кейсы</span><span style="color:var(--soft);font-size:14px">Хочешь кейс о своей сфере? Напиши, какую проблему разобрать.</span></div><button class="line-btn" data-fb="open">Предложить кейс</button></div>

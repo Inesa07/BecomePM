@@ -631,40 +631,45 @@ input:focus{outline:2px solid var(--amber);outline-offset:1px}
 :root[data-theme=aurora] .ws .nudge{background:rgba(255,255,255,.07);border-radius:18px;backdrop-filter:blur(14px)}
 
 /* ---------- cases page ---------- */
-.hhero{display:flex;flex-direction:column;gap:12px;padding:8px 0 26px}
-.hbig{margin:0;font-size:clamp(32px,4.6vw,54px);line-height:1.08}.hbig i{font-style:italic}
+.hhero{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:32px;align-items:end;padding:8px 0 28px}
+.hhl{display:flex;flex-direction:column;gap:12px;min-width:0}
+.hstats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:20px 22px}
+.hbar{grid-column:1/-1;height:6px;border-radius:99px;background:var(--panel2);overflow:hidden;margin-bottom:10px}.hbar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#FFC2DD,#C9B6FF,#9FF2E4)}
+.hst{display:flex;flex-direction:column;gap:2px}.hst b{font-size:30px;line-height:1.05;color:var(--ink);font-weight:500}.hst b small{font-size:16px;color:var(--soft)}.hst span{font-size:12.5px;color:var(--soft)}
+.hbig{margin:0;font-size:clamp(30px,3.6vw,48px);line-height:1.08}.hbig i{font-style:italic}
 .hseg{display:inline-flex;align-self:flex-start;gap:4px;padding:5px;border-radius:999px;background:var(--panel);border:1px solid var(--line);margin-top:8px;flex-wrap:wrap}
 .hseg button{border:0;background:none;padding:9px 18px;border-radius:999px;font-weight:600;font-size:15px;color:var(--soft);min-height:40px}
 .hseg button.on{background:var(--ink);color:var(--bg)}
-.hpath{position:relative;display:flex;flex-direction:column;gap:14px;max-width:1000px}
-.hpath::before{content:'';position:absolute;left:67px;top:40px;bottom:40px;width:2px;background:var(--line2)}
-.hln{position:relative;display:flex;align-items:center;gap:22px;padding:16px 22px}
-.hln .arch{width:90px;height:106px;font-size:42px;flex:none}
+.hpath{position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.hpath::before{display:none}
+.hln{position:relative;display:flex;align-items:center;gap:18px;padding:16px 20px}
+.hln .arch{width:66px;height:78px;font-size:32px;flex:none}
 .hlt{flex:1;display:flex;flex-direction:column;gap:4px;min-width:0}
-.hq{font-size:22px;line-height:1.25;color:var(--ink)}
+.hq{font-size:19px;line-height:1.3;color:var(--ink)}
 .hlt p,.hcc p{margin:2px 0 0;color:var(--soft);font-size:14px;line-height:1.5}
 .hmeta{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.hmeta>span{font-size:12px;font-weight:600;padding:5px 10px;border-radius:999px;background:var(--panel2);color:var(--soft)}
-.hgr{display:flex;flex-direction:column;align-items:center;gap:8px}.hgr .serif{font-size:40px;line-height:1;color:var(--ink)}.hgr .line-btn{font-size:13px;min-height:34px;padding:6px 14px}
+.hgr{display:flex;flex-direction:column;align-items:center;gap:8px}.hgr .serif{font-size:34px;line-height:1;color:var(--ink)}.hgr .line-btn{font-size:13px;min-height:34px;padding:6px 14px}
 .hln.now{border-color:color-mix(in srgb,var(--amber) 55%,var(--line));box-shadow:0 0 40px color-mix(in srgb,var(--amber) 14%,transparent)}
 .hln.lk,.hcc.lk{opacity:.5}
 .hln.lk .arch,.hcc.lk .arch{background:var(--panel2);box-shadow:none;filter:grayscale(.6)}
-.hgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:20px}
+.hgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:18px}
 .hcc{position:relative;padding:24px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px}
-.hcc .arch{width:104px;height:124px;font-size:50px;margin-bottom:12px}
-.hcc .hq{font-size:21px;margin:4px 0 4px}
+.hcc .arch{width:84px;height:100px;font-size:40px;margin-bottom:10px}
+.hcc .hq{font-size:19px;margin:4px 0 4px}
 .hcc .btn,.hcc .line-btn{margin-top:14px}
 .hbadge{position:absolute;right:16px;top:16px;font-size:22px;width:44px;height:44px;border-radius:14px;background:var(--panel2);display:grid;place-items:center;color:var(--ink)}
 :root[data-theme=aurora] .hseg{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.14)}
 :root[data-theme=aurora] .hseg button.on{background:#fff;color:#1A1333}
-:root[data-theme=aurora] .hpath::before{background:linear-gradient(#FFC2DD,#9FF2E4 30%,rgba(255,255,255,.12) 50%)}
+:root[data-theme=aurora] .hbar{background:rgba(255,255,255,.1)}
 :root[data-theme=aurora] .hmeta>span{background:rgba(255,255,255,.1)}
 :root[data-theme=aurora] .hln.now{background:rgba(255,255,255,.13);border-color:rgba(255,255,255,.38);box-shadow:none}
 :root[data-theme=aurora] .hln.lk .arch,:root[data-theme=aurora] .hcc.lk .arch{background:rgba(255,255,255,.12)}
+@media(max-width:1060px){.hhero{grid-template-columns:1fr;gap:20px}.hpath{grid-template-columns:1fr}}
 @media(max-width:640px){.hln{flex-wrap:wrap;gap:14px;padding:16px}.hln .arch{width:64px;height:76px;font-size:30px}.hpath::before{display:none}.hln{align-items:flex-start}.hseg{display:flex;width:100%}.hseg button{flex:1}.hln>.btn,.hgr{width:100%;flex-direction:row;justify-content:space-between}.hq{font-size:19px}}
 </style>
 <script>
 /* If the browser shows an old saved copy of the site, load the newest version automatically. */
-(function () { var V = '42';
+(function () { var V = '43';
   fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
     t = (t || '').trim(); var key = 'bpm-upd-' + t;
     try { if (t && t !== V && !sessionStorage.getItem(key)) { sessionStorage.setItem(key, '1'); location.replace(location.pathname + '?v=' + t); } } catch (e) {}
@@ -674,14 +679,14 @@ input:focus{outline:2px solid var(--amber);outline-offset:1px}
 <body>
 <div id="app"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="cases.js?v=42"></script>
-<script src="library.js?v=42"></script>
-<script src="daily.js?v=42"></script>
-<script src="stories.js?v=42"></script>
-<script src="stories_long.js?v=42"></script>
-<script src="practice.js?v=42"></script>
-<script src="interview.js?v=42"></script>
-<script src="en.js?v=42"></script>
-<script src="app.js?v=42"></script>
+<script src="cases.js?v=43"></script>
+<script src="library.js?v=43"></script>
+<script src="daily.js?v=43"></script>
+<script src="stories.js?v=43"></script>
+<script src="stories_long.js?v=43"></script>
+<script src="practice.js?v=43"></script>
+<script src="interview.js?v=43"></script>
+<script src="en.js?v=43"></script>
+<script src="app.js?v=43"></script>
 </body>
 </html>
