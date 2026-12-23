@@ -117,7 +117,7 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--amber);outline-offs
 .step{animation:fadeIn .4s ease-out}
 @keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @media(max-width:760px){.how{grid-template-columns:minmax(0,1fr)}}
-.modal-bg{position:fixed;inset:0;z-index:20;background:rgba(5,9,10,.72);display:grid;place-items:center;padding:16px;animation:fadeIn .25s ease-out}
+.modal-bg{position:fixed;inset:0;z-index:40;background:rgba(5,9,10,.72);display:grid;place-items:center;padding:16px;animation:fadeIn .25s ease-out}
 .modal{position:relative;width:min(420px,100%);padding:28px;display:flex;flex-direction:column;gap:16px;background:var(--panel);border-color:var(--line2);box-shadow:0 40px 80px rgba(0,0,0,.6)}
 input:focus{outline:2px solid var(--amber);outline-offset:1px}
 .back{align-self:flex-start;background:none;border:0;color:var(--soft);font-size:14px;padding:14px 0 0;min-height:44px}
@@ -668,10 +668,39 @@ input:focus{outline:2px solid var(--amber);outline-offset:1px}
 :root[data-theme=aurora] .hic{background:rgba(255,255,255,.08)}
 @media(max-width:1060px){.hlay{grid-template-columns:1fr}.hfeat{position:static}}
 @media(max-width:640px){.hfeat{padding:20px}.hban{height:150px}.hemo{font-size:64px}.hft{font-size:24px}.hseg{display:flex;width:100%}.hseg button{flex:1}.hinfo{grid-template-columns:1fr}.hrow{gap:10px;padding:10px}}
+
+/* ---------- library reader ---------- */
+.llay{display:grid;grid-template-columns:380px minmax(0,1fr);gap:24px;align-items:start}
+.lside{padding:14px;display:flex;flex-direction:column;gap:10px;position:sticky;top:20px;max-height:calc(100vh - 40px)}
+.lchips button{min-height:34px;padding:6px 12px}
+.llist{overflow:auto;margin:0 -4px;padding:0 4px;scrollbar-width:thin}
+.lrow{width:100%;display:grid;grid-template-columns:42px minmax(0,1fr);gap:12px;align-items:center;padding:9px 10px;border-radius:14px;border:0;background:none;color:var(--ink);text-align:left;font:inherit;cursor:pointer}
+.lrow:hover{background:var(--panel2)}.lrow.sel{background:color-mix(in srgb,var(--ink) 11%,transparent)}
+.llogo{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-family:Lora,Georgia,serif;font-size:20px;font-weight:600;color:#1A1333}
+.lrt{display:flex;flex-direction:column;gap:2px;min-width:0}.lrt b{font-weight:600;font-size:15px}
+.lrt small{font-size:12.5px;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lrt .win{color:var(--teal)}.lrt .fail{color:var(--rose)}
+.lread{padding:40px 48px;display:flex;flex-direction:column;gap:6px;min-height:560px}
+.lname{margin:6px 0 0;font-size:clamp(38px,4.4vw,56px);line-height:1.05;color:var(--ink)}
+.lsub{margin:0;font-style:italic;font-size:21px;color:var(--soft)}
+.lrsteps{display:flex;flex-direction:row;gap:6px;margin:22px 0 18px}
+.lrsteps button{flex:1 1 0;width:auto;border:0;padding:11px 8px;border-radius:12px;background:var(--panel2);color:var(--soft);font-weight:600;font-size:14px;min-height:42px}
+.lrsteps button.on{background:var(--ink);color:var(--bg)}
+.lbody{display:flex;flex-direction:column;gap:14px;max-width:740px}.lbody p{margin:0;font-size:17px;line-height:1.75;color:var(--body)}
+.llesson{margin:20px 0 6px;padding:18px 22px;transform:rotate(-.5deg);max-width:700px;display:flex;flex-direction:column;gap:6px}.llesson .serif{font-size:20px}
+.lread .stq{margin-top:12px;max-width:700px}
+.lnav{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:auto;padding-top:26px;flex-wrap:wrap}
+.lmin{color:var(--soft);font-size:14px}
+.lprin{grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr))}
+.lpn{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;color:#1A1333;font-size:21px}
+:root[data-theme=aurora] .lrow:hover,:root[data-theme=aurora] .lrsteps button{background:rgba(255,255,255,.07)}
+:root[data-theme=aurora] .lrow.sel{background:rgba(255,255,255,.13)}
+:root[data-theme=aurora] .lrsteps button.on{background:#fff;color:#1A1333}
+@media(max-width:1060px){.llay{grid-template-columns:1fr}.lread{display:none}.lside{position:static;max-height:none}.llist{overflow:visible}}
 </style>
 <script>
 /* If the browser shows an old saved copy of the site, load the newest version automatically. */
-(function () { var V = '44';
+(function () { var V = '45';
   fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
     t = (t || '').trim(); var key = 'bpm-upd-' + t;
     try { if (t && t !== V && !sessionStorage.getItem(key)) { sessionStorage.setItem(key, '1'); location.replace(location.pathname + '?v=' + t); } } catch (e) {}
@@ -681,14 +710,14 @@ input:focus{outline:2px solid var(--amber);outline-offset:1px}
 <body>
 <div id="app"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="cases.js?v=44"></script>
-<script src="library.js?v=44"></script>
-<script src="daily.js?v=44"></script>
-<script src="stories.js?v=44"></script>
-<script src="stories_long.js?v=44"></script>
-<script src="practice.js?v=44"></script>
-<script src="interview.js?v=44"></script>
-<script src="en.js?v=44"></script>
-<script src="app.js?v=44"></script>
+<script src="cases.js?v=45"></script>
+<script src="library.js?v=45"></script>
+<script src="daily.js?v=45"></script>
+<script src="stories.js?v=45"></script>
+<script src="stories_long.js?v=45"></script>
+<script src="practice.js?v=45"></script>
+<script src="interview.js?v=45"></script>
+<script src="en.js?v=45"></script>
+<script src="app.js?v=45"></script>
 </body>
 </html>

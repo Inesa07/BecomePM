@@ -1002,13 +1002,36 @@ function dictionary() {
     <div class="chips"><button class="${!grp ? 'on' : ''}" data-dgroup="">Все · ${WORDS().length}</button><button class="${grp === 'later' ? 'on' : ''}" data-dgroup="later">★ <span>Учить позже</span> · <span>${LATER.length}</span></button>${groups.map(g => `<button class="${grp === g ? 'on' : ''}" data-dgroup="${g}">${g}</button>`).join('')}</div></div>
     <div class="wlist card">${items.map(row).join('') || (grp === 'later' ? '<p style="color:var(--mute);padding:20px;margin:0;line-height:1.6">Список «Учить позже» пока пуст. Открой слово и нажми «☆ Учить позже» — или отметь слова в тесте.</p>' : '<p style="color:var(--mute);padding:20px;margin:0">Ничего не нашлось. Попробуй другое слово.</p>')}</div>`;
 }
+const LOGO = ['linear-gradient(180deg,#5FD3A3,#2FA67A)', 'linear-gradient(180deg,#F59BC2,#D9608F)', 'linear-gradient(180deg,#8FB8FF,#5B7FE0)', 'linear-gradient(180deg,#FFD78A,#E9A93C)', 'linear-gradient(180deg,#C5B2FF,#8F72E8)', 'linear-gradient(180deg,#9FE3F2,#3FA9C4)'];
 function storiesPage() {
   const f = S.sfilter || 'all', q = (S.q || '').toLowerCase();
   const wins = STORIES.filter(x => x.kind === 'win').length;
   const list = STORIES.map((x, i) => [x, i]).filter(([x]) => (f === 'all' || x.kind === f) && (!q || (x.name + ' ' + x.title + ' ' + x.area).toLowerCase().includes(q)));
-  return `<div class="dicttools"><label class="search"><span class="sr">Поиск по историям</span><input id="libq" type="search" placeholder="Найти компанию: Netflix, Airbnb…" value="${esc(S.q || '')}"></label>
-    <div class="chips"><button class="${f === 'all' ? 'on' : ''}" data-sfilter="all">Все · ${STORIES.length}</button><button class="${f === 'win' ? 'on' : ''}" data-sfilter="win">Успехи · ${wins}</button><button class="${f === 'fail' ? 'on' : ''}" data-sfilter="fail">Провалы · ${STORIES.length - wins}</button></div></div>
-    <div class="stgrid">${list.map(([x, i]) => `<button class="card sttile" data-story="${i}"><span class="stbadge ${x.kind}"><span>${x.kind === 'win' ? 'Успех' : 'Провал'}</span> · ${x.year}</span><span class="serif stname">${x.name}</span><span class="sttitle">${x.title}</span><span class="starea"><span>${x.area}</span>${LONG()[x.name] ? ' · <b class="stlong">подробная история</b>' : ''}</span></button>`).join('') || '<p style="color:var(--mute)">Ничего не нашлось.</p>'}</div>`;
+  const si = list.some(([, i]) => i === S.lsel) ? S.lsel : (list[0] ? list[0][1] : null);
+  const rows = list.map(([x, i]) => `<button class="lrow ${i === si ? 'sel' : ''}" data-lsel="${i}" aria-pressed="${i === si}"><span class="llogo" style="background:${LOGO[i % LOGO.length]}" aria-hidden="true">${esc(x.name[0])}</span><span class="lrt"><b data-notr>${esc(x.name)}</b><small><span class="${x.kind}">${x.kind === 'win' ? 'Успех' : 'Провал'}</span> · ${x.year} · <span>${x.title}</span></small></span></button>`).join('') || '<p style="color:var(--mute);padding:14px;margin:0">Ничего не нашлось.</p>';
+  return `<div class="llay">
+    <aside class="card lside"><label class="search"><span class="sr">Поиск по историям</span><input id="libq" type="search" placeholder="Найти компанию: Netflix, Airbnb…" value="${esc(S.q || '')}"></label>
+      <div class="chips lchips"><button class="${f === 'all' ? 'on' : ''}" data-sfilter="all">Все · ${STORIES.length}</button><button class="${f === 'win' ? 'on' : ''}" data-sfilter="win">Успехи · ${wins}</button><button class="${f === 'fail' ? 'on' : ''}" data-sfilter="fail">Провалы · ${STORIES.length - wins}</button></div>
+      <div class="llist">${rows}</div></aside>
+    ${si == null ? '' : storyReader(si)}
+  </div>`;
+}
+function storyReader(i) {
+  const x = STORIES[i], pages = storyPages(x), pg = Math.min(S.spage || 0, pages.length - 1), p = pages[pg], n = STORIES.length, next = STORIES[(i + 1) % n];
+  const words = pages.reduce((a, q) => a + q.paras.join(' ').split(/\s+/).length, 0), mins = Math.max(1, Math.round(words / 170));
+  return `<article class="card lread" id="lread">
+    <span class="stbadge ${x.kind}"><span>${x.kind === 'win' ? 'Успех' : 'Провал'}</span> · ${x.year} · <span>${x.area}</span></span>
+    <h2 class="serif lname" data-notr>${esc(x.name)}</h2>
+    <p class="serif lsub">${x.title}</p>
+    <div class="lrsteps" role="tablist">${pages.map((q, k) => `<button role="tab" aria-selected="${k === pg}" class="${k === pg ? 'on' : ''}" data-spage="${k}">${k + 1} · <span>${k === pages.length - 1 ? 'Итог и урок' : q.label}</span></button>`).join('')}</div>
+    <div class="lbody">${p.paras.map(t => `<p>${t}</p>`).join('')}</div>
+    ${p.last ? `<div class="ins llesson"><span class="label">Урок для продакта</span><span class="serif">${x.lesson}</span></div>
+      ${p.question ? `<div class="stq"><span class="label" style="color:var(--teal)">А что бы сделала ты?</span><p>${p.question}</p></div>` : ''}` : ''}
+    <div class="lnav">
+      ${pg > 0 ? `<button class="line-btn" data-spage="${pg - 1}">← Назад</button>` : `<span class="lmin">≈ ${mins} <span>мин чтения</span></span>`}
+      ${p.last ? `<button class="btn" data-lsel="${(i + 1) % n}"><span>Следующая:</span> <span data-notr>${esc(next.name)}</span> →</button>` : `<button class="btn" data-spage="${pg + 1}"><span>Дальше:</span> <span>${pg + 1 === pages.length - 1 ? 'итог' : pages[pg + 1].label.toLowerCase()}</span> →</button>`}
+    </div>
+  </article>`;
 }
 const LONG = () => window.BPM_STORY_LONG || {};
 function storyPages(x) {
@@ -1296,10 +1319,15 @@ function library() {
   const leads = { glossary:'Главные слова продакт-менеджера простым языком. Нажми на слово, чтобы прочитать объяснение и пример, или тренируйся на карточках.', principles:'Это не правила из учебника, а привычки мышления. Они помогают в любом кейсе — и в настоящей работе.', stories:'Реальные истории компаний. Нажми на карточку, чтобы прочитать, что случилось и чему это учит продакта.' };
   let body = '';
   if (tab === 'glossary') body = dictionary();
-  if (tab === 'principles') body = `<div class="glossary">${PRINCIPLES.map((p, i) => `<article class="card term"><span class="serif it" style="color:var(--amber);font-size:24px">${i + 1}</span><span class="serif" style="font-size:21px">${p.t}</span><p style="margin:0;color:var(--soft);line-height:1.65">${p.d}</p></article>`).join('')}</div>`;
+  if (tab === 'principles') body = `<div class="glossary lprin">${PRINCIPLES.map((p, i) => `<article class="card term"><span class="lpn serif" style="background:${LOGO[i % LOGO.length]}">${i + 1}</span><span class="serif" style="font-size:21px">${p.t}</span><p style="margin:0;color:var(--soft);line-height:1.65">${p.d}</p></article>`).join('')}</div>`;
   if (tab === 'stories') body = storiesPage();
+  const seg = tab !== 'glossary' ? `<div class="hseg" role="tablist"><button role="tab" aria-selected="${tab === 'stories'}" class="${tab === 'stories' ? 'on' : ''}" data-lib="stories"><span>Истории продуктов</span> · ${STORIES.length}</button><button role="tab" aria-selected="${tab === 'principles'}" class="${tab === 'principles' ? 'on' : ''}" data-lib="principles">Мышление продакта</button></div>` : '';
+  if (tab !== 'glossary') return `<div class="pagein">
+    <section class="hhero"><div class="hhl"><h1 class="serif hbig">${tab === 'stories' ? '<span>Истории, которые</span> <i class="holo">учат думать</i>' : '<span>Привычки, которые</span> <i class="holo">делают продакта</i>'}</h1>
+      <p class="lead">${tab === 'stories' ? 'Реальные успехи и провалы компаний — и чему они учат продакта.' : leads.principles}</p></div>${seg}</section>
+    ${body}
+  </div>`;
   return `<div class="pagein">
-    ${tab !== 'glossary' ? `<div class="seg" role="tablist" style="margin-bottom:18px"><button role="tab" aria-selected="${tab === 'stories'}" class="${tab === 'stories' ? 'on' : ''}" data-lib="stories">Истории продуктов</button><button role="tab" aria-selected="${tab === 'principles'}" class="${tab === 'principles' ? 'on' : ''}" data-lib="principles">Мышление продакта</button></div>` : ''}
     <h1 class="serif pageh">${titles[tab]}</h1>
     <p class="lead" style="margin:0 0 22px;max-width:760px">${leads[tab]}</p>
     <div>${body}</div>
@@ -1540,9 +1568,10 @@ app.addEventListener('click', e => {
   if (d.popt) { const t = practiceTask(); S.pchoice = d.popt; practiceFinish(d.popt === t.right ? 1 : 0); return render(); }
   if (d.nav === 'library') { S.tab = S.tab === 'principles' ? 'principles' : 'stories'; S.q = ''; return go('library'); }
   if (d.nav) { if (d.nav === 'real' || d.nav === 'hub') { S.hubTab = d.nav === 'real' ? 'real' : 'sim'; return go('hub'); } if (d.nav === 'learn') { S.tab = 'glossary'; S.gmode = 'train'; S.q = ''; return go('library'); } if (['glossary', 'principles', 'stories'].includes(d.nav)) { S.tab = d.nav; S.q = ''; if (d.nav === 'glossary') S.gmode = 'list'; return go('library'); } S.flip = false; if (d.nav === 'practice') { S.pi = null; S.pdone = false; } return go(d.nav); }
-  if (d.spage != null) { S.spage = +d.spage; render(); const m = app.querySelector('.storymodal'); if (m) m.scrollTop = 0; return; }
+  if (d.spage != null) { S.spage = +d.spage; render(); const m = app.querySelector('.storymodal'); if (m) m.scrollTop = 0; const r = document.getElementById('lread'); if (!m && r && r.getBoundingClientRect().top < 0) r.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
   if (d.story != null && d.story !== '') { S.story = d.story === 'close' ? null : +d.story; S.spage = 0; render(); const m = app.querySelector('.storymodal'); if (m) m.scrollTop = 0; return; }
-  if (d.sfilter) { S.sfilter = d.sfilter; return render(); }
+  if (d.sfilter) { S.sfilter = d.sfilter; S.spage = 0; return render(); }
+  if (d.lsel != null && d.lsel !== '') { const k = +d.lsel; S.spage = 0; if (innerWidth <= 1060) { S.story = k; render(); const m = app.querySelector('.storymodal'); if (m) m.scrollTop = 0; return; } S.lsel = k; render(); const r = document.getElementById('lread'); if (r && r.getBoundingClientRect().top < 0) r.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
   if (d.gmode) { S.gmode = d.gmode; S.flip = false; if (d.gmode === 'quiz') S.qz = null; return render(); }
   if (d.qsrc) { S.qsrc = d.qsrc; return render(); }
   if (b.hasAttribute('data-qstart')) { quizStart(); return render(); }

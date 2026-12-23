@@ -5613,5 +5613,16 @@ window.BPM_EN = {
 "минут": "minutes",
 "Все истории": "All stories",
 "Все кейсы курса": "All course cases",
-"Настоящие ситуации из известных компаний. История и итог — реальные; люди, диалоги и часть цифр придуманы.": "Real situations from well-known companies. The story and outcome are real; the people, dialogues and some numbers are made up."
+"Настоящие ситуации из известных компаний. История и итог — реальные; люди, диалоги и часть цифр придуманы.": "Real situations from well-known companies. The story and outcome are real; the people, dialogues and some numbers are made up.",
+"Истории, которые": "Stories that",
+"учат думать": "teach you to think",
+"Привычки, которые": "Habits that",
+"делают продакта": "make a product manager",
+"Реальные успехи и провалы компаний — и чему они учат продакта.": "Real company successes and failures — and what they teach a PM.",
+"Итог и урок": "Outcome and lesson",
+"мин чтения": "min read",
+"Дальше:": "Next:",
+"итог": "outcome",
+"решение": "decision",
+"Урок для продакта": "Lesson for a PM"
 };
