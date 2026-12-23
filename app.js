@@ -35,6 +35,7 @@ const SOURCES = [
 const SRC = Object.fromEntries(SOURCES.map(s => [s.id, s]));
 /* a case may rename a source (e.g. project cases interview the team, not users) */
 const srcOf = id => Object.assign({}, SRC[id], ((CASES.find(c => c.id === S.caseId) || {}).srcText || {})[id]);
+const SRC_ICON = { overview:'📋', analytics:'📊', users:'🎤', support:'🎧', team:'💬', ceo:'👔' };
 const srcList = () => SOURCES.map(s => srcOf(s.id));
 const LEVELS = [[0, 'Стажёр'], [150, 'Младший продакт'], [320, 'Продакт'], [520, 'Старший продакт'], [800, 'Head of Product']];
 const ORDER = 'SABCD';
@@ -351,7 +352,7 @@ function chart(ch) {
 function topBar() {
   const c = C(), lv = level();
   return `<div style="display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap">
-    <div style="display:flex;flex-direction:column;gap:3px"><span style="font-size:12px;color:var(--mute)">Кейс ${c.n} · ${c.company}</span><span class="serif" style="font-size:20px">${c.title}</span></div>
+    <div style="display:flex;flex-direction:column;gap:3px"><span style="font-size:12px;color:var(--mute)">Кейс ${c.n} · ${c.company}</span><span class="serif wtitle" style="font-size:20px">${c.title}</span></div>
     <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">
       <div style="display:flex;flex-direction:column;gap:6px;min-width:130px"><span style="font-size:12px;color:var(--mute)">День <b style="color:var(--ink)">${S.day}</b> из ${maxDay()}</span><div class="bar"><i style="width:${S.day / maxDay() * 100}%"></i></div></div>
       <div style="display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:999px;padding:5px 14px 5px 5px">${av('me', 28)}<div style="display:flex;flex-direction:column;gap:4px"><span style="font-size:12px"><b>Ур. ${lv.n}</b> <span style="color:var(--mute)">· ${lv.name}</span></span><div class="bar" style="width:110px"><i style="width:${levelPct()}%"></i></div></div></div>
@@ -440,7 +441,7 @@ function mentorTip() {
 }
 function work() {
   const c = C();
-  const nav = srcList().map(s => `<button class="src ${S.src === s.id ? 'on' : ''}" data-src="${s.id}"><span class="dot" style="background:${s.color}"></span><span>${s.label}</span><small>${s.id === 'overview' || S.opened[s.id] ? '' : s.id === 'users' ? '1 день / чел.' : s.cost ? s.cost + ' день' : 'бесплатно'}</small></button>`).join('');
+  const nav = srcList().map(s => `<button class="src ${S.src === s.id ? 'on' : ''}" data-src="${s.id}"><span class="dot" style="background:${s.color}"></span><span class="sico" aria-hidden="true">${SRC_ICON[s.id] || '•'}</span><span>${s.label}</span><small>${s.id === 'overview' || S.opened[s.id] ? '' : s.id === 'users' ? '1 день / чел.' : s.cost ? s.cost + ' день' : 'бесплатно'}</small></button>`).join('');
   const nudge = S.day >= 10 ? `<div class="nudge">${av(c.ceo, 30)}<span style="font-size:14px"><b>${c.ceoName}:</b> <span style="color:var(--soft)">«${S.day >= 15 ? c.nudges[1] : c.nudges[0]}»</span></span></div>` : '';
   const warn = S.warn ? `<div class="nudge" style="border-color:var(--rose)"><span style="color:var(--rose);font-size:14px">${S.warn}</span></div>` : '';
   const toast = S.last ? `<div class="toast" role="status">${SPARK}<span><b>Инсайт сохранён.</b> <span style="color:var(--soft)">${c.ins[S.last].text}</span></span><b style="color:var(--amber);white-space:nowrap">+10 опыта</b></div>` : '';
@@ -450,7 +451,7 @@ function work() {
       <span class="label hide-m" style="padding:6px 10px">Источники</span>${nav}
       <div class="hide-m" style="margin-top:auto;display:flex;flex-direction:column;gap:8px"><button class="line-btn" data-lib="glossary" style="font-size:13px">${TRACK === 'project' ? 'Словарь проджекта' : 'Словарь продакта'}</button><button class="line-btn" data-help="open" style="font-size:13px">Как играть</button><button class="line-btn" data-fb="open" style="font-size:13px">Идея или проблема?</button><button class="line-btn" data-go="hub" style="font-size:13px">← Все кейсы</button></div>
     </nav>
-    <main class="main">${topBar()}${mentorTip()}${nudge}${warn}${sourceView()}</main>
+    <main class="main">${topBar()}${mentorTip()}${nudge}${warn}<div class="sheet">${sourceView()}</div></main>
     <aside class="aside">${insightsPanel()}</aside>
   </div>${toast}`;
 }
@@ -793,25 +794,43 @@ function ladderCard() {
   const lv = level(), left = Math.max(0, lv.to - XP);
   return `<button class="card hcard ladder" data-nav="path"><span class="label">Карьерная лестница</span><span class="lsteps">${LEVELS.map((l, i) => [l, i]).reverse().map(([l, i]) => `<span class="lstep ${i + 1 < lv.n ? 'd' : i + 1 === lv.n ? 'now' : ''}"><i></i><span>${l[1]}</span>${i + 1 === lv.n && i < LEVELS.length - 1 ? `<em>ещё ${left} опыта</em>` : ''}</span>`).join('')}</span></button>`;
 }
+const ARCH = ['linear-gradient(180deg,#5FD3A3,#2FA67A)', 'linear-gradient(180deg,#F59BC2,#D9608F)', 'linear-gradient(180deg,#8FB8FF,#5B7FE0)', 'linear-gradient(180deg,#FFD78A,#E9A93C)', 'linear-gradient(180deg,#C5B2FF,#8F72E8)', 'linear-gradient(180deg,#9FE3F2,#3FA9C4)'];
+function greetWord() { const h = new Date().getHours(); return h < 5 ? 'Доброй ночи' : h < 12 ? 'Доброе утро' : h < 18 ? 'Добрый день' : 'Добрый вечер'; }
 function home() {
-  const st = courseStats(TRACK), list = SIMS(TRACK), done = list.filter(c => PROG[c.id]).length;
-  const tiles = [
-    ['practice', '#C8F0DD', '✅', 'Практика', `<span>${st.tdone} из ${st.tasks}</span>`, 'Задачи на 2 минуты'],
-    ['glossary', '#CDE8FF', '📖', 'Словарь', `<span>${st.known} из ${st.words}</span>`, LATER.length ? `<span>«Учить позже»:</span> <span>${LATER.length}</span>` : 'Слова простым языком'],
-    ['mock', '#E3DBFF', '💬', 'Собеседование', 'С ИИ', 'Ответь и получи оценку']
-  ];
-  return `<div class="pagein homegrid">
-    <div class="hmain">
-      <div class="hhead"><div><h1 class="pageh" style="margin:0">${TRACK === 'project' ? 'Твоя карьера проджекта' : 'Твоя карьера продакта'}</h1><p class="lead" style="margin:6px 0 0">${TRACK === 'project' ? 'Каждая компания — новый проект. Пройди все, чтобы вести проекты любой сложности.' : 'Каждая компания — новый кейс. Пройди все, чтобы стать Head of Product.'}</p></div><button class="line-btn" data-go="hub"><span>Все кейсы</span> · <span>${done} из ${list.length}</span></button></div>
-      ${caseMap()}
+  const list = SIMS(TRACK), cur = nextCase(), allDone = list.every(c => PROG[c.id]), any = list.some(c => PROG[c.id]);
+  const done = list.filter(c => PROG[c.id]).length, name = user && user.name && user.name !== (user.email || '').split('@')[0] ? user.name.split(' ')[0] : '';
+  const ci = allDone ? list.length - 1 : list.indexOf(cur);
+  let start = Math.max(0, ci - 3), end = Math.min(list.length, start + 6); start = Math.max(0, end - 6);
+  const win = list.slice(start, end);
+  const lead = !any ? `<span>Начни с первой компании — это займёт около 15 минут.</span>` : allDone ? `<span>Все кейсы курса пройдены! Загляни в реальные истории или в практику.</span>` : `<span>Ты прошла</span> <b>${done}</b> <span>из</span> <b>${list.length}</b> <span>компаний. Следующая ждёт тебя.</span>`;
+  const btn = !any ? `<button class="btn" data-go="start">Начать →</button>` : allDone ? `<button class="btn" data-nav="${TRACK === 'project' ? 'practice' : 'real'}">${TRACK === 'project' ? 'К практике' : 'Реальные кейсы'} →</button>` : `<button class="btn" data-case="${cur.id}">Продолжить →</button>`;
+  const shown = allDone ? list[list.length - 1] : cur;
+  const node = (c, i) => {
+    const d = !!PROG[c.id], isCur = !allDone && c === cur, open = d || isCur || unlocked(c);
+    return `${i ? `<span class="aln ${d || isCur ? '' : 'off'}"></span>` : ''}<button class="anode ${open ? '' : 'lk'}" ${open ? `data-case="${c.id}"` : 'disabled'} aria-label="${esc(c.company)}"><span class="arch" style="${isCur || !open ? '' : `background:${ARCH[(c.n - 1) % ARCH.length]}`}" aria-hidden="true">${CASE_EMOJI[c.id] || '💼'}</span>${isCur ? `<b data-notr>${esc(c.company)}</b>` : `<span data-notr>${esc(c.company)}</span>`}${d && PROG[c.id].grade ? `<span class="gr">${PROG[c.id].grade}</span>` : ''}</button>`;
+  };
+  const dd = dailyDone(), st = dailyStreak();
+  return `<div class="pagein">
+    <div class="atop">
+      <div>
+        <div class="ahello"><span>${greetWord()}</span>${name ? `, <span data-notr>${esc(name)}</span>` : ''}</div>
+        <h1 class="abig">${TRACK === 'project' ? '<span>Думай как</span><br><span class="holo">проджект.</span>' : '<span>Думай как</span><br><span class="holo">продакт.</span>'}</h1>
+        <p class="alead">${lead}</p>
+        <div class="apills">
+          <button class="apill ${dd ? '' : 'hot'}" data-nav="daily">🎯 <span>${dd ? (st ? `Серия: ${st}` : 'Задача дня ✓') : 'Задача дня · 1 мин'}</span></button>
+          <button class="apill" data-nav="practice">✅ <span>Практика</span></button>
+          <button class="apill" data-lib="glossary">📖 <span>${LATER.length ? `Повторить слов: ${LATER.length}` : 'Словарь'}</span></button>
+        </div>
+        ${!user && (Object.keys(PROG).length || XP > 0) ? '<p class="asave"><button class="navlink" data-auth="signup" style="padding:0;min-height:0;color:var(--amber)">Войди</button>, <span>чтобы не потерять прогресс.</span></p>' : ''}
+      </div>
+      <section class="card acont">
+        <span class="arch" aria-hidden="true">${CASE_EMOJI[shown.id] || '💼'}</span>
+        <span class="label"><span>Кейс ${shown.n}</span> · <span data-notr>${esc(shown.company)}</span></span>
+        <p class="q">${shown.title}</p>
+        ${btn}
+      </section>
     </div>
-    <aside class="hside">
-      ${veraCard()}
-      ${dailyHomeCard()}
-      ${ladderCard()}
-      ${!user && (Object.keys(PROG).length || XP > 0) ? '<button class="card hcard savecard" data-auth="signup"><b>Сохрани прогресс</b><span>Без аккаунта он исчезнет, когда закроешь сайт.</span></button>' : ''}
-    </aside>
-      <div class="htiles">${tiles.map(([k, bg, e, t, big, sub]) => `<button class="htile" style="background:${bg}" ${k === 'glossary' ? 'data-lib="glossary"' : `data-nav="${k}"`}><span class="label">${t}</span><b>${big}</b><small>${sub}</small><span class="hemo" aria-hidden="true">${e}</span></button>`).join('')}</div>
+    <div class="card astrip" aria-label="Твой путь">${win.map(node).join('')}</div>
   </div>`;
 }
 
@@ -1352,8 +1371,8 @@ function translateDom(root) {
   nodes.forEach(n => { if (n.parentNode && n.parentNode.closest('textarea,[data-notr]')) return; const v = trText(n.nodeValue).replace(/«/g, '“').replace(/»/g, '”'); if (v !== n.nodeValue) n.nodeValue = v; });
   root.querySelectorAll('[placeholder],[aria-label],[title]').forEach(el => ['placeholder', 'aria-label', 'title'].forEach(a => { const v = el.getAttribute(a); if (v) el.setAttribute(a, trText(v)); }));
 }
-const THEMES = [['pastel', 'Пастель', '#FFFBF5', '#FF7A59'], ['night', 'Ночь', '#0D1416', '#F2B56B'], ['midnight', 'Полночь', '#0A0D13', '#9DBBF5'], ['graphite', 'Графит', '#000000', '#EDEDED'], ['dusk', 'Сумерки', '#110F1C', '#C4B5FD'], ['forest', 'Лес', '#0C1410', '#A8D5A2'], ['morning', 'Утро', '#F6F2EA', '#B5562F']];
-let THEME = (() => { try { return localStorage.getItem('becomepm-theme') || 'pastel'; } catch (e) { return 'pastel'; } })();
+const THEMES = [['aurora', 'Сияние', '#0E0B1F', '#F5A57E'], ['pastel', 'Пастель', '#FFFBF5', '#FF7A59'], ['night', 'Ночь', '#0D1416', '#F2B56B'], ['midnight', 'Полночь', '#0A0D13', '#9DBBF5'], ['graphite', 'Графит', '#000000', '#EDEDED'], ['dusk', 'Сумерки', '#110F1C', '#C4B5FD'], ['forest', 'Лес', '#0C1410', '#A8D5A2'], ['morning', 'Утро', '#F6F2EA', '#B5562F']];
+let THEME = (() => { try { return localStorage.getItem('becomepm-theme') || 'aurora'; } catch (e) { return 'aurora'; } })();
 function setTheme(t) { THEME = t; try { localStorage.setItem('becomepm-theme', t); } catch (e) {} if (t === 'night') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', t); }
 const themePick = () => `<div class="themewrap"><button class="themebtn" data-themeopen aria-expanded="${!!S.themeOpen}"><i aria-hidden="true"></i><span>Тема</span></button>${S.themeOpen ? `<div class="themepop" role="dialog" aria-label="Тема оформления"><span class="label">Тема оформления</span><div class="themegrid">${THEMES.map(([k, n, bg, ac]) => `<button class="${THEME === k ? 'on' : ''}" data-theme="${k}"><b style="background:linear-gradient(135deg,${bg} 0 55%,${ac} 55%)"></b><span>${n}</span></button>`).join('')}</div><span class="label" style="margin-top:6px">Язык</span>${langSwitch()}</div>` : ''}</div>`;
 const langSwitch = () => `<div class="lang" role="group" aria-label="Язык"><button class="${LANG === 'ru' ? 'on' : ''}" data-lang="ru" data-notr>RU</button><button class="${LANG === 'en' ? 'on' : ''}" data-lang="en" data-notr>EN</button></div>`;

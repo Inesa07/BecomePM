@@ -2,12 +2,12 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<script>try{if(!localStorage.getItem("becomepm-look2")){localStorage.setItem("becomepm-look2","1");localStorage.setItem("becomepm-theme","pastel")}var T=localStorage.getItem("becomepm-theme")||"pastel";if(T!=="night")document.documentElement.setAttribute("data-theme",T)}catch(e){document.documentElement.setAttribute("data-theme","pastel")}</script>
+<script>try{if(!localStorage.getItem("becomepm-look3")){localStorage.setItem("becomepm-look3","1");localStorage.setItem("becomepm-theme","aurora")}var T=localStorage.getItem("becomepm-theme")||"aurora";if(T!=="night")document.documentElement.setAttribute("data-theme",T)}catch(e){document.documentElement.setAttribute("data-theme","aurora")}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Become PM — симулятор продакт-менеджера</title>
 <meta name="description" content="Симулятор для тех, кто хочет стать продакт-менеджером: реальные кейсы, интервью, данные и защита решения перед ИИ-руководителем.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;1,500&family=Manrope:wght@300;400;500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;1,500&family=Lora:ital,wght@0,400;0,500;0,600;1,500&family=Manrope:wght@300;400;500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 /* VOICE: calm, elegant, a little cinematic — a night shift at a startup.
    IDEA: a real product workspace, lit like a late-evening office with windows across the street.
@@ -19,6 +19,7 @@
 :root[data-theme=graphite]{--bg:#000000;--bg2:#070707;--panel:#0E0E0E;--panel2:#161616;--line:#222222;--line2:#333333;--ink:#EDEDED;--body:#D4D4D4;--soft:#B0B0B0;--mute:#8F8F8F;--amber:#EDEDED;--onacc:#000000;--teal:#3FB68B;--rose:#E5484D;--paper:#EDEDED;--paperink:#111111;--bar:#2A2A2A;--display:Inter,system-ui,sans-serif;--dw:600;--dadj:.45}
 :root[data-theme=dusk]{--bg:#110F1C;--bg2:#141223;--panel:#1A1729;--panel2:#221D38;--line:#2A2540;--line2:#3A3358;--ink:#ECEAF5;--body:#D6D3E6;--soft:#B5B0CC;--mute:#9C97B5;--amber:#C4B5FD;--onacc:#110F1C;--teal:#86E0C3;--rose:#F5A3B5;--paper:#EDE8FB;--paperink:#1B1530;--bar:#3A3358;--display:Manrope,system-ui,sans-serif;--dw:700;--dadj:.45}
 :root[data-theme=forest]{--bg:#0C1410;--bg2:#0E1712;--panel:#121D17;--panel2:#17251D;--line:#22332A;--line2:#2D4437;--ink:#ECF1EC;--body:#D3DED6;--soft:#B1C2B6;--mute:#93A698;--amber:#A8D5A2;--onacc:#0C1410;--teal:#E8C27A;--rose:#E7A08E;--paper:#EAF0E2;--paperink:#18201A;--bar:#2A4034;--display:'Playfair Display',Georgia,serif;--dw:500}
+:root[data-theme=aurora]{color-scheme:dark;--bg:#0E0B1F;--bg2:#14102B;--panel:#1C1836;--panel2:#26204A;--line:rgba(255,255,255,.14);--line2:rgba(255,255,255,.24);--ink:#F6F1FF;--body:#E6DFF6;--soft:#C6BDDE;--mute:#9C93B8;--amber:#F5A57E;--onacc:#1A1333;--teal:#9FF2E4;--rose:#FF9EB5;--paper:#FFE7A3;--paperink:#2E2622;--bar:rgba(255,255,255,.14);--display:Lora,Georgia,serif;--dw:500;--dadj:.5}
 :root[data-theme=pastel]{color-scheme:light;--bg:#FFFBF5;--bg2:#FFF6EC;--panel:#FFFFFF;--panel2:#F7F2EA;--line:#F0E8DC;--line2:#E5DACB;--ink:#2A2433;--body:#3E3748;--soft:#5E566B;--mute:#7A7285;--amber:#FF7A59;--onacc:#FFFFFF;--teal:#24A866;--rose:#E0533D;--paper:#FFE7A3;--paperink:#2A2433;--bar:#F0E8DC;--display:Inter,system-ui,sans-serif;--dw:800;--dadj:.5;--btnsh:#E05A3A}
 :root[data-theme=morning]{color-scheme:light;--bg:#F6F2EA;--bg2:#EFE9DE;--panel:#FFFDF8;--panel2:#F3EDE2;--line:#E3DACB;--line2:#D3C7B4;--ink:#1F1B16;--body:#3A342C;--soft:#564E44;--mute:#6E665B;--amber:#B5562F;--onacc:#FFFFFF;--teal:#2F7D6D;--rose:#B5473A;--paper:#FFF3D6;--paperink:#2A2419;--bar:#E3DACB;--display:'Playfair Display',Georgia,serif;--dw:500}
 *{box-sizing:border-box;min-width:0}
@@ -556,10 +557,82 @@ input:focus{outline:2px solid var(--amber);outline-offset:1px}
 :root[data-theme=pastel] .pageh{letter-spacing:-.015em;font-weight:800}
 :root[data-theme=pastel] .logo b{width:36px;height:36px;border-radius:12px;font-weight:800;box-shadow:0 3px 0 var(--btnsh)}
 :root[data-theme=pastel] .logo span{font-size:19px}
+
+/* ---------- aurora theme ---------- */
+:root[data-theme=aurora] body{font-family:Inter,system-ui,sans-serif;background:radial-gradient(900px 520px at 85% -8%,rgba(232,121,166,.45),transparent 60%),radial-gradient(800px 600px at 0% 0%,rgba(124,92,255,.5),transparent 60%),radial-gradient(900px 600px at 55% 110%,rgba(45,212,191,.28),transparent 60%),#0E0B1F;background-attachment:fixed}
+:root[data-theme=aurora] body::after{content:'';position:fixed;inset:0;background-image:radial-gradient(rgba(255,255,255,.045) 1px,transparent 1px);background-size:3px 3px;pointer-events:none;z-index:0}
+:root[data-theme=aurora] #app{position:relative;z-index:1}
+:root[data-theme=aurora] .card{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.15);border-radius:24px;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+:root[data-theme=aurora] .modal,:root[data-theme=aurora] .themepop{background:#1E1938;backdrop-filter:none}
+:root[data-theme=aurora] .btn{background:#fff;color:#1A1333;border-radius:999px;font-weight:700;box-shadow:none}
+:root[data-theme=aurora] .btn:hover{background:#F2ECFF}
+:root[data-theme=aurora] .line-btn{border-radius:999px;border-color:rgba(255,255,255,.28)}
+:root[data-theme=aurora] .pageh,:root[data-theme=aurora] .serif{font-family:Lora,Georgia,serif;font-weight:500}
+:root[data-theme=aurora] .topbar{background:transparent;backdrop-filter:none;border-bottom:0;padding-top:18px}
+:root[data-theme=aurora] .topbar.scrolled,:root[data-theme=aurora] .topbar{background:linear-gradient(180deg,rgba(14,11,31,.85),rgba(14,11,31,0))}
+:root[data-theme=aurora] .logo b{display:none}
+:root[data-theme=aurora] .logo span{font-family:Lora,serif;font-style:italic;font-weight:400;font-size:24px}
+:root[data-theme=aurora] .tnav{padding:5px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(14px)}
+:root[data-theme=aurora] .tnav button{color:rgba(255,255,255,.75);font-weight:500;min-height:36px;padding:7px 15px}
+:root[data-theme=aurora] .tnav button.on{background:#fff;color:#1A1333;font-weight:600}
+:root[data-theme=aurora] .tpill{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);font-weight:600}
+:root[data-theme=aurora] .label{letter-spacing:.14em}
+.holo{background:linear-gradient(100deg,#B8FFF2 0%,#D6B8FF 35%,#FFB8E6 60%,#FFE7B8 85%);-webkit-background-clip:text;background-clip:text;color:transparent}
+:root[data-theme=pastel] .holo,:root[data-theme=morning] .holo{background-image:linear-gradient(100deg,#2BA89A,#7B61FF 45%,#E0508F 75%,#E08A2A)}
+/* ---------- home (aurora layout) ---------- */
+.atop{display:grid;grid-template-columns:1.1fr 1fr;gap:40px;align-items:center;margin-top:10px}
+.ahello{font-size:13px;letter-spacing:.2em;text-transform:uppercase;color:var(--mute)}
+.abig{font-family:Inter,system-ui,sans-serif;font-size:clamp(54px,7.4vw,100px);font-weight:800;line-height:.95;letter-spacing:-.05em;margin:14px 0 20px;color:var(--ink)}
+.alead{font-size:18px;color:var(--soft);line-height:1.6;max-width:460px;margin:0}
+.apills{display:flex;gap:10px;flex-wrap:wrap;margin-top:26px}
+.apill{display:inline-flex;align-items:center;gap:8px;padding:11px 18px;border-radius:999px;background:rgba(255,255,255,.07);border:1px solid var(--line);color:var(--ink);font-weight:600;font-size:15px}
+.apill:hover{background:rgba(255,255,255,.13)}
+.apill.hot{border-color:color-mix(in srgb,var(--amber) 60%,transparent)}
+.acont{padding:30px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:6px}
+.arch{border-radius:999px 999px 12px 12px;display:grid;place-items:center;box-shadow:inset 0 -6px 0 rgba(0,0,0,.12);background:linear-gradient(180deg,#E0805A,#C4673F)}
+.acont .arch{width:150px;height:180px;font-size:72px;margin-bottom:14px}
+.acont .q{font-family:Lora,Georgia,serif;font-size:28px;line-height:1.22;color:var(--ink);margin:6px 0 16px;max-width:460px}
+.astrip{display:flex;align-items:center;margin-top:44px;padding:22px 30px;overflow-x:auto}
+.anode{display:flex;flex-direction:column;align-items:center;gap:8px;font-size:13px;color:var(--soft);width:96px;flex:none;background:none;border:0;padding:0;font-family:inherit}
+.anode .arch{width:56px;height:66px;font-size:26px;transition:transform .18s}
+.anode:not([disabled]):hover .arch{transform:translateY(-3px)}
+.anode b{color:var(--ink);font-weight:700}
+.anode.lk{opacity:.5}.anode.lk .arch{background:rgba(255,255,255,.12)}
+.anode .gr{font-family:Lora,serif;font-size:13px;color:var(--amber)}
+.aln{flex:1;min-width:28px;height:2px;background:linear-gradient(90deg,#FFC2DD,#9FF2E4);margin-bottom:30px}
+.aln.off{background:var(--line)}
+.asave{margin-top:18px;font-size:14px;color:var(--soft)}
+@media(max-width:900px){.atop{grid-template-columns:1fr;gap:26px}.acont .arch{width:120px;height:146px;font-size:58px}.acont .q{font-size:23px}.astrip{margin-top:26px;padding:18px}.anode{width:76px}}
+
+/* ---------- aurora: case workspace ---------- */
+.sheet{display:flex;flex-direction:column;gap:16px;flex:1}
+.sico{display:none}
+:root[data-theme=aurora] .ws .side,:root[data-theme=aurora] .ws .aside{background:transparent;border:0}
+:root[data-theme=aurora] .ws .src{border-radius:16px;min-height:50px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);margin-bottom:6px}
+:root[data-theme=aurora] .ws .src:hover{background:rgba(255,255,255,.12)}
+:root[data-theme=aurora] .ws .src.on{background:rgba(255,255,255,.2);border-color:rgba(255,255,255,.4)}
+:root[data-theme=aurora] .ws .src .dot{display:none}
+:root[data-theme=aurora] .sico{display:grid;place-items:center;width:34px;height:34px;border-radius:11px;background:rgba(255,255,255,.1);font-size:17px;flex:none}
+:root[data-theme=aurora] .wtitle{font-size:clamp(24px,2.4vw,32px)!important;line-height:1.15}
+@media(min-width:1061px){:root[data-theme=aurora] .ws{grid-template-columns:252px minmax(0,1fr) 290px}}
+:root[data-theme=aurora] .ws .src small{font-size:11px;white-space:nowrap}
+:root[data-theme=aurora] .sheet{--ink:#2E2622;--body:#3E342E;--soft:#6B5D53;--mute:#8B7D72;--line:#EADFD2;--line2:#DCCFBF;--panel:#FFFFFF;--panel2:#F3ECE2;--bg:#F6F0E8;--bg2:#F3ECE2;--bar:#E2D7F7;--amber:#C4673F;--teal:#1E8F7A;--rose:#C2416B;--onacc:#fff;color:var(--ink)}
+:root[data-theme=aurora] .sheet>.card{background:#FBF7F1;border:0;border-radius:28px;backdrop-filter:none;box-shadow:0 30px 60px rgba(0,0,0,.3)}
+:root[data-theme=aurora] .sheet .card .card{background:#fff;border:1px solid #EADFD2;backdrop-filter:none}
+:root[data-theme=aurora] .sheet .btn{background:#2E2622;color:#FBF7F1}
+:root[data-theme=aurora] .sheet .btn:hover{background:#4A3E37}
+:root[data-theme=aurora] .sheet .line-btn{border-color:#DCCFBF;color:#2E2622}
+:root[data-theme=aurora] .sheet input,:root[data-theme=aurora] .sheet textarea{background:#fff;color:#2E2622;border-color:#DCCFBF}
+:root[data-theme=aurora] .ws .aside .ins{border-radius:6px;transform:rotate(-1.2deg);box-shadow:0 12px 22px rgba(0,0,0,.3)}
+:root[data-theme=aurora] .ws .aside .ins:nth-of-type(4n+2){background:#FFD9E6;transform:rotate(1deg)}
+:root[data-theme=aurora] .ws .aside .ins:nth-of-type(4n+3){background:#C8F0DD;transform:rotate(-.6deg)}
+:root[data-theme=aurora] .ws .aside .ins:nth-of-type(4n){background:#CDE8FF;transform:rotate(1.4deg)}
+:root[data-theme=aurora] .ws .aside .hyp{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:12px 14px}
+:root[data-theme=aurora] .ws .nudge{background:rgba(255,255,255,.07);border-radius:18px;backdrop-filter:blur(14px)}
 </style>
 <script>
 /* If the browser shows an old saved copy of the site, load the newest version automatically. */
-(function () { var V = '40';
+(function () { var V = '41';
   fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
     t = (t || '').trim(); var key = 'bpm-upd-' + t;
     try { if (t && t !== V && !sessionStorage.getItem(key)) { sessionStorage.setItem(key, '1'); location.replace(location.pathname + '?v=' + t); } } catch (e) {}
@@ -569,14 +642,14 @@ input:focus{outline:2px solid var(--amber);outline-offset:1px}
 <body>
 <div id="app"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="cases.js?v=40"></script>
-<script src="library.js?v=40"></script>
-<script src="daily.js?v=40"></script>
-<script src="stories.js?v=40"></script>
-<script src="stories_long.js?v=40"></script>
-<script src="practice.js?v=40"></script>
-<script src="interview.js?v=40"></script>
-<script src="en.js?v=40"></script>
-<script src="app.js?v=40"></script>
+<script src="cases.js?v=41"></script>
+<script src="library.js?v=41"></script>
+<script src="daily.js?v=41"></script>
+<script src="stories.js?v=41"></script>
+<script src="stories_long.js?v=41"></script>
+<script src="practice.js?v=41"></script>
+<script src="interview.js?v=41"></script>
+<script src="en.js?v=41"></script>
+<script src="app.js?v=41"></script>
 </body>
 </html>
