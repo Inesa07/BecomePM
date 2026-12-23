@@ -741,7 +741,7 @@ function daily() {
 }
 
 /* ---------- home: career map ---------- */
-const CASE_EMOJI = { fitstart:'🏋️', live:'🎰', bonus:'🎁', bystro:'🛵', nova:'💳', vip:'👑', arena:'⚽', lumo:'📰', traffic:'📣', taxi:'🚕', pjscope:'📱', pjdeps:'🛒', pjbudget:'📦', burbn:'📍', airbnb:'🏠', snap:'👻', qwikster:'🎬', newsfeed:'📰', spotify:'🎧', duolingo:'🦉', uber:'🚗' };
+const CASE_EMOJI = { fitstart:'🏋️', live:'🎰', bonus:'🎁', bystro:'🛵', nova:'💳', vip:'👑', arena:'⚽', lumo:'📰', traffic:'📣', taxi:'🚕', pjscope:'📱', pjdeps:'🛒', pjbudget:'📦', pjestimate:'⏳', pjrisk:'🏆', pjcomms:'🛍️', pjwip:'🎨', pjstake:'⚖️', pjadopt:'🏷️', pjcrit:'🚚', pjretro:'🎲', pjroles:'🐷', pjbuffer:'🥦', burbn:'📍', airbnb:'🏠', snap:'👻', qwikster:'🎬', newsfeed:'📰', spotify:'🎧', duolingo:'🦉', uber:'🚗' };
 const PASTELS = ['#C8F0DD', '#FFD9E6', '#CDE8FF', '#FFE7A3', '#E3DBFF', '#FFD6C2'];
 function catmullPath(P) {
   let d = `M ${P[0][0]} ${P[0][1]}`;

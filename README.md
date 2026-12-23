@@ -83,7 +83,7 @@ Your grade, what happened to the metric, what the users and the CEO said a month
 
 **8 real stories**, rebuilt as cases from what really happened: Burbn → Instagram (2010), Airbnb in New York (2009), the Snapchat redesign (2018), Netflix and Qwikster (2011), the Facebook News Feed protest (2006), Spotify Discover Weekly (2015), Duolingo leagues (2018) and Uber upfront prices (2016). You act as the PM, and then learn what the real company did.
 
-**Project management: 3 cases.** A launch that is late, a team that misses every sprint, and a budget that runs out faster than the work. Here the sources are interviews with the team, the tracker and the sponsor.
+**Project management: 13 cases** from IT, iGaming and e-commerce. A launch that is late, deadlines nobody estimated, a site that crashes on tournament day, a sale that starts before the site is ready, a warehouse that ignores its new system, a city launch stuck on one bank contract, and more. Each case teaches one project skill: scope, estimates, risks, communication, stakeholders, critical path, roles (RACI), retrospectives and planning for unplanned work. Here the sources are interviews with the team, the tracker and the sponsor.
 
 <p>
   <img src="docs/cases.jpg" width="49%" alt="Product management cases">
@@ -207,7 +207,7 @@ The main questions: *do people finish the first case,* and *do they come back fo
 1. D1 / D7 retention on the analytics page, to see if the daily task brings people back
 2. A result card to share on LinkedIn
 3. Spaced repetition for the words
-4. More project management cases, and the marketing course
+4. A marketing course and a design course with a built-in editor
 
 ---
 
