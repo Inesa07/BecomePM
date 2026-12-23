@@ -676,7 +676,7 @@ input:focus{outline:2px solid var(--amber);outline-offset:1px}
 .llist{overflow:auto;margin:0 -4px;padding:0 4px;scrollbar-width:thin}
 .lrow{width:100%;display:grid;grid-template-columns:42px minmax(0,1fr);gap:12px;align-items:center;padding:9px 10px;border-radius:14px;border:0;background:none;color:var(--ink);text-align:left;font:inherit;cursor:pointer}
 .lrow:hover{background:var(--panel2)}.lrow.sel{background:color-mix(in srgb,var(--ink) 11%,transparent)}
-.llogo{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-family:Lora,Georgia,serif;font-size:20px;font-weight:600;color:#1A1333}
+.llogo{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-family:Lora,Georgia,serif;font-size:21px;font-weight:600;color:#1A1333;line-height:1}
 .lrt{display:flex;flex-direction:column;gap:2px;min-width:0}.lrt b{font-weight:600;font-size:15px}
 .lrt small{font-size:12.5px;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lrt .win{color:var(--teal)}.lrt .fail{color:var(--rose)}
@@ -768,7 +768,7 @@ button.btile:hover{transform:translateY(-3px)}
 </style>
 <script>
 /* If the browser shows an old saved copy of the site, load the newest version automatically. */
-(function () { var V = '48';
+(function () { var V = '49';
   fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
     t = (t || '').trim(); var key = 'bpm-upd-' + t;
     try { if (t && t !== V && !sessionStorage.getItem(key)) { sessionStorage.setItem(key, '1'); location.replace(location.pathname + '?v=' + t); } } catch (e) {}
@@ -778,14 +778,14 @@ button.btile:hover{transform:translateY(-3px)}
 <body>
 <div id="app"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="cases.js?v=48"></script>
-<script src="library.js?v=48"></script>
-<script src="daily.js?v=48"></script>
-<script src="stories.js?v=48"></script>
-<script src="stories_long.js?v=48"></script>
-<script src="practice.js?v=48"></script>
-<script src="interview.js?v=48"></script>
-<script src="en.js?v=48"></script>
-<script src="app.js?v=48"></script>
+<script src="cases.js?v=49"></script>
+<script src="library.js?v=49"></script>
+<script src="daily.js?v=49"></script>
+<script src="stories.js?v=49"></script>
+<script src="stories_long.js?v=49"></script>
+<script src="practice.js?v=49"></script>
+<script src="interview.js?v=49"></script>
+<script src="en.js?v=49"></script>
+<script src="app.js?v=49"></script>
 </body>
 </html>
