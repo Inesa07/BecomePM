@@ -5592,5 +5592,14 @@ window.BPM_EN = {
 "Войди": "Sign in",
 ", чтобы не потерять прогресс.": " so you don't lose your progress.",
 "чтобы не потерять прогресс.": "so you don't lose your progress.",
-"Продолжить →": "Continue →"
+"Продолжить →": "Continue →",
+"Каждая компания —": "Every company is",
+"Каждый проект —": "Every project is",
+"новая загадка": "a new puzzle",
+"Найди причину проблемы и защити решение. Кейсы открываются по очереди.": "Find the cause of the problem and defend your solution. Cases unlock one by one.",
+"Симуляции": "Simulations",
+"Хочешь кейс о своей сфере? Напиши, какую проблему разобрать.": "Want a case from your field? Tell us which problem to explore.",
+"Предложить кейс": "Suggest a case",
+"Настоящие ситуации из продуктовых команд известных компаний. История и её итог — реальные; люди, диалоги и часть цифр придуманы.": "Real situations from product teams at well-known companies. The story and its outcome are real; the people, dialogues and some numbers are made up.",
+"Начать кейс →": "Start case →"
 };

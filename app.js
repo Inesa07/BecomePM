@@ -864,29 +864,35 @@ const HOW = [
 const howList = () => `<div class="howlist">${HOW.map(([t, d], i) => `<div class="howrow"><span class="serif it">${['I', 'II', 'III', 'IV'][i]}</span><div><b>${t}</b><p>${d}</p></div></div>`).join('')}</div>`;
 
 function hub() {
-  const lv = level(), played = Object.keys(PROG).length;
-  const card = c => {
+  const played = Object.keys(PROG).length;
+  const after = c => c.real ? REALS().indexOf(c) : SIMS(caseTrack(c)).indexOf(c);
+  const pathItem = c => {
     const p = PROG[c.id], open = unlocked(c), cur = open && !p && nextCase().id === c.id;
-    if (!open) return `<div class="card casecard locked"><div class="cc-top"><span class="label">${c.real ? `<span>Реальная история</span> · ${c.year}` : `Кейс ${c.n}`}</span><span style="font-size:12px;color:var(--mute)">откроется после кейса ${c.real ? REALS().indexOf(c) : SIMS(caseTrack(c)).indexOf(c)}</span></div><span class="serif" style="font-size:22px;line-height:1.25;color:var(--soft)">${c.title}</span><p>${c.short}</p><div class="cc-foot">Навык: ${c.skill}</div></div>`;
-    return `<div class="card casecard ${cur ? 'current' : ''}"><div class="cc-top"><span class="label" style="color:${c.real ? 'var(--teal)' : 'var(--amber)'}">${c.real ? `<span>Реальная история</span> · ${c.company} · ${c.year}` : `Кейс ${c.n} · ${c.company}`}</span>${p ? `<span class="pill" style="background:var(--teal)">пройден · ${p.grade}</span>` : '<span class="pill" style="background:var(--amber)">доступен</span>'}</div>
-      <span class="serif" style="font-size:23px;line-height:1.25">${c.title}</span><p>${c.short}</p>
-      <div style="display:flex;align-items:center;gap:10px"><div style="display:flex">${c.cast.map((x, i) => `<span style="margin-left:${i ? -8 : 0}px;display:flex">${av(x, 30)}</span>`).join('')}</div><span style="font-size:12px;color:var(--mute)">~${c.minutes} минут · навык: ${c.skill}</span></div>
-      <button class="${p ? 'line-btn' : 'btn'}" data-case="${c.id}" style="margin-top:auto;text-align:center">${p ? 'Пройти заново' : 'Начать кейс'}</button></div>`;
+    return `<div class="card hln ${cur ? 'now' : ''} ${open ? '' : 'lk'}">
+      <span class="arch" style="${cur || !open ? '' : `background:${ARCH[(c.n - 1) % ARCH.length]}`}" aria-hidden="true">${CASE_EMOJI[c.id] || '💼'}</span>
+      <div class="hlt"><span class="label"><span>Кейс ${c.n}</span> · <span data-notr>${esc(c.company)}</span></span><span class="serif hq">${c.title}</span>
+        ${open ? `<p>${c.short}</p><div class="hmeta"><span>⏱ ~${c.minutes} <span>мин</span></span><span>${c.skill}</span></div>` : `<p>🔒 <span>откроется после кейса ${after(c)}</span></p>`}</div>
+      ${p ? `<div class="hgr"><span class="serif">${p.grade || '✓'}</span><button class="line-btn" data-case="${c.id}">Пройти заново</button></div>` : open ? `<button class="btn" data-case="${c.id}">Начать →</button>` : ''}
+    </div>`;
   };
+  const archCard = (c, i) => {
+    const p = PROG[c.id], open = unlocked(c);
+    return `<div class="card hcc ${open ? '' : 'lk'}">${p && p.grade ? `<span class="hbadge serif">${p.grade}</span>` : ''}
+      <span class="arch" style="${open ? `background:${ARCH[i % ARCH.length]}` : ''}" aria-hidden="true">${CASE_EMOJI[c.id] || '💼'}</span>
+      <span class="label"><span data-notr>${esc(c.company)}</span> · ${c.year}</span><span class="serif hq">${c.title}</span>
+      ${open ? `<p>${c.short}</p><button class="${p ? 'line-btn' : 'btn'}" data-case="${c.id}">${p ? 'Пройти заново' : 'Начать кейс →'}</button>` : `<p>🔒 <span>откроется после кейса ${after(c)}</span></p>`}
+    </div>`;
+  };
+  const sim = SIMS(TRACK), real = REALS(), isReal = TRACK !== 'project' && S.hubTab === 'real';
+  const done = l => l.filter(c => PROG[c.id]).length;
   return `<div class="pagein">
-    <section style="display:flex;flex-direction:column;gap:12px;padding:8px 0 28px">
-      
-      <h1 class="serif" style="margin:0;font-weight:500;font-size:clamp(34px,5vw,48px);line-height:1.08">${played ? 'С возвращением.' : 'Готова к первому кейсу?'}</h1><p class="lead">${TRACK === 'project' ? 'Каждый кейс — история проекта, который пошёл не по плану: сроки, зависимости, бюджет. Кейсы открываются по очереди, как уровни.' : 'Каждый кейс — история продуктовой проблемы. Кейсы-симуляции открываются по очереди, как уровни.'} <span>Пройдено:</span> <span>${(TRACK === 'project' ? SIMS('project') : CASES.filter(c => caseTrack(c) === 'product')).filter(c => PROG[c.id]).length} из ${(TRACK === 'project' ? SIMS('project') : CASES.filter(c => caseTrack(c) === 'product')).length}</span>.</p>
+    <section class="hhero">
+      <h1 class="serif hbig">${TRACK === 'project' ? '<span>Каждый проект —</span> <i class="holo">новая загадка</i>' : '<span>Каждая компания —</span> <i class="holo">новая загадка</i>'}</h1>
+      <p class="lead">${isReal ? 'Настоящие ситуации из продуктовых команд известных компаний. История и её итог — реальные; люди, диалоги и часть цифр придуманы.' : 'Найди причину проблемы и защити решение. Кейсы открываются по очереди.'}</p>
+      ${TRACK === 'project' ? '' : `<div class="hseg" role="tablist"><button role="tab" aria-selected="${!isReal}" class="${!isReal ? 'on' : ''}" data-hubtab="sim"><span>Симуляции</span> · <span>${done(sim)} из ${sim.length}</span></button><button role="tab" aria-selected="${isReal}" class="${isReal ? 'on' : ''}" data-hubtab="real"><span>Реальные истории</span> · <span>${done(real)} из ${real.length}</span></button></div>`}
     </section>
-    ${TRACK === 'project' ? `<div class="cases">${SIMS('project').map(card).join('')}</div>` : (() => { const sim = SIMS('product'), real = REALS(), isReal = S.hubTab === 'real';
-      const done = l => l.filter(c => PROG[c.id]).length;
-      return `<div class="hubtabs" role="tablist">
-        <button role="tab" aria-selected="${!isReal}" class="${!isReal ? 'on' : ''}" data-hubtab="sim"><b>Кейсы-симуляции</b><small>${done(sim)} из ${sim.length} · открываются по очереди</small></button>
-        <button role="tab" aria-selected="${isReal}" class="${isReal ? 'on' : ''}" data-hubtab="real"><b>Реальные истории</b><small>${done(real)} из ${real.length} · открываются вместе с симуляциями</small></button>
-      </div>
-      ${isReal ? '<p class="lead" style="margin:0 0 18px;max-width:760px">Настоящие ситуации из продуктовых команд известных компаний. История и её итог — реальные; люди, диалоги и часть цифр в игре придуманы. Каждый пройденный кейс-симуляция открывает одну реальную историю.</p>' : ''}
-      <div class="cases">${(isReal ? real : sim).map(card).join('')}</div>`; })()}
-    <div class="card" style="margin-top:20px;padding:22px 26px;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap"><div style="display:flex;flex-direction:column;gap:4px"><span class="serif" style="font-size:20px">Скоро новые кейсы</span><span style="color:var(--soft);font-size:14px">${TRACK === 'project' ? 'Направление проджект-менеджера только начинается — новые кейсы будут добавляться. А пока потренируй слова и задачи.' : 'А пока — выучи пару слов продакта или почитай реальные истории продуктов.'}</span></div><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="line-btn" data-nav="learn">Тренировать слова</button><button class="line-btn" data-nav="stories">Истории продуктов</button></div></div>
+    ${isReal ? `<div class="hgrid">${real.map(archCard).join('')}</div>` : `<div class="hpath">${sim.map(pathItem).join('')}</div>`}
+    <div class="card" style="margin-top:24px;padding:22px 26px;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap"><div style="display:flex;flex-direction:column;gap:4px"><span class="serif" style="font-size:20px">Скоро новые кейсы</span><span style="color:var(--soft);font-size:14px">Хочешь кейс о своей сфере? Напиши, какую проблему разобрать.</span></div><button class="line-btn" data-fb="open">Предложить кейс</button></div>
   </div>`;
 }
 
