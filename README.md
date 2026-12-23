@@ -31,7 +31,7 @@ Like on Sololearn, you first choose what you want to learn. Each course has its 
 | --- | --- |
 | 🧭 **Product management** | Decide *what* to build and *why*: find why metrics fall, talk to users, test hypotheses, prioritise |
 | 📋 **Project management** | Lead a project to its goal: deadlines, scope, dependencies, budget, risks and stakeholders |
-| 📣 **Marketing** | Coming soon |
+| 📣 **Marketing** | Find the right customers and count what they cost: audience, positioning, channels, CAC and LTV, landing pages, retention, discounts, attribution, A/B tests and lead quality |
 
 <p>
   <img src="docs/catalog.jpg" width="49%" alt="Choose your course">
@@ -82,6 +82,8 @@ Your grade, what happened to the metric, what the users and the CEO said a month
 **Product management: 10 simulation cases.** Each one opens after the previous one: a fitness app, a live casino, free chips without deposits, food delivery, payments, VIP players, sports betting, a news app, ad traffic and taxi cancellations.
 
 **8 real stories**, rebuilt as cases from what really happened: Burbn → Instagram (2010), Airbnb in New York (2009), the Snapchat redesign (2018), Netflix and Qwikster (2011), the Facebook News Feed protest (2006), Spotify Discover Weekly (2015), Duolingo leagues (2018) and Uber upfront prices (2016). You act as the PM, and then learn what the real company did.
+
+**Marketing: 10 cases** from apps, e-commerce, iGaming and B2B. Ads that bring people who don’t pay, a “cheap” channel that is the most expensive, an ad that promises one thing and a page that shows another, customers who leave after the second box, discounts that taught people to wait, a video that “sold nothing” but brought everyone, and more. The marketing course also has its own practice (channels and test results), dictionary words, daily task and interview topics.
 
 **Project management: 13 cases** from IT, iGaming and e-commerce. A launch that is late, deadlines nobody estimated, a site that crashes on tournament day, a sale that starts before the site is ready, a warehouse that ignores its new system, a city launch stuck on one bank contract, and more. Each case teaches one project skill: scope, estimates, risks, communication, stakeholders, critical path, roles (RACI), retrospectives and planning for unplanned work. Here the sources are interviews with the team, the tracker and the sponsor.
 
@@ -207,7 +209,7 @@ The main questions: *do people finish the first case,* and *do they come back fo
 1. D1 / D7 retention on the analytics page, to see if the daily task brings people back
 2. A result card to share on LinkedIn
 3. Spaced repetition for the words
-4. A marketing course and a design course with a built-in editor
+4. A design course with a built-in editor
 
 ---
 

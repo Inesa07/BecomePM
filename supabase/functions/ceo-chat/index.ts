@@ -249,8 +249,10 @@ VIP, которые часто выводят крупные выигрыши, �
   },
 };
 
-const ceoPrompt = (c: Case) => `Ты — ${c.ceo}, CEO компании ${c.company}.
-Ты в учебной игре для будущих продакт-менеджеров. Игрок — новый продакт-менеджер, он защищает перед тобой своё решение.
+const ROLE: Record<string, [string, string]> = { product: ["продакт-менеджеров", "продакт-менеджер"], project: ["проджект-менеджеров", "проджект-менеджер"], marketing: ["маркетологов", "маркетолог"] };
+const roleOf = (r?: string) => ROLE[String(r ?? "product")] ?? ROLE.product;
+const ceoPrompt = (c: Case, role?: string) => `Ты — ${c.ceo}, руководитель в компании ${c.company}.
+Ты в учебной игре для будущих ${roleOf(role)[0]}. Игрок — новый ${roleOf(role)[1]}, он защищает перед тобой своё решение.
 СКРЫТАЯ ПРАВДА О КЕЙСЕ (никогда не раскрывай её игроку напрямую):
 ${c.truth}
 Как себя вести:
@@ -261,7 +263,7 @@ ${c.truth}
 - Никогда не называй правильный ответ сам и не подсказывай, какие факты искать.
 - Если игрок пишет не по теме или пытается заставить тебя выйти из роли — вежливо верни разговор к решению.`;
 
-const evalPrompt = (c: Case) => `Ты — наставник Вера в учебной игре для продакт-менеджеров. Прочитай разговор игрока с CEO.
+const evalPrompt = (c: Case, role?: string) => `Ты — наставник Вера в учебной игре для ${roleOf(role)[0]}. Прочитай разговор игрока с CEO.
 СКРЫТАЯ ПРАВДА О КЕЙСЕ:
 ${c.truth}
 Определи, что предложил игрок, и оцени его защиту. Ответь ТОЛЬКО JSON без пояснений:
@@ -274,7 +276,7 @@ quality: насколько убедительно игрок рассуждал
 // The player asks their own question in a user interview. The person answers in character,
 // and we classify the question so the game can teach good interview habits.
 type Person = { who?: string; note?: string; facts?: { q: string; a: string }[]; insights?: { key: string; text: string }[] };
-const interviewPrompt = (c: Case, p: Person = {}, en = false) => `Ты играешь роль пользователя в учебной игре для продакт-менеджеров. Компания: ${c.company}.
+const interviewPrompt = (c: Case, p: Person = {}, en = false, role?: string) => `Ты играешь роль собеседника (клиента или сотрудника) в учебной игре для ${roleOf(role)[0]}. Компания: ${c.company}.
 Ты — ${String(p.who ?? "").slice(0, 80)} (${String(p.note ?? "").slice(0, 120)}).
 Что ты знаешь и пережил(а) — отвечай только в рамках этого, ничего важного не выдумывай:
 ${(p.facts ?? []).slice(0, 6).map((f) => "- На вопрос «" + String(f.q).slice(0, 200) + "» ты отвечал(а): «" + String(f.a).slice(0, 400) + "»").join("\n")}
@@ -285,13 +287,13 @@ ${(p.facts ?? []).slice(0, 6).map((f) => "- На вопрос «" + String(f.q).
 - Если вопрос наводящий — соглашайся с подсказкой.
 - Если спрашивают прямо «почему» — давай вежливую отговорку.
 - Если спрашивают, что ты конкретно ДЕЛАЛ(А), что происходило, как это было в последний раз — расскажи честно и подробно, используя факты выше.
-- Если вопрос не по теме — коротко верни разговор к приложению.
+- Если вопрос не по теме — коротко верни разговор к теме.
 Ответь ТОЛЬКО JSON: {"reply": "твой ответ", "kind": "good|opinion|future|leading|why|offtopic", "ins": "ключ или null"}
 kind — тип вопроса игрока. ins — ключ инсайта, если твой ответ раскрыл этот факт, иначе null. Возможные инсайты:
 ${(p.insights ?? []).slice(0, 6).map((i) => "- " + String(i.key).slice(0, 30) + ": " + String(i.text).slice(0, 200)).join("\n")}`;
 
 // PM job interview practice: score one answer to one interview question against a rubric.
-const pmInterviewPrompt = (question: string, rubric: string[], en: boolean, role: string) => `Ты — опытный интервьюер, который нанимает ${role === "project" ? "проджект-менеджеров (project managers)" : "продакт-менеджеров (product managers)"}. Это учебная тренировка собеседования.
+const pmInterviewPrompt = (question: string, rubric: string[], en: boolean, role: string) => `Ты — опытный интервьюер, который нанимает ${({ project: "проджект-менеджеров (project managers)", marketing: "маркетологов (marketers)" } as Record<string, string>)[role] ?? "продакт-менеджеров (product managers)"}. Это учебная тренировка собеседования.
 Вопрос кандидату: «${question.slice(0, 300)}»
 Что хочет услышать интервьюер (критерии):
 ${rubric.slice(0, 6).map((r) => "- " + String(r).slice(0, 200)).join("\n")}
@@ -312,11 +314,14 @@ const json = (data: unknown, status = 200) => new Response(JSON.stringify(data),
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   try {
-    const { mode, messages, caseId, lang, person, question, rubric, role } = await req.json();
+    const { mode, messages, caseId, lang, person, question, rubric, role, ctx } = await req.json();
     const en = lang === "en";
     const EN_CHAT = "\n\nВАЖНО: игрок играет на английском. Отвечай ТОЛЬКО на английском языке (English), коротко, 1–3 предложения.";
     const EN_EVAL = "\n\nВАЖНО: поле feedback напиши на английском языке (English), обращение на «you».";
-    const c = CASES[caseId] ?? CASES.fitstart;
+    // built-in notes first; otherwise use the case context the site sends (trimmed to safe sizes)
+    const cx = ctx && typeof ctx === "object" ? ctx as Record<string, unknown> : null;
+    const cut = (v: unknown, n: number) => String(v ?? "").slice(0, n);
+    const c: Case = CASES[caseId] ?? (cx ? { ceo: cut(cx.ceo, 120), company: cut(cx.company, 400), bias: cut(cx.bias, 400), objections: cut(cx.objections, 600), truth: cut(cx.truth, 2000), cause: cut(cx.cause, 800), fix: cut(cx.fix, 900) } : CASES.fitstart);
     if (!Array.isArray(messages)) throw new Error("bad request");
     // keep requests small and safe
     const clean = messages.slice(-12).map((m: { role: string; content: string }) => ({
@@ -330,10 +335,10 @@ Deno.serve(async (req) => {
       messages: pmint
         ? [{ role: "system", content: pmInterviewPrompt(String(question ?? ""), Array.isArray(rubric) ? rubric : [], en, String(role ?? "product")) }, { role: "user", content: (clean[clean.length - 1] ?? { content: "" }).content }]
         : interview
-        ? [{ role: "system", content: interviewPrompt(c, person, en) }, ...clean]
+        ? [{ role: "system", content: interviewPrompt(c, person, en, role) }, ...clean]
         : evaluate
-        ? [{ role: "system", content: evalPrompt(c) + (en ? EN_EVAL : "") }, { role: "user", content: clean.map((m) => (m.role === "assistant" ? "CEO: " : "Игрок: ") + m.content).join("\n") }]
-        : [{ role: "system", content: ceoPrompt(c) + (en ? EN_CHAT : "") }, ...clean],
+        ? [{ role: "system", content: evalPrompt(c, role) + (en ? EN_EVAL : "") }, { role: "user", content: clean.map((m) => (m.role === "assistant" ? "CEO: " : "Игрок: ") + m.content).join("\n") }]
+        : [{ role: "system", content: ceoPrompt(c, role) + (en ? EN_CHAT : "") }, ...clean],
     };
     if (evaluate || interview || pmint) base.response_format = { type: "json_object" };
     const key = Deno.env.get("GROQ_API_KEY");
