@@ -707,8 +707,8 @@ input:focus{outline:2px solid var(--amber);outline-offset:1px}
 button.btile:hover{transform:translateY(-3px)}
 .btile.big{grid-row:span 2;cursor:default}.btile.wide{grid-column:span 2}.bento.n1 .btile.wide,.bento.n2 .btile.wide{grid-column:auto}
 .bento.n1 .btile.big{grid-row:span 1}
-.bemo{position:absolute;right:20px;top:16px;font-size:84px;line-height:1;filter:drop-shadow(0 16px 24px rgba(0,0,0,.22));transform:rotate(8deg)}
-.btile.big .bemo{font-size:190px;right:10px;top:24px}
+.bemo{position:absolute;right:20px;top:16px;font-size:84px;line-height:1;filter:drop-shadow(0 16px 24px rgba(0,0,0,.22))}
+.btile.big .bemo{font-size:150px;right:26px;top:30px}
 .btile b{font-size:27px;font-weight:500;line-height:1.15;position:relative}.btile.big b{font-size:34px}
 .bsub{font-size:15px;line-height:1.5;color:var(--body);max-width:420px;position:relative}
 .bprog{display:flex;gap:10px;align-items:center;font-size:13px;font-weight:600;margin-top:4px;position:relative}
@@ -749,7 +749,7 @@ button.btile:hover{transform:translateY(-3px)}
 @keyframes dIn{from{transform:rotateY(10deg) scale(.98);opacity:.4}}
 .dterm{font-size:clamp(36px,5vw,58px);line-height:1.05}.dterm.sm{font-size:28px}.den{font-style:italic;font-size:20px;color:var(--soft)}.dterm .den{font-size:17px}
 .dhint{font-size:13px;color:var(--mute);margin-top:14px}
-.dcard.dback{cursor:default;justify-content:flex-start;text-align:left;align-items:flex-start;overflow:auto;gap:8px}
+.dcard.dback{cursor:pointer;justify-content:flex-start;text-align:left;align-items:flex-start;overflow:auto;gap:8px}
 .dcard.dback .dd{margin:0;line-height:1.6;color:var(--body);font-size:15.5px}.dcard.dback .ex{margin:0}
 .dflipb{position:absolute;right:18px;top:16px;border:0;background:var(--panel2);color:var(--soft);border-radius:99px;padding:6px 12px;font-size:12px;font-weight:600}
 .dempty{cursor:default}.dempty p{color:var(--soft);margin:0;max-width:420px;line-height:1.6}
@@ -768,7 +768,7 @@ button.btile:hover{transform:translateY(-3px)}
 </style>
 <script>
 /* If the browser shows an old saved copy of the site, load the newest version automatically. */
-(function () { var V = '46';
+(function () { var V = '47';
   fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
     t = (t || '').trim(); var key = 'bpm-upd-' + t;
     try { if (t && t !== V && !sessionStorage.getItem(key)) { sessionStorage.setItem(key, '1'); location.replace(location.pathname + '?v=' + t); } } catch (e) {}
@@ -778,14 +778,14 @@ button.btile:hover{transform:translateY(-3px)}
 <body>
 <div id="app"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="cases.js?v=46"></script>
-<script src="library.js?v=46"></script>
-<script src="daily.js?v=46"></script>
-<script src="stories.js?v=46"></script>
-<script src="stories_long.js?v=46"></script>
-<script src="practice.js?v=46"></script>
-<script src="interview.js?v=46"></script>
-<script src="en.js?v=46"></script>
-<script src="app.js?v=46"></script>
+<script src="cases.js?v=47"></script>
+<script src="library.js?v=47"></script>
+<script src="daily.js?v=47"></script>
+<script src="stories.js?v=47"></script>
+<script src="stories_long.js?v=47"></script>
+<script src="practice.js?v=47"></script>
+<script src="interview.js?v=47"></script>
+<script src="en.js?v=47"></script>
+<script src="app.js?v=47"></script>
 </body>
 </html>

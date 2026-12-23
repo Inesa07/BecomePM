@@ -993,7 +993,7 @@ function deckView() {
   let card;
   if (!queue.length) card = `<div class="dcard d1 dempty"><span class="serif dterm" style="font-size:clamp(28px,3.6vw,40px)">${grp === 'later' ? '★ Список «Учить позже» пока пуст' : `Все слова${grp ? ' в теме «' + grp + '»' : ''} выучены!`}</span><p>${grp === 'later' ? 'Нажимай «☆ Учить позже» на словах, которые хочешь повторить. Они соберутся здесь.' : 'Отличная база для любого кейса.'}</p>${grp === 'later' ? '' : '<button class="line-btn" data-wreset>Начать заново</button>'}</div>`;
   else if (!S.flip) card = `<button class="dcard d1" data-wflip aria-label="Показать значение"><span class="label">${cur.g}</span><span class="serif dterm">${cur.t}</span><span class="serif den">${cur.en}</span><span class="dhint">Нажми на карточку, чтобы увидеть объяснение и пример</span></button>`;
-  else card = `<div class="dcard d1 dback"><span class="label">${cur.g}</span><span class="serif dterm sm">${cur.t} <span class="den">${cur.en}</span></span><p class="dd">${cur.d}</p><p class="ex">${cur.ex}</p>${grp === 'later' ? '' : laterBtn(cur.t, 1)}<button class="dflipb" data-wflip>↺ <span>Перевернуть</span></button></div>`;
+  else card = `<div class="dcard d1 dback" data-wflip role="button" tabindex="0" aria-label="Перевернуть карточку"><span class="label">${cur.g}</span><span class="serif dterm sm">${cur.t} <span class="den">${cur.en}</span></span><p class="dd">${cur.d}</p><p class="ex">${cur.ex}</p>${grp === 'later' ? '' : laterBtn(cur.t, 1)}<span class="dhint">Нажми на карточку, чтобы перевернуть обратно</span></div>`;
   const ring = (lab, have, all, col, key) => { const pc = all ? Math.round(have / all * 100) : 0; return `<button class="card dtopic ${grp === key ? 'on' : ''}" data-tgroup="${esc(key)}"><span class="dring" style="background:conic-gradient(${col} 0 ${pc}%,var(--panel2) 0)"><i>${pc}%</i></span><span class="dtt"><b class="serif">${lab}</b><small><span>${have} из ${all}</span> <span>слов</span></small></span></button>`; };
   const rings = ring('Все слова', known, WORDS().length, 'var(--ink)', '') + groups.map((g, i) => { const ws = WORDS().filter(w => w.g === g); return ring(g, ws.filter(w => KNOWN.includes(w.t)).length, ws.length, GCOL[i % GCOL.length], g); }).join('') + (LATER.length ? `<button class="card dtopic ${grp === 'later' ? 'on' : ''}" data-tgroup="later"><span class="dring star"><i>★</i></span><span class="dtt"><b class="serif">Учить позже</b><small><span>${LATER.length}</span> <span>слов</span></small></span></button>` : '');
   return `<div class="dhd"><span class="label"><span>Словарь</span> · <span>${WORDS().length} слов</span></span><h1 class="serif hbig">${TRACK === 'project' ? '<span>Говори на языке</span> <i class="holo">проджекта</i>' : '<span>Говори на языке</span> <i class="holo">продакта</i>'}</h1></div>
@@ -1593,6 +1593,7 @@ app.addEventListener('click', e => {
   if (e.target.matches('[data-cp-bg]')) { S.coursePick = false; return render(); }
   if (e.target.matches('[data-fb-bg]')) { S.fb = null; S.fbFocused = false; return render(); }
   if (e.target.matches('[data-story-bg]')) { S.story = null; return render(); }
+  if (!e.target.closest('button, a, input, textarea') && e.target.closest('.dcard[data-wflip]')) { S.flip = !S.flip; return render(); }
   const b = e.target.closest('button');
   if (!b) return;
   const d = b.dataset;
@@ -1685,6 +1686,7 @@ app.addEventListener('click', e => {
   if ('submit' in d) { if (S.cause && S.fix) { evaluate(); go('result'); } }
 });
 document.addEventListener('keydown', e => {
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('.dcard[data-wflip]')) { e.preventDefault(); S.flip = !S.flip; render(); const c = document.querySelector('.dcard.d1'); if (c) c.focus(); return; }
   if (S.story != null && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { const max = storyPages(STORIES[S.story]).length - 1; S.spage = Math.max(0, Math.min(max, (S.spage || 0) + (e.key === 'ArrowRight' ? 1 : -1))); return render(); }
   if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'freeq') { e.preventDefault(); askFree(); return; }
   if (e.key === 'Enter' && S.auth && document.activeElement && document.activeElement.closest('.modal') && document.activeElement.tagName === 'INPUT') { e.preventDefault(); authSubmit(); return; }

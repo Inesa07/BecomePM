@@ -5679,5 +5679,7 @@ window.BPM_EN = {
 "себя": "yourself",
 "До # вопросов по словарю. Ошибки можно отправить в «Учить позже».": "Up to 10 questions on the dictionary. Mistakes can go to “Learn later”.",
 "Как настоящий созвон: интервьюер задаёт # вопроса, ты отвечаешь текстом или голосом, а ИИ оценивает ответ и подсказывает, что улучшить.": "Like a real video call: the interviewer asks 3 questions, you answer in text or by voice, and AI scores your answer and suggests what to improve.",
-"Пока нет — первое собеседование займёт около # минут.": "None yet — your first interview takes about # minutes."
+"Пока нет — первое собеседование займёт около # минут.": "None yet — your first interview takes about # minutes.",
+"Нажми на карточку, чтобы перевернуть обратно": "Tap the card to flip it back",
+"Перевернуть карточку": "Flip the card"
 };
