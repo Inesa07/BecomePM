@@ -249,7 +249,7 @@ VIP, которые часто выводят крупные выигрыши, �
   },
 };
 
-const ROLE: Record<string, [string, string]> = { product: ["продакт-менеджеров", "продакт-менеджер"], project: ["проджект-менеджеров", "проджект-менеджер"], marketing: ["маркетологов", "маркетолог"] };
+const ROLE: Record<string, [string, string]> = { product: ["продакт-менеджеров", "продакт-менеджер"], project: ["проджект-менеджеров", "проджект-менеджер"], marketing: ["маркетологов", "маркетолог"], data: ["аналитиков данных", "аналитик данных"] };
 const roleOf = (r?: string) => ROLE[String(r ?? "product")] ?? ROLE.product;
 const ceoPrompt = (c: Case, role?: string) => `Ты — ${c.ceo}, руководитель в компании ${c.company}.
 Ты в учебной игре для будущих ${roleOf(role)[0]}. Игрок — новый ${roleOf(role)[1]}, он защищает перед тобой своё решение.

@@ -74,8 +74,8 @@ const go = v => { if (v !== S.view) { track('page_view', ['brief', 'work', 'deci
 const level = () => { let i = 0; LEVELS.forEach((l, k) => { if (XP >= l[0]) i = k; }); const next = LEVELS[i + 1]; return { n: i + 1, name: LEVELS[i][1], from: LEVELS[i][0], to: next ? next[0] : LEVELS[i][0] + 300 }; };
 const levelPct = () => { const lv = level(); return Math.min(100, Math.round((XP - lv.from) / (lv.to - lv.from) * 100)); };
 /* tracks: product manager (default) and project manager */
-const TRACKS = [['product', 'Продакт-менеджер'], ['project', 'Проджект-менеджер'], ['marketing', 'Маркетолог']];
-const trackOk = v => ['product', 'project', 'marketing'].includes(v) ? v : 'product';
+const TRACKS = [['product', 'Продакт-менеджер'], ['project', 'Проджект-менеджер'], ['marketing', 'Маркетолог'], ['data', 'Аналитик данных']];
+const trackOk = v => ['product', 'project', 'marketing', 'data'].includes(v) ? v : 'product';
 let TRACK = trackOk(store.get('becomepm-track', 'product'));
 /* per-course text: TT({ product, project, marketing }) */
 const TT = m => m[TRACK] != null ? m[TRACK] : m.product;
@@ -87,13 +87,15 @@ const nextCase = (tr = TRACK) => SIMS(tr).find(c => !PROG[c.id] && unlocked(c)) 
 const COURSES = [
   { id:'product', title:'Продакт-менеджмент', en:'Product management', who:'Для тех, кто хочет решать, что и зачем делать в продукте.', icon:'<path d="M12 3 3 8l9 5 9-5z"/><path d="m3 13 9 5 9-5"/>' },
   { id:'project', title:'Проджект-менеджмент', en:'Project management', who:'Для тех, кто хочет вести проекты к цели: сроки, команда, риски, бюджет.', icon:'<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h5M8 17h3"/>' },
-  { id:'marketing', title:'Маркетинг', en:'Marketing', who:'Как находить клиентов, запускать кампании и считать их результат.', icon:'<path d="M4 10v4h3l6 4V6L7 10z"/><path d="M17 9a4 4 0 0 1 0 6"/>' }
+  { id:'marketing', title:'Маркетинг', en:'Marketing', who:'Как находить клиентов, запускать кампании и считать их результат.', icon:'<path d="M4 10v4h3l6 4V6L7 10z"/><path d="M17 9a4 4 0 0 1 0 6"/>' },
+  { id:'data', title:'Аналитика данных', en:'Data analytics', who:'SQL, таблицы и статистика: как находить в данных правду, а не красивые цифры.', icon:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>' }
 ];
 let COURSE_CHOSEN = store.get('becomepm-track', null) != null;
 const PROJECT_SHARED = ['KPI', 'MVP', 'User story', 'Бэклог', 'Спринт', 'Приоритизация', 'Критерии приёмки', 'Релиз', 'Технический долг', 'Баг', 'Хотфикс', 'Agile', 'Scrum', 'Канбан', 'Ретроспектива', 'Стейкхолдер', 'Стендап', 'Кросс-функциональная команда', 'QA', 'Согласование', 'Компромисс', 'Расползание объёма', 'Лёгкая победа', 'Пограничный случай', 'Блокер', 'Синк', 'ETA', 'Итерация'];
 const MARKETING_SHARED = ['Конверсия', 'Воронка', 'Когорта', 'Сегмент', 'Удержание', 'Отток', 'LTV', 'CAC', 'Ценностное предложение', 'Персона', 'Пользовательский путь', 'Боль пользователя', 'A/B-тест', 'Статистическая значимость', 'Онбординг', 'Go-to-market', 'KPI', 'NPS', 'Анализ конкурентов', 'Опрос', 'Активация', 'ARPU', 'Юнит-экономика', 'Маржа', 'Аффилиат', 'Реактивация', 'Free chips / фриспины', 'FTD', 'На основе данных', 'Гипотеза', 'Стейкхолдер', 'Бенчмарк'];
-const SHARED = { project: PROJECT_SHARED, marketing: MARKETING_SHARED }, OWN_GROUP = { project: 'Проекты', marketing: 'Маркетинг' };
-const WORDS = (tr = TRACK) => tr === 'product' ? GLOSSARY.filter(g => g.g !== 'Проекты' && g.g !== 'Маркетинг') : GLOSSARY.filter(g => g.g === OWN_GROUP[tr] || SHARED[tr].includes(g.t));
+const DATA_SHARED = ['Метрика', 'Конверсия', 'Воронка', 'Когорта', 'Сегмент', 'Удержание', 'Отток', 'DAU / MAU', 'LTV', 'CAC', 'ARPU', 'Выручка', 'Маржа', 'Юнит-экономика', 'A/B-тест', 'Статистическая значимость', 'Базовый уровень', 'Защитная метрика', 'Бенчмарк', 'KPI', 'North Star метрика', 'Гипотеза', 'Инсайт', 'Опрос', 'Качественные и количественные данные', 'Стейкхолдер', 'На основе данных', 'Сезонность', 'Атрибуция', 'Глубокое погружение'];
+const SHARED = { project: PROJECT_SHARED, marketing: MARKETING_SHARED, data: DATA_SHARED }, OWN_GROUP = { project: 'Проекты', marketing: 'Маркетинг', data: 'Данные' };
+const WORDS = (tr = TRACK) => tr === 'product' ? GLOSSARY.filter(g => g.g !== 'Проекты' && g.g !== 'Маркетинг' && g.g !== 'Данные') : GLOSSARY.filter(g => g.g === OWN_GROUP[tr] || SHARED[tr].includes(g.t));
 const courseOf = id => COURSES.find(c => c.id === id) || COURSES[0];
 function courseStats(id) {
   const cs = SIMS(id).concat(id === 'product' ? REALS() : []), done = cs.filter(c => PROG[c.id]).length;
@@ -267,7 +269,7 @@ const authArea = () => user
   : `<button class="line-btn" data-auth="login" style="font-size:14px;min-height:40px">Войти</button><button class="btn" data-auth="signup" style="padding:9px 18px;min-height:40px;font-size:14px">Регистрация</button>`;
 const header = (extra = '') => `<header class="top">${logo()}<nav class="topnav">${extra}<button class="navlink" data-go="hub">Кейсы</button><button class="navlink" data-lib="glossary">Словарь</button><button class="navlink" data-help="open">Как играть</button>${authArea()}</nav></header>`;
 const saveBtn = (k, label = '+ Сохранить инсайт') => S.ins.includes(k) ? `<button class="done" data-save="${k}">✓ Сохранено</button>` : `<button class="ghost" data-save="${k}">${label}</button>`;
-const footer = () => `<footer class="foot"><div>${logo()}<p>Симулятор для будущих продакт- и проджект-менеджеров. Все компании и люди в кейсах выдуманы.</p></div><div style="display:flex;flex-direction:column;gap:8px;align-items:flex-start"><p class="foot-small" style="margin:0">Сделано Inesa · ${new Date().getFullYear()}</p><button class="navlink" data-help="open" style="padding:0;min-height:0;font-size:13px">Как это работает</button><button class="navlink" data-fb="open" style="padding:0;min-height:0;font-size:13px;color:var(--amber)">Сообщить о проблеме или идее</button></div></footer>`;
+const footer = () => `<footer class="foot"><div>${logo()}<p>Симулятор для будущих продактов, проджектов, маркетологов и аналитиков. Все компании и люди в кейсах выдуманы.</p></div><div style="display:flex;flex-direction:column;gap:8px;align-items:flex-start"><p class="foot-small" style="margin:0">Сделано Inesa · ${new Date().getFullYear()}</p><button class="navlink" data-help="open" style="padding:0;min-height:0;font-size:13px">Как это работает</button><button class="navlink" data-fb="open" style="padding:0;min-height:0;font-size:13px;color:var(--amber)">Сообщить о проблеме или идее</button></div></footer>`;
 
 /* ---------- actions ---------- */
 function openSource(id) {
@@ -454,7 +456,7 @@ function work() {
     <nav class="side" aria-label="Источники">
       <span class="hide-m" style="padding:4px 8px 18px">${logo()}</span>
       <span class="label hide-m" style="padding:6px 10px">Источники</span>${nav}
-      <div class="hide-m" style="margin-top:auto;display:flex;flex-direction:column;gap:8px"><button class="line-btn" data-lib="glossary" style="font-size:13px">${TT({ product:'Словарь продакта', project:'Словарь проджекта', marketing:'Словарь маркетолога' })}</button><button class="line-btn" data-help="open" style="font-size:13px">Как играть</button><button class="line-btn" data-fb="open" style="font-size:13px">Идея или проблема?</button><button class="line-btn" data-go="hub" style="font-size:13px">← Все кейсы</button></div>
+      <div class="hide-m" style="margin-top:auto;display:flex;flex-direction:column;gap:8px"><button class="line-btn" data-lib="glossary" style="font-size:13px">${TT({ product:'Словарь продакта', project:'Словарь проджекта', marketing:'Словарь маркетолога', data:'Словарь аналитика' })}</button><button class="line-btn" data-help="open" style="font-size:13px">Как играть</button><button class="line-btn" data-fb="open" style="font-size:13px">Идея или проблема?</button><button class="line-btn" data-go="hub" style="font-size:13px">← Все кейсы</button></div>
     </nav>
     <main class="main">${topBar()}${mentorTip()}${nudge}${warn}<div class="sheet">${sourceView()}</div></main>
     <aside class="aside">${insightsPanel()}</aside>
@@ -687,7 +689,7 @@ function dailyPool(tr = TRACK) {
 }
 function dailyTask(tr = TRACK) {
   const pool = dailyPool(tr); if (!pool.length) return null;
-  const n = localDayN(), it = pool[seededOrder(pool.length, ({ project: 7, marketing: 11 })[tr] || 3)[n % pool.length]];
+  const n = localDayN(), it = pool[seededOrder(pool.length, ({ project: 7, marketing: 11, data: 5 })[tr] || 3)[n % pool.length]];
   const all = [it.w, ...it.o];
   return { w: it.w, s: it.s, opts: seededOrder(3, n).map(i => all[i]) };
 }
@@ -754,7 +756,7 @@ function daily() {
 }
 
 /* ---------- home: career map ---------- */
-const CASE_EMOJI = { fitstart:'🏋️', live:'🎰', bonus:'🎁', bystro:'🛵', nova:'💳', vip:'👑', arena:'⚽', lumo:'📰', traffic:'📣', taxi:'🚕', pjscope:'📱', pjdeps:'🛒', pjbudget:'📦', pjestimate:'⏳', pjrisk:'🏆', pjcomms:'🛍️', pjwip:'🎨', pjstake:'⚖️', pjadopt:'🏷️', pjcrit:'🚚', pjretro:'🎲', pjroles:'🐷', pjbuffer:'🥦', mkaudience:'🧘', mkchannel:'🛋️', mklanding:'🎯', mkretention:'☕', mkpricing:'🏷️', mkattrib:'🧭', mkposition:'🍱', mkab:'✉️', mkfatigue:'🧩', mkleads:'🤝', burbn:'📍', airbnb:'🏠', snap:'👻', qwikster:'🎬', newsfeed:'📰', spotify:'🎧', duolingo:'🦉', uber:'🚗' };
+const CASE_EMOJI = { fitstart:'🏋️', live:'🎰', bonus:'🎁', bystro:'🛵', nova:'💳', vip:'👑', arena:'⚽', lumo:'📰', traffic:'📣', taxi:'🚕', pjscope:'📱', pjdeps:'🛒', pjbudget:'📦', pjestimate:'⏳', pjrisk:'🏆', pjcomms:'🛍️', pjwip:'🎨', pjstake:'⚖️', pjadopt:'🏷️', pjcrit:'🚚', pjretro:'🎲', pjroles:'🐷', pjbuffer:'🥦', mkaudience:'🧘', mkchannel:'🛋️', mklanding:'🎯', mkretention:'☕', mkpricing:'🏷️', mkattrib:'🧭', mkposition:'🍱', mkab:'✉️', mkfatigue:'🧩', mkleads:'🤝', burbn:'📍', airbnb:'🏠', snap:'👻', qwikster:'🎬', newsfeed:'📰', spotify:'🎧', duolingo:'🦉', uber:'🚗', dtmix:'🛒', dttrack:'🍽️', dtoutlier:'🐋', dtcohort:'🗣️', dtcorr:'📝', dtdupe:'🧾', dtseason:'🏔️', dtsample:'🥗', dtdef:'🎧', dtfunnel:'💳' };
 const PASTELS = ['#C8F0DD', '#FFD9E6', '#CDE8FF', '#FFE7A3', '#E3DBFF', '#FFD6C2'];
 function catmullPath(P) {
   let d = `M ${P[0][0]} ${P[0][1]}`;
@@ -827,7 +829,7 @@ function home() {
     <div class="atop">
       <div>
         <div class="ahello"><span>${greetWord()}</span>${name ? `, <span data-notr>${esc(name)}</span>` : ''}</div>
-        <h1 class="abig"><span>Думай как</span><br><span class="holo">${TT({ product:'продакт.', project:'проджект.', marketing:'маркетолог.' })}</span></h1>
+        <h1 class="abig"><span>Думай как</span><br><span class="holo">${TT({ product:'продакт.', project:'проджект.', marketing:'маркетолог.', data:'аналитик.' })}</span></h1>
         <p class="alead">${lead}</p>
         <div class="apills">
           <button class="apill ${dd ? '' : 'hot'}" data-nav="daily">🎯 <span>${dd ? (st ? `Серия: ${st}` : 'Задача дня ✓') : 'Задача дня · 1 мин'}</span></button>
@@ -910,7 +912,7 @@ function hub() {
   return `<div class="pagein">
     <section class="hhero">
       <div class="hhl">
-        <h1 class="serif hbig"><span>${TT({ product:'Каждая компания —', project:'Каждый проект —', marketing:'Каждая кампания —' })}</span> <i class="holo">новая загадка</i></h1>
+        <h1 class="serif hbig"><span>${TT({ product:'Каждая компания —', project:'Каждый проект —', marketing:'Каждая кампания —', data:'Каждая цифра —' })}</span> <i class="holo">новая загадка</i></h1>
         <p class="lead">${isReal ? 'Настоящие ситуации из известных компаний. История и итог — реальные; люди, диалоги и часть цифр придуманы.' : 'Найди причину проблемы и защити решение. Кейсы открываются по очереди.'}</p>
       </div>
       ${TRACK !== 'product' ? '' : `<div class="hseg" role="tablist"><button role="tab" aria-selected="${!isReal}" class="${!isReal ? 'on' : ''}" data-hubtab="sim"><span>Симуляции</span> · <span>${done(sim)} из ${sim.length}</span></button><button role="tab" aria-selected="${isReal}" class="${isReal ? 'on' : ''}" data-hubtab="real"><span>Реальные истории</span> · <span>${done(real)} из ${real.length}</span></button></div>`}
@@ -1009,7 +1011,7 @@ function deckView() {
   else card = `<div class="dcard d1 dback" data-wflip role="button" tabindex="0" aria-label="Перевернуть карточку"><span class="label">${cur.g}</span><span class="serif dterm sm">${cur.t} <span class="den">${cur.en}</span></span><p class="dd">${cur.d}</p><p class="ex">${cur.ex}</p>${grp === 'later' ? '' : laterBtn(cur.t, 1)}<span class="dhint">Нажми на карточку, чтобы перевернуть обратно</span></div>`;
   const ring = (lab, have, all, col, key) => { const pc = all ? Math.round(have / all * 100) : 0; return `<button class="card dtopic ${grp === key ? 'on' : ''}" data-tgroup="${esc(key)}"><span class="dring" style="background:conic-gradient(${col} 0 ${pc}%,var(--panel2) 0)"><i>${pc}%</i></span><span class="dtt"><b class="serif">${lab}</b><small><span>${have} из ${all}</span> <span>слов</span></small></span></button>`; };
   const rings = ring('Все слова', known, WORDS().length, 'var(--ink)', '') + groups.map((g, i) => { const ws = WORDS().filter(w => w.g === g); return ring(g, ws.filter(w => KNOWN.includes(w.t)).length, ws.length, GCOL[i % GCOL.length], g); }).join('') + (LATER.length ? `<button class="card dtopic ${grp === 'later' ? 'on' : ''}" data-tgroup="later"><span class="dring star"><i>★</i></span><span class="dtt"><b class="serif">Учить позже</b><small><span>${LATER.length}</span> <span>слов</span></small></span></button>` : '');
-  return `<div class="dhd"><span class="label"><span>Словарь</span> · <span>${WORDS().length} слов</span></span><h1 class="serif hbig"><span>Говори на языке</span> <i class="holo">${TT({ product:'продакта', project:'проджекта', marketing:'маркетолога' })}</i></h1></div>
+  return `<div class="dhd"><span class="label"><span>Словарь</span> · <span>${WORDS().length} слов</span></span><h1 class="serif hbig"><span>Говори на языке</span> <i class="holo">${TT({ product:'продакта', project:'проджекта', marketing:'маркетолога', data:'аналитика' })}</i></h1></div>
     <div class="deck">${queue.length > 2 ? '<div class="dcard d3" aria-hidden="true"></div>' : ''}${queue.length > 1 ? '<div class="dcard d2" aria-hidden="true"></div>' : ''}${card}</div>
     ${queue.length ? `<div class="dctl"><button class="line-btn" data-wnext>← <span>Не знаю</span></button><button class="btn" data-wknow="${esc(cur.t)}">✓ <span>Знаю</span> →</button></div>
     <p class="dcnt"><span>${grp === 'later' ? 'В списке «Учить позже»' : 'Осталось выучить'}: ${queue.length}</span> · <span>выучено ${known} из ${WORDS().length}</span></p>` : ''}
@@ -1126,11 +1128,11 @@ function skillProfile() {
 /* ---------- practice: short PM tasks ---------- */
 const PRACTICE = window.BPM_PRACTICE || { prio: [], ab: [], feat: [] };
 const PCHOICE = t => t !== 'prio' && t !== 'pjprio';
-const PTYPES_ALL = [['prio', 'Что делать первым?', 'расставь задачи по порядку', 'product'], ['ab', 'Решение по A/B-тесту', 'прочитай результат и реши', 'product'], ['feat', 'Нужна ли фича?', 'делать, проверить или отказать', 'product'], ['pjprio', 'Что делать первым?', 'порядок задач проджекта', 'project'], ['pjdec', 'Решения проджекта', 'сроки, риски, команда', 'project'], ['mkchan', 'Какой канал выбрать?', 'бюджет, аудитория и цена клиента', 'marketing'], ['mkab', 'Что показал тест?', 'прочитай результат и реши', 'marketing'], ['words', 'Тест по словам', 'проверь, как знаешь слова', 'both']];
+const PTYPES_ALL = [['prio', 'Что делать первым?', 'расставь задачи по порядку', 'product'], ['ab', 'Решение по A/B-тесту', 'прочитай результат и реши', 'product'], ['feat', 'Нужна ли фича?', 'делать, проверить или отказать', 'product'], ['pjprio', 'Что делать первым?', 'порядок задач проджекта', 'project'], ['pjdec', 'Решения проджекта', 'сроки, риски, команда', 'project'], ['mkchan', 'Какой канал выбрать?', 'бюджет, аудитория и цена клиента', 'marketing'], ['mkab', 'Что показал тест?', 'прочитай результат и реши', 'marketing'], ['dtsql', 'SQL-песочница', 'пиши запросы к настоящей базе', 'data'], ['dtsheet', 'Таблицы как в Excel', 'формулы SUM, SUMIF, MEDIAN…', 'data'], ['dtmath', 'Математика и статистика', 'проценты, медиана, выборки', 'data'], ['words', 'Тест по словам', 'проверь, как знаешь слова', 'both']];
 const PTYPES = PTYPES_ALL;
 const ptypes = () => PTYPES_ALL.filter(x => x[3] === 'both' || x[3] === TRACK);
-const PEMO = { prio: '🧭', ab: '🧪', feat: '🤔', pjprio: '🧭', pjdec: '🗂️', mkchan: '📣', mkab: '🧪', words: '📖' };
-const PDESC = { prio: 'У команды всегда больше задач, чем времени. Расставь их по порядку и посмотри, как решил бы опытный продакт.', ab: 'Прочитай результаты теста и реши: запускать, не запускать или проверить ещё.', feat: 'Команда или CEO хотят новую фичу. Реши: делать, сначала проверить или отказаться.', pjprio: 'Задач больше, чем людей и времени. Расставь их так, чтобы проект успел к сроку.', pjdec: 'Сроки горят, риски растут, команда устала. Выбери лучшее решение проджекта.', mkchan: 'Есть бюджет и несколько каналов. Реши, куда вложить деньги, чтобы клиенты окупались.', mkab: 'Прочитай результаты теста рекламы, письма или цены и реши, что запускать.', words: 'До 10 вопросов по словарю. Ошибки можно отправить в «Учить позже».' };
+const PEMO = { prio: '🧭', ab: '🧪', feat: '🤔', pjprio: '🧭', pjdec: '🗂️', mkchan: '📣', mkab: '🧪', dtsql: '🗄️', dtsheet: '📗', dtmath: '🧮', words: '📖' };
+const PDESC = { prio: 'У команды всегда больше задач, чем времени. Расставь их по порядку и посмотри, как решил бы опытный продакт.', ab: 'Прочитай результаты теста и реши: запускать, не запускать или проверить ещё.', feat: 'Команда или CEO хотят новую фичу. Реши: делать, сначала проверить или отказаться.', pjprio: 'Задач больше, чем людей и времени. Расставь их так, чтобы проект успел к сроку.', pjdec: 'Сроки горят, риски растут, команда устала. Выбери лучшее решение проджекта.', mkchan: 'Есть бюджет и несколько каналов. Реши, куда вложить деньги, чтобы клиенты окупались.', mkab: 'Прочитай результаты теста рекламы, письма или цены и реши, что запускать.', dtsql: 'Пиши настоящие SQL-запросы к базе магазина: фильтры, группировки, JOIN. Запрос выполняется прямо здесь.', dtsheet: 'Пиши формулы как в Excel или Google Sheets: суммы, условия, медиана. Проверка сразу показывает ответ.', dtmath: 'Проценты, конверсия, медиана и случайность — математика, без которой аналитик ошибается.', words: 'До 10 вопросов по словарю. Ошибки можно отправить в «Учить позже».' };
 const PTINT = ['95,211,163', '245,155,194', '143,184,255', '255,215,138', '197,178,255', '159,227,242'];
 function practiceBoard() {
   const types = ptypes(), wt = store.get('becomepm-wordtest', null);
@@ -1144,7 +1146,7 @@ function practiceBoard() {
   const all = types.reduce((a, x) => x[0] === 'words' ? a : a + stat(x[0]).done, 0);
   const tile = (x, i, cls) => `<button class="card btile ${cls}" style="${tint(i + 1)}" data-pgo="${x[0]}"><span class="bemo" aria-hidden="true">${PEMO[x[0]] || '🧩'}</span><b class="serif">${x[1]}</b><span class="bsub">${x[2]}</span><span class="bprog">${x[0] === 'words' ? `<span><span>${WORDS().length} слов</span>${wt ? ` · <span>лучший результат ${wt.best} из ${wt.total}</span>` : ''}</span>` : dots(x[0])}</span></button>`;
   return `<div class="pagein">
-    <div class="bhd"><span class="label">${TT({ product:'Тренажёр продакта', project:'Тренажёр проджекта', marketing:'Тренажёр маркетолога' })}</span><h1 class="serif hbig"><span>Короткие задачи,</span> <i class="holo">большие решения</i></h1><p class="lead">Каждая задача — пара минут и одно решение из настоящей работы. Выбери, что тренировать сегодня.</p>${all ? `<span class="bstat">✓ <span>Решено задач:</span> ${all}</span>` : ''}</div>
+    <div class="bhd"><span class="label">${TT({ product:'Тренажёр продакта', project:'Тренажёр проджекта', marketing:'Тренажёр маркетолога', data:'Тренажёр аналитика' })}</span><h1 class="serif hbig"><span>Короткие задачи,</span> <i class="holo">большие решения</i></h1><p class="lead">Каждая задача — пара минут и одно решение из настоящей работы. Выбери, что тренировать сегодня.</p>${all ? `<span class="bstat">✓ <span>Решено задач:</span> ${all}</span>` : ''}</div>
     <div class="bento n${rest.length}">
       <div class="card btile big" style="${tint(0)}"><span class="bemo" aria-hidden="true">${PEMO[main[0]] || '🧩'}</span><span class="label">${mz.done ? 'Продолжить' : 'Начни отсюда'}</span><b class="serif">${main[1]}</b><span class="bsub">${PDESC[main[0]] || main[2]}</span><span class="bprog">${dots(main[0])}</span>
         <div class="bacts">${mi >= 0 ? `<button class="btn" data-pgo="${main[0]}" data-pgi="${mi}">${mz.done ? 'Следующая задача →' : 'Первая задача →'}</button>` : ''}<button class="line-btn" data-pgo="${main[0]}">Все задачи</button></div></div>
@@ -1179,7 +1181,8 @@ function practice() {
   const table = t.table ? `<div class="ptable"><table><thead><tr>${t.table.head.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${t.table.rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : '';
   const facts = t.facts && t.facts.length ? `<ul class="pfacts">${t.facts.map(f => `<li>${f}</li>`).join('')}</ul>` : '';
   let body = '';
-  if (!PCHOICE(S.pt)) {
+  if (t.kind) body = labBody(t);
+  else if (!PCHOICE(S.pt)) {
     const ord = S.pord || [];
     if (!S.pdone) body = `<p class="label" style="margin:0">Нажимай задачи по порядку: первая — самая важная</p>
       <div class="pitems">${t.items.map(it => { const n = ord.indexOf(it.id); return `<button class="pitem ${n >= 0 ? 'on' : ''}" data-pitem="${it.id}"><i>${n >= 0 ? n + 1 : ''}</i><span>${it.t}</span></button>`; }).join('')}</div>
@@ -1211,6 +1214,68 @@ function practice() {
     </div>
   </div>`;
 }
+/* ---------- data lab: SQL, spreadsheet and number tasks ---------- */
+function labState() { const k = S.pt + ':' + S.pi; if (!S.lab || S.lab.key !== k) S.lab = { key: k, q: null, res: null, err: '', tries: 0, verdict: null, hint: false }; return S.lab; }
+const fmtCell = v => v === null || v === undefined ? '<i class="lnull">NULL</i>' : typeof v === 'number' ? String(Math.round(v * 100) / 100) : esc(String(v));
+function labTable(cols, rows, max = 12, rowNums) {
+  return `<div class="ptable labtab"><table><thead><tr>${rowNums ? '<th></th>' : ''}${cols.map(c => `<th data-notr>${esc(String(c))}</th>`).join('')}</tr></thead><tbody>${rows.slice(0, max).map((r, i) => `<tr>${rowNums ? `<th>${i + 1}</th>` : ''}${r.map(c => `<td data-notr>${fmtCell(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>${rows.length > max ? `<p class="lmore">… <span>ещё ${rows.length - max} строк</span></p>` : ''}</div>`;
+}
+function sheetGrid(g) {
+  const letters = g[0].map((_, k) => String.fromCharCode(65 + k));
+  return `<div class="ptable labtab sheet"><table><thead><tr><th></th>${letters.map(l => `<th>${l}</th>`).join('')}</tr></thead><tbody>${g.map((r, i) => `<tr><th>${i + 1}</th>${r.map(c => `<td class="${i === 0 ? 'shh' : ''}">${c === '' || c === null ? '' : esc(String(c))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+}
+function labBody(t) {
+  const L = labState(), done = S.pdone;
+  const ask = `<div class="lask"><span class="label">Задание</span><p>${t.ask}</p></div>`;
+  const hint = L.hint && t.hint ? `<div class="lhint">💡 <span>${t.hint}</span></div>` : '';
+  const verdict = L.verdict ? `<div class="presult ${L.verdict.ok ? 'good' : 'bad'}"><span class="serif" style="font-size:22px">${L.verdict.ok ? 'Верно!' : 'Пока не совсем'}</span>${L.verdict.msg ? `<p style="margin:0;line-height:1.6">${L.verdict.msg}</p>` : ''}</div>` : '';
+  const solved = done ? `<div class="lsol"><span class="label">${L.verdict && L.verdict.ok ? 'Решение эксперта' : 'Правильный ответ'}</span><pre data-notr>${esc(t.kind === 'num' ? String(t.answer) + (t.unit || '') : t.solution)}</pre>${t.explain ? `<p>${t.explain}</p>` : ''}</div>` : '';
+  const btns = done ? '' : `<div class="lbtns">${t.kind !== 'num' ? `<button class="line-btn" data-lrun>▶ <span>${t.kind === 'sql' ? 'Запустить' : 'Посчитать'}</span></button>` : ''}<button class="btn" data-lcheck>Проверить</button>${t.hint && !L.hint ? '<button class="line-btn" data-lhint>💡 Подсказка</button>' : ''}${L.tries ? '<button class="navlink" data-lgive>Показать решение</button>' : ''}</div>`;
+  if (t.kind === 'sql') {
+    const tabs = Object.entries(t.tables).map(([n, tb]) => `<div class="ltabwrap"><span class="ltname" data-notr>${n}</span>${labTable(tb.cols, tb.rows, 8)}</div>`).join('');
+    const out = L.err ? `<div class="lerr">⚠️ <span data-notr>${esc(L.err)}</span></div>` : L.res ? `<div class="lres"><span class="label"><span>Результат</span> · <span>${L.res.rows.length} строк</span></span>${labTable(L.res.cols, L.res.rows, 20)}</div>` : '';
+    return `<div class="ltabs">${tabs}</div>${ask}${hint}
+      <div class="lcode"><label class="sr" for="psql">SQL-запрос</label><textarea id="psql" spellcheck="false" autocapitalize="off" autocomplete="off" rows="5" ${done ? 'readonly' : ''} data-notr>${esc(L.q ?? t.starter ?? 'SELECT ')}</textarea><small class="lkeys">Ctrl + Enter — <span>запустить</span></small></div>
+      ${btns}${out}${verdict}${solved}`;
+  }
+  if (t.kind === 'sheet') {
+    const out = L.err ? `<div class="lerr">⚠️ <span data-notr>${esc(L.err)}</span></div>` : L.res != null ? `<div class="lres sval"><span class="label">${t.cell} =</span><b data-notr>${fmtCell(L.res)}</b></div>` : '';
+    return `${sheetGrid(t.grid)}${ask}${hint}
+      <div class="lform"><span class="lcell" data-notr>${t.cell}</span><label class="sr" for="pform">Формула</label><input id="pform" spellcheck="false" autocomplete="off" ${done ? 'readonly' : ''} value="${esc(L.q ?? '=')}" data-notr></div>
+      <small class="lkeys"><span>Можно писать функции по-английски (SUM) или по-русски (СУММ), разделитель — запятая или точка с запятой.</span></small>
+      ${btns}${out}${verdict}${solved}`;
+  }
+  return `${ask}${hint}<div class="lform"><label class="sr" for="pnum">Ответ</label><input id="pnum" inputmode="decimal" autocomplete="off" ${done ? 'readonly' : ''} value="${esc(L.q ?? '')}" placeholder="Ответ" data-notr>${t.unit ? `<span class="lunit">${t.unit}</span>` : ''}</div>${btns}${verdict}${solved}`;
+}
+function labRun() {
+  const t = practiceTask(), L = labState(), el = document.getElementById(t.kind === 'sql' ? 'psql' : t.kind === 'sheet' ? 'pform' : 'pnum');
+  if (el) L.q = el.value;
+  L.err = ''; L.res = null;
+  try {
+    if (t.kind === 'sql') L.res = window.BPM_SQL.run(L.q || '', t.tables);
+    else if (t.kind === 'sheet') L.res = window.BPM_SHEET.evalFormula(L.q || '', t.grid);
+  } catch (e) { L.err = e.message || 'Ошибка'; }
+}
+function labCheck() {
+  const t = practiceTask(), L = labState();
+  labRun(); let ok = false, msg = '';
+  if (t.kind === 'num') {
+    const v = parseFloat(String(L.q || '').replace(',', '.').replace(/[^\d.\-]/g, ''));
+    if (isNaN(v)) { L.verdict = { ok: false, msg: 'Введи число.' }; return; }
+    ok = Math.abs(v - t.answer) <= (t.tol ?? 0.01); if (!ok) msg = t.wrong || 'Проверь расчёт ещё раз. Можно открыть подсказку.';
+  } else if (L.err) { L.verdict = { ok: false, msg: t.kind === 'sql' ? 'Сначала исправь ошибку в запросе.' : 'Сначала исправь ошибку в формуле.' }; L.tries++; return; }
+  else if (t.kind === 'sql') {
+    const ref = window.BPM_SQL.run(t.solution, t.tables), cmp = window.BPM_SQL.same(L.res, ref, !!t.ordered);
+    ok = cmp.ok;
+    if (!ok) msg = cmp.why === 'rows' ? `<span>В твоём результате строк:</span> ${cmp.got}, <span>а должно быть:</span> ${cmp.need}.` : cmp.why === 'cols' ? `<span>В твоём результате столбцов:</span> ${cmp.got}, <span>а нужно:</span> ${cmp.need}.` : (t.ordered ? 'Строк столько, сколько нужно, но значения или порядок другие.' : 'Строк столько, сколько нужно, но значения другие.');
+  } else {
+    const need = window.BPM_SHEET.evalFormula(t.solution, t.grid), a = L.res;
+    ok = typeof need === 'number' ? Math.abs(+a - need) < 0.01 : String(a).toLowerCase() === String(need).toLowerCase();
+    if (!ok) msg = 'Формула считается, но результат другой. Проверь диапазон и условие.';
+  }
+  L.verdict = { ok, msg };
+  if (ok) practiceFinish(L.tries ? 0.6 : 1); else L.tries++;
+}
 function practiceFinish(score) {
   const key = S.pt + S.pi, first = PRAC[key] == null;
   if (first) XP += Math.round(score * 15) + 5;
@@ -1221,11 +1286,11 @@ function practiceFinish(score) {
 
 /* ---------- PM job interview practice ---------- */
 const IVB = window.BPM_INTERVIEW || {};
-const ivTopics = () => TT({ product:['product', 'metrics', 'prio', 'behavior'], project:['pjplan', 'pjpeople', 'behavior'], marketing:['mkgrowth', 'mkmetrics', 'behavior'] });
+const ivTopics = () => TT({ product:['product', 'metrics', 'prio', 'behavior'], project:['pjplan', 'pjpeople', 'behavior'], marketing:['mkgrowth', 'mkmetrics', 'behavior'], data:['dtsqlq', 'dtstats', 'behavior'] });
 function ivStart(topic) {
   const pick = t => { const qs = IVB[t].qs; return { t, i: Math.floor(Math.random() * qs.length) }; };
   let list;
-  if (topic === 'mix') list = TT({ product:['product', 'metrics', 'prio'], project:['pjplan', 'pjpeople', 'behavior'], marketing:['mkgrowth', 'mkmetrics', 'behavior'] }).map(pick);
+  if (topic === 'mix') list = TT({ product:['product', 'metrics', 'prio'], project:['pjplan', 'pjpeople', 'behavior'], marketing:['mkgrowth', 'mkmetrics', 'behavior'], data:['dtsqlq', 'dtstats', 'behavior'] }).map(pick);
   else list = shuffle(IVB[topic].qs.map((_, i) => ({ t: topic, i }))).slice(0, 3);
   S.iv = { topic, list, k: 0, res: [], phase: 'answer', role: TRACK }; S.ivDraft = ''; S.ivErr = ''; S.ivHint = false;
   track('mock_start', null, { topic });
@@ -1257,16 +1322,16 @@ function mock() {
   const head = `<h1 class="serif pageh">Собеседование</h1>`;
   if (!S.iv) {
     const hist = store.get('becomepm-mock', null), sel = S.ivSel && (S.ivSel === 'mix' || ivTopics().includes(S.ivSel)) ? S.ivSel : 'mix';
-    const IVE = { product:'💡', metrics:'📊', prio:'⚖️', behavior:'🙋', pjplan:'🗓️', pjpeople:'🤝', mkgrowth:'🎯', mkmetrics:'📈' };
+    const IVE = { product:'💡', metrics:'📊', prio:'⚖️', behavior:'🙋', pjplan:'🗓️', pjpeople:'🤝', mkgrowth:'🎯', mkmetrics:'📈', dtsqlq:'🗄️', dtstats:'📐' };
     const name = sel === 'mix' ? 'Смешанное' : IVB[sel].title;
-    const hello = sel === 'mix' ? TT({ product:'Привет! Сегодня три вопроса: про продукт, метрики и приоритизацию. Отвечай так, как на настоящем собеседовании.', project:'Привет! Сегодня три вопроса: про планирование, команду и твой опыт. Отвечай так, как на настоящем собеседовании.', marketing:'Привет! Сегодня три вопроса: про стратегию, метрики и твой опыт. Отвечай так, как на настоящем собеседовании.' }) : `<span>Привет! Сегодня три вопроса на тему</span> «<span>${IVB[sel].title}</span>». <span>Не торопись и отвечай по шагам, с примерами.</span>`;
+    const hello = sel === 'mix' ? TT({ product:'Привет! Сегодня три вопроса: про продукт, метрики и приоритизацию. Отвечай так, как на настоящем собеседовании.', project:'Привет! Сегодня три вопроса: про планирование, команду и твой опыт. Отвечай так, как на настоящем собеседовании.', marketing:'Привет! Сегодня три вопроса: про стратегию, метрики и твой опыт. Отвечай так, как на настоящем собеседовании.', data:'Привет! Сегодня три вопроса: про SQL, статистику и твой опыт. Отвечай так, как на настоящем собеседовании.' }) : `<span>Привет! Сегодня три вопроса на тему</span> «<span>${IVB[sel].title}</span>». <span>Не торопись и отвечай по шагам, с примерами.</span>`;
     return `<div class="pagein">
       <section class="hhero"><div class="hhl"><h1 class="serif hbig"><span>Собеседование</span> <i class="holo">без стресса</i></h1><p class="lead">Как настоящий созвон: интервьюер задаёт 3 вопроса, ты отвечаешь текстом или голосом, а ИИ оценивает ответ и подсказывает, что улучшить.</p></div></section>
       <div class="ivstage">
         <div class="ivcall">
           <span class="ivlive"><i></i><span>Интервью</span> · <span>${name}</span></span><span class="ivtime"><span>3 вопроса</span> · <span>~10 мин</span></span>
           <span class="ivface">${av('nicole', 120)}</span>
-          <div class="ivwho"><b class="serif">${esc(PEOPLE.nicole.name)}</b><span>${TT({ product:'Head of Product · интервьюер', project:'Head of Delivery · интервьюер', marketing:'Head of Marketing · интервьюер' })}</span></div>
+          <div class="ivwho"><b class="serif">${esc(PEOPLE.nicole.name)}</b><span>${TT({ product:'Head of Product · интервьюер', project:'Head of Delivery · интервьюер', marketing:'Head of Marketing · интервьюер', data:'Head of Data · интервьюер' })}</span></div>
           <p class="serif ivsay">«<span>${hello}</span>»</p>
           <div class="ivctl"><span class="ivmode">✍️ <span>Текстом</span>${SPEECH ? ' · 🎙 <span>или голосом</span>' : ''}</span><button class="btn" data-ivtopic="${sel}">Начать собеседование →</button></div>
           <span class="ivself" aria-hidden="true">${av('me', 40)}<span>ты</span></span>
@@ -1397,7 +1462,7 @@ function brief() {
 /* ---------- learning library ---------- */
 function library() {
   const tab = S.tab;
-  const titles = { glossary: TT({ product:'Словарь продакта', project:'Словарь проджекта', marketing:'Словарь маркетолога' }), principles:'Мышление продакта', stories:'Истории продуктов' };
+  const titles = { glossary: TT({ product:'Словарь продакта', project:'Словарь проджекта', marketing:'Словарь маркетолога', data:'Словарь аналитика' }), principles:'Мышление продакта', stories:'Истории продуктов' };
   const leads = { glossary:'Главные слова продакт-менеджера простым языком. Нажми на слово, чтобы прочитать объяснение и пример, или тренируйся на карточках.', principles:'Это не правила из учебника, а привычки мышления. Они помогают в любом кейсе — и в настоящей работе.', stories:'Реальные истории компаний. Нажми на карточку, чтобы прочитать, что случилось и чему это учит продакта.' };
   let body = '';
   if (tab === 'glossary') return `<div class="pagein">${dictionary()}</div>`;
@@ -1539,7 +1604,7 @@ function shell(inner) {
       <div class="tright">
         <button class="tpill ${dailyDone() ? '' : 'hot'}" data-nav="daily" title="Задача дня"><span aria-hidden="true">🔥</span> <b>${st}</b></button>
         <button class="tpill" data-nav="path" title="Мой путь"><span aria-hidden="true">⭐</span> <b>${XP}</b></button>
-        <button class="tpill tcourse" data-cpopen aria-haspopup="dialog"><span aria-hidden="true">${TT({ product:'🧭', project:'📋', marketing:'📣' })}</span> <span>${TT({ product:'Продакт', project:'Проджект', marketing:'Маркетинг' })}</span> <span aria-hidden="true" class="caret">▾</span></button>
+        <button class="tpill tcourse" data-cpopen aria-haspopup="dialog"><span aria-hidden="true">${TT({ product:'🧭', project:'📋', marketing:'📣', data:'📊' })}</span> <span>${TT({ product:'Продакт', project:'Проджект', marketing:'Маркетинг', data:'Данные' })}</span> <span aria-hidden="true" class="caret">▾</span></button>
         ${themePick()}${user ? authArea() : '<button class="line-btn" data-auth="login" style="font-size:14px;min-height:40px">Войти</button>'}
       </div>
     </header>
@@ -1604,7 +1669,7 @@ function render() {
   document.documentElement.lang = LANG;
   document.title = LANG === 'en' ? trText(TITLES[S.view]) : TITLES[S.view];
 }
-app.addEventListener('input', e => { if (e.target.id === 'ivq') { S.ivDraft = e.target.value; if (S.ivErr) { S.ivErr = ''; } return; } if (e.target.id === 'fb-text') { S.fbText = e.target.value; if (S.fbErr) { S.fbErr = ''; const x = app.querySelector('.fberr'); if (x) x.remove(); } return; } if (e.target.id === 'fb-mail') { S.fbMail = e.target.value; return; } if (e.target.id === 'freeq') { S.freeDraft = e.target.value; return; } if (e.target.id === 'libq') { S.q = e.target.value; render(); } });
+app.addEventListener('input', e => { if (['psql', 'pform', 'pnum'].includes(e.target.id)) { labState().q = e.target.value; return; } if (e.target.id === 'ivq') { S.ivDraft = e.target.value; if (S.ivErr) { S.ivErr = ''; } return; } if (e.target.id === 'fb-text') { S.fbText = e.target.value; if (S.fbErr) { S.fbErr = ''; const x = app.querySelector('.fberr'); if (x) x.remove(); } return; } if (e.target.id === 'fb-mail') { S.fbMail = e.target.value; return; } if (e.target.id === 'freeq') { S.freeDraft = e.target.value; return; } if (e.target.id === 'libq') { S.q = e.target.value; render(); } });
 app.addEventListener('click', e => {
   if (S.themeOpen && !e.target.closest('.themewrap')) { S.themeOpen = false; render(); }
   if (e.target.matches('[data-auth-bg]')) { S.auth = null; return render(); }
@@ -1652,10 +1717,14 @@ app.addEventListener('click', e => {
   if (d.ptask != null) { S.pi = +d.ptask; S.pord = []; S.pdone = false; S.pchoice = null; scrollTo(0, 0); return render(); }
   if (b.hasAttribute('data-pback')) { S.pi = null; S.pdone = false; scrollTo(0, 0); return render(); }
   if (b.hasAttribute('data-pnext')) { S.pi += 1; S.pord = []; S.pdone = false; S.pchoice = null; scrollTo(0, 0); return render(); }
-  if (b.hasAttribute('data-pretry')) { S.pord = []; S.pdone = false; S.pchoice = null; return render(); }
+  if (b.hasAttribute('data-pretry')) { S.pord = []; S.pdone = false; S.pchoice = null; S.lab = null; return render(); }
   if (b.hasAttribute('data-preset')) { S.pord = []; return render(); }
   if (d.pitem) { const o = S.pord || (S.pord = []); const i = o.indexOf(d.pitem); if (i >= 0) o.splice(i, 1); else o.push(d.pitem); return render(); }
   if (b.hasAttribute('data-pcheck')) { const t = practiceTask(); practiceFinish(t.order.filter((id, i) => S.pord[i] === id).length / t.order.length); return render(); }
+  if ('lrun' in d) { labRun(); return render(); }
+  if ('lcheck' in d) { labCheck(); return render(); }
+  if ('lhint' in d) { labState().hint = true; return render(); }
+  if ('lgive' in d) { const L = labState(); L.verdict = { ok: false, msg: '' }; practiceFinish(0); return render(); }
   if (d.popt) { const t = practiceTask(); S.pchoice = d.popt; practiceFinish(d.popt === t.right ? 1 : 0); return render(); }
   if (d.nav === 'library') { S.tab = S.tab === 'principles' ? 'principles' : 'stories'; S.q = ''; return go('library'); }
   if (d.nav) { if (d.nav === 'real' || d.nav === 'hub') { S.hubTab = d.nav === 'real' ? 'real' : 'sim'; return go('hub'); } if (d.nav === 'learn') { S.tab = 'glossary'; S.gmode = 'train'; S.q = ''; return go('library'); } if (['glossary', 'principles', 'stories'].includes(d.nav)) { S.tab = d.nav; S.q = ''; if (d.nav === 'glossary') S.gmode = 'deck'; return go('library'); } S.flip = false; if (d.nav === 'practice') { S.pi = null; S.pdone = false; } return go(d.nav); }
@@ -1705,6 +1774,8 @@ app.addEventListener('click', e => {
   if ('submit' in d) { if (S.cause && S.fix) { evaluate(); go('result'); } }
 });
 document.addEventListener('keydown', e => {
+  if (e.target && e.target.id === 'psql' && e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); labState().q = e.target.value; labRun(); render(); const ta = document.getElementById('psql'); if (ta) { ta.focus(); ta.selectionStart = ta.selectionEnd = ta.value.length; } return; }
+  if (e.target && (e.target.id === 'pform' || e.target.id === 'pnum') && e.key === 'Enter') { e.preventDefault(); labState().q = e.target.value; labCheck(); render(); return; }
   if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('.dcard[data-wflip]')) { e.preventDefault(); S.flip = !S.flip; render(); const c = document.querySelector('.dcard.d1'); if (c) c.focus(); return; }
   if (S.story != null && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { const max = storyPages(STORIES[S.story]).length - 1; S.spage = Math.max(0, Math.min(max, (S.spage || 0) + (e.key === 'ArrowRight' ? 1 : -1))); return render(); }
   if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'freeq') { e.preventDefault(); askFree(); return; }

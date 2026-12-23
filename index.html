@@ -765,10 +765,30 @@ button.btile:hover{transform:translateY(-3px)}
 .dlink>span:first-child{display:flex;flex-direction:column;gap:4px}.dlink b{font-size:20px;font-weight:500}.dlink small{color:var(--soft);font-size:14px}.dgo{font-size:22px}
 .dsub{display:flex;flex-direction:column;align-items:flex-start;gap:12px;margin-bottom:22px}.dbackl{padding:0;min-height:0;color:var(--mute)}
 @media(max-width:700px){.dtopics{grid-template-columns:1fr 1fr;gap:10px}.dtopic{padding:12px;gap:10px}.dring{width:42px;height:42px}.dring i{width:32px;height:32px;font-size:10px}.dtt b{font-size:15px}.deck{height:400px}.dcard.d1{padding:26px 22px}.dlinks{grid-template-columns:1fr}.dcard.d3,.dcard.d2{transform:translate(8px,10px) rotate(2deg)}}
+
+/* ---------- data lab ---------- */
+.ltabs{display:flex;flex-direction:column;gap:12px}
+.ltabwrap{display:flex;flex-direction:column;gap:6px}
+.ltname{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;font-weight:700;color:var(--amber)}
+.labtab table{font-size:13px}.labtab td,.labtab th{white-space:nowrap}.labtab .lnull{color:var(--mute);font-size:12px}
+.labtab.sheet th{background:var(--panel2);color:var(--mute);font-weight:600;text-align:center;min-width:30px}.labtab.sheet td.shh{font-weight:700}
+.lmore{margin:6px 0 0;font-size:12px;color:var(--mute)}
+.lask{display:flex;flex-direction:column;gap:4px;padding:14px 16px;border-radius:14px;background:var(--panel2)}.lask p{margin:0;line-height:1.6;font-weight:500}
+.lcode textarea{width:100%;min-height:120px;resize:vertical;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:14.5px;line-height:1.55;padding:14px 16px;border-radius:14px;border:1px solid var(--line2);background:#0B0918;color:#E9E4FF;tab-size:2}
+.lcode{display:flex;flex-direction:column;gap:6px}.lkeys{color:var(--mute);font-size:12px}
+.lform{display:flex;align-items:center;gap:10px}.lform input{flex:1;min-height:46px;padding:10px 14px;border-radius:12px;border:1px solid var(--line2);background:var(--panel2);color:var(--ink);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:15px}
+.lcell{font-family:ui-monospace,monospace;font-weight:700;padding:10px 12px;border-radius:10px;background:var(--panel2);color:var(--amber)}
+.lunit{font-weight:600;color:var(--soft)}
+.lbtns{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.lerr{padding:12px 14px;border-radius:12px;background:color-mix(in srgb,var(--rose) 16%,transparent);color:var(--ink);line-height:1.5;font-size:14px}
+.lres{display:flex;flex-direction:column;gap:8px}.lres.sval{flex-direction:row;align-items:center;gap:12px}.lres.sval b{font-size:22px;font-family:ui-monospace,monospace}
+.lhint{padding:12px 14px;border-radius:12px;background:color-mix(in srgb,var(--amber) 14%,transparent);line-height:1.55;font-size:14px}
+.lsol{display:flex;flex-direction:column;gap:8px}.lsol pre{margin:0;padding:12px 14px;border-radius:12px;background:#0B0918;color:#E9E4FF;font-size:14px;white-space:pre-wrap;line-height:1.55}.lsol p{margin:0;line-height:1.6;color:var(--body)}
+:root[data-theme=aurora] .lask,:root[data-theme=aurora] .lform input,:root[data-theme=aurora] .lcell{background:rgba(255,255,255,.07)}
 </style>
 <script>
 /* If the browser shows an old saved copy of the site, load the newest version automatically. */
-(function () { var V = '51';
+(function () { var V = '52';
   fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
     t = (t || '').trim(); var key = 'bpm-upd-' + t;
     try { if (t && t !== V && !sessionStorage.getItem(key)) { sessionStorage.setItem(key, '1'); location.replace(location.pathname + '?v=' + t); } } catch (e) {}
@@ -778,14 +798,15 @@ button.btile:hover{transform:translateY(-3px)}
 <body>
 <div id="app"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="cases.js?v=51"></script>
-<script src="library.js?v=51"></script>
-<script src="daily.js?v=51"></script>
-<script src="stories.js?v=51"></script>
-<script src="stories_long.js?v=51"></script>
-<script src="practice.js?v=51"></script>
-<script src="interview.js?v=51"></script>
-<script src="en.js?v=51"></script>
-<script src="app.js?v=51"></script>
+<script src="cases.js?v=52"></script>
+<script src="library.js?v=52"></script>
+<script src="daily.js?v=52"></script>
+<script src="stories.js?v=52"></script>
+<script src="stories_long.js?v=52"></script>
+<script src="practice.js?v=52"></script>
+<script src="interview.js?v=52"></script>
+<script src="en.js?v=52"></script>
+<script src="labs.js?v=52"></script>
+<script src="app.js?v=52"></script>
 </body>
 </html>
