@@ -1128,19 +1128,19 @@ function skillProfile() {
 /* ---------- practice: short PM tasks ---------- */
 const PRACTICE = window.BPM_PRACTICE || { prio: [], ab: [], feat: [] };
 const PCHOICE = t => t !== 'prio' && t !== 'pjprio';
-const PTYPES_ALL = [['prio', 'Что делать первым?', 'расставь задачи по порядку', 'product'], ['ab', 'Решение по A/B-тесту', 'прочитай результат и реши', 'product'], ['feat', 'Нужна ли фича?', 'делать, проверить или отказать', 'product'], ['pjprio', 'Что делать первым?', 'порядок задач проджекта', 'project'], ['pjdec', 'Решения проджекта', 'сроки, риски, команда', 'project'], ['mkchan', 'Какой канал выбрать?', 'бюджет, аудитория и цена клиента', 'marketing'], ['mkab', 'Что показал тест?', 'прочитай результат и реши', 'marketing'], ['dtsql', 'SQL-песочница', 'пиши запросы к настоящей базе', 'data'], ['dtsheet', 'Таблицы как в Excel', 'формулы SUM, SUMIF, MEDIAN…', 'data'], ['dtmath', 'Математика и статистика', 'проценты, медиана, выборки', 'data'], ['words', 'Тест по словам', 'проверь, как знаешь слова', 'both']];
+const PTYPES_ALL = [['prio', 'Что делать первым?', 'расставь задачи по порядку', 'product'], ['ab', 'Решение по A/B-тесту', 'прочитай результат и реши', 'product'], ['feat', 'Нужна ли фича?', 'делать, проверить или отказать', 'product'], ['pjprio', 'Что делать первым?', 'порядок задач проджекта', 'project'], ['pjdec', 'Решения проджекта', 'сроки, риски, команда', 'project'], ['mkchan', 'Какой канал выбрать?', 'бюджет, аудитория и цена клиента', 'marketing'], ['mkab', 'Что показал тест?', 'прочитай результат и реши', 'marketing'], ['dtlessons', 'Уроки SQL по шагам', 'от SELECT до оконных функций', 'data'], ['dtsql', 'SQL-песочница', 'пиши запросы к настоящей базе', 'data'], ['dtsheet', 'Таблицы как в Excel', 'формулы SUM, SUMIF, MEDIAN…', 'data'], ['dtmath', 'Математика и статистика', 'проценты, медиана, выборки', 'data'], ['dtchart', 'Графики и дашборды', 'какой график выбрать и как не обмануться', 'data'], ['dtiv', 'SQL как на собеседовании', '6 задач по 5 минут', 'data'], ['dtproject', 'Проект для портфолио', 'анализ магазина от вопроса до отчёта', 'data'], ...(window.BPM_SQL_LESSONS || []).map((l, i) => [l.id, 'Урок ' + (i + 1) + ' · ' + l.title, l.short, 'data', 'sub']), ['words', 'Тест по словам', 'проверь, как знаешь слова', 'both']];
 const PTYPES = PTYPES_ALL;
 const ptypes = () => PTYPES_ALL.filter(x => x[3] === 'both' || x[3] === TRACK);
-const PEMO = { prio: '🧭', ab: '🧪', feat: '🤔', pjprio: '🧭', pjdec: '🗂️', mkchan: '📣', mkab: '🧪', dtsql: '🗄️', dtsheet: '📗', dtmath: '🧮', words: '📖' };
-const PDESC = { prio: 'У команды всегда больше задач, чем времени. Расставь их по порядку и посмотри, как решил бы опытный продакт.', ab: 'Прочитай результаты теста и реши: запускать, не запускать или проверить ещё.', feat: 'Команда или CEO хотят новую фичу. Реши: делать, сначала проверить или отказаться.', pjprio: 'Задач больше, чем людей и времени. Расставь их так, чтобы проект успел к сроку.', pjdec: 'Сроки горят, риски растут, команда устала. Выбери лучшее решение проджекта.', mkchan: 'Есть бюджет и несколько каналов. Реши, куда вложить деньги, чтобы клиенты окупались.', mkab: 'Прочитай результаты теста рекламы, письма или цены и реши, что запускать.', dtsql: 'Пиши настоящие SQL-запросы к базе магазина: фильтры, группировки, JOIN. Запрос выполняется прямо здесь.', dtsheet: 'Пиши формулы как в Excel или Google Sheets: суммы, условия, медиана. Проверка сразу показывает ответ.', dtmath: 'Проценты, конверсия, медиана и случайность — математика, без которой аналитик ошибается.', words: 'До 10 вопросов по словарю. Ошибки можно отправить в «Учить позже».' };
+const PEMO = { prio: '🧭', ab: '🧪', feat: '🤔', pjprio: '🧭', pjdec: '🗂️', mkchan: '📣', mkab: '🧪', dtsql: '🗄️', dtsheet: '📗', dtmath: '🧮', dtlessons: '🎓', dtchart: '📈', dtiv: '⏱️', dtproject: '💼', words: '📖' };
+const PDESC = { prio: 'У команды всегда больше задач, чем времени. Расставь их по порядку и посмотри, как решил бы опытный продакт.', ab: 'Прочитай результаты теста и реши: запускать, не запускать или проверить ещё.', feat: 'Команда или CEO хотят новую фичу. Реши: делать, сначала проверить или отказаться.', pjprio: 'Задач больше, чем людей и времени. Расставь их так, чтобы проект успел к сроку.', pjdec: 'Сроки горят, риски растут, команда устала. Выбери лучшее решение проджекта.', mkchan: 'Есть бюджет и несколько каналов. Реши, куда вложить деньги, чтобы клиенты окупались.', mkab: 'Прочитай результаты теста рекламы, письма или цены и реши, что запускать.', dtsql: 'Пиши настоящие SQL-запросы к базе магазина: фильтры, группировки, JOIN. Запрос выполняется прямо здесь.', dtsheet: 'Пиши формулы как в Excel или Google Sheets: суммы, условия, медиана. Проверка сразу показывает ответ.', dtmath: 'Проценты, конверсия, медиана и случайность — математика, без которой аналитик ошибается.', dtlessons: '10 коротких уроков: объяснение, пример, который можно запустить, и задачи. От SELECT до подзапросов, WITH и оконных функций.', dtchart: 'Какой график выбрать для данных, как читать графики и как не обмануться обрезанной осью или неполным месяцем.', dtiv: 'Задачи, которые дают на собеседованиях аналитиков: второй по величине заказ, топ в каждой группе, рост месяц к месяцу. На каждую — 5 минут.', dtproject: 'Настоящий мини-проект: база магазина, 6 шагов анализа с графиками и выводы. В конце скачиваешь отчёт для GitHub и резюме.', words: 'До 10 вопросов по словарю. Ошибки можно отправить в «Учить позже».' };
 const PTINT = ['95,211,163', '245,155,194', '143,184,255', '255,215,138', '197,178,255', '159,227,242'];
 function practiceBoard() {
-  const types = ptypes(), wt = store.get('becomepm-wordtest', null);
-  const stat = k => { const all = PRACTICE[k] || []; return { all: all.length, done: all.filter((_, i) => PRAC[k + i] != null).length }; };
+  const types = ptypes().filter(x => !x[4]), wt = store.get('becomepm-wordtest', null);
+  const stat = k => { if (k === 'dtlessons') return { all: LESSONS.length, done: LESSONS.filter(l => { const z = lessonStat(l); return z.n && z.d === z.n; }).length }; const all = PRACTICE[k] || []; return { all: all.length, done: all.filter((_, i) => PRAC[k + i] != null).length }; };
   const tasks = types.filter(x => x[0] !== 'words');
   const main = tasks.find(x => { const z = stat(x[0]); return z.done > 0 && z.done < z.all; }) || tasks.find(x => stat(x[0]).done < stat(x[0]).all) || tasks[0];
   const rest = types.filter(x => x !== main);
-  const dots = (k) => { const z = stat(k); return `<span class="bdots">${Array.from({ length: z.all }, (_, i) => `<i class="${PRAC[k + i] != null ? 'f' : ''}"></i>`).join('')}</span><span><span>${z.done} из ${z.all}</span></span>`; };
+  const dots = (k) => { const z = stat(k); return `<span class="bdots">${Array.from({ length: z.all }, (_, i) => `<i class="${(k === 'dtlessons' ? i < z.done : PRAC[k + i] != null) ? 'f' : ''}"></i>`).join('')}</span><span><span>${z.done} из ${z.all}</span></span>`; };
   const tint = i => `background:linear-gradient(160deg,rgba(${PTINT[i % 6]},.5),rgba(${PTINT[i % 6]},.16))`;
   const mz = stat(main[0]), mi = (PRACTICE[main[0]] || []).findIndex((_, i) => PRAC[main[0] + i] == null);
   const all = types.reduce((a, x) => x[0] === 'words' ? a : a + stat(x[0]).done, 0);
@@ -1149,7 +1149,7 @@ function practiceBoard() {
     <div class="bhd"><span class="label">${TT({ product:'Тренажёр продакта', project:'Тренажёр проджекта', marketing:'Тренажёр маркетолога', data:'Тренажёр аналитика' })}</span><h1 class="serif hbig"><span>Короткие задачи,</span> <i class="holo">большие решения</i></h1><p class="lead">Каждая задача — пара минут и одно решение из настоящей работы. Выбери, что тренировать сегодня.</p>${all ? `<span class="bstat">✓ <span>Решено задач:</span> ${all}</span>` : ''}</div>
     <div class="bento n${rest.length}">
       <div class="card btile big" style="${tint(0)}"><span class="bemo" aria-hidden="true">${PEMO[main[0]] || '🧩'}</span><span class="label">${mz.done ? 'Продолжить' : 'Начни отсюда'}</span><b class="serif">${main[1]}</b><span class="bsub">${PDESC[main[0]] || main[2]}</span><span class="bprog">${dots(main[0])}</span>
-        <div class="bacts">${mi >= 0 ? `<button class="btn" data-pgo="${main[0]}" data-pgi="${mi}">${mz.done ? 'Следующая задача →' : 'Первая задача →'}</button>` : ''}<button class="line-btn" data-pgo="${main[0]}">Все задачи</button></div></div>
+        <div class="bacts">${mi >= 0 ? `<button class="btn" data-pgo="${main[0]}" data-pgi="${mi}">${mz.done ? 'Следующая задача →' : 'Первая задача →'}</button>` : ''}<button class="line-btn" data-pgo="${main[0]}">${main[0] === 'dtlessons' ? 'Все уроки' : 'Все задачи'}</button></div></div>
       ${rest.map((x, i) => tile(x, i, rest.length === 3 && i === 2 ? 'wide' : rest.length < 3 ? 'wide' : '')).join('')}
     </div>
   </div>`;
@@ -1159,11 +1159,14 @@ function practice() {
   if (!S.pt || !ptypes().some(x => x[0] === S.pt)) S.pt = ptypes()[0][0];
   const t = practiceTask();
   if (!t && !S.popen) return practiceBoard();
+  if (!t && S.pt === 'dtlessons') return lessonsPage();
+  if (!t && lessonOf(S.pt)) return lessonPage(lessonOf(S.pt));
   if (!t) {
     const list = PRACTICE[S.pt] || [], tp = ptypes().find(x => x[0] === S.pt);
     return `<div class="pagein">
       <div style="margin-bottom:14px"><button class="navlink" data-pboard style="padding:0;min-height:0;color:var(--mute)">← <span>Все тренажёры</span></button></div>
       <div class="ptop"><span class="pemo" aria-hidden="true">${PEMO[S.pt] || '🧩'}</span><div><span class="label"><span>Тренажёр</span> · <span>${S.pt === 'words' ? WORDS().length + ' слов' : list.length + ' задачи'}</span></span><h1 class="serif hbig">${tp[1]}</h1><p class="lead" style="margin:6px 0 0">${PDESC[S.pt] || tp[2]}</p></div></div>
+      ${S.pt === 'dtproject' ? projectIntro() : ''}
       ${S.pt === 'words' ? quiz() : `<div class="plist2">${list.map((x, i) => { const r = PRAC[S.pt + i], nx = r == null && list.findIndex((_, j) => PRAC[S.pt + j] == null) === i; return `<button class="card ptask2 ${nx ? 'nx' : ''}" data-ptask="${i}"><span class="ptx"><span class="label"><span>Задача</span> ${i + 1}</span><b class="serif">${x.title}</b><small>${x.ctx}</small></span>${r == null ? `<span class="${nx ? 'btn' : 'line-btn'}">Решить${nx ? ' →' : ''}</span>` : `<span class="pok ${r >= 1 ? '' : 'mid'}">${r >= 1 ? '✓ Решено верно' : '✓ Решено'}</span>`}</button>`; }).join('')}</div>`}
     </div>`;
   }
@@ -1177,11 +1180,12 @@ function practice() {
       ${S.pt === 'words' ? quiz() : `<div class="plist">${list.map((x, i) => { const r = PRAC[S.pt + i]; return `<button class="card ptask" data-ptask="${i}"><span class="serif" style="font-size:19px">${x.title}</span><span style="color:var(--soft);font-size:14px;line-height:1.55">${x.ctx}</span><span style="font-size:13px;color:${r == null ? 'var(--amber)' : r >= 1 ? 'var(--teal)' : 'var(--mute)'}">${r == null ? 'Решить →' : r >= 1 ? '✓ Решено верно' : '✓ Решено · можно попробовать снова'}</span></button>`; }).join('')}</div>`}
     </div>`;
   }
-  const list = PRACTICE[S.pt], typeName = PTYPES.find(x => x[0] === S.pt)[1];
+  const list = PRACTICE[S.pt], typeName = PTYPES.find(x => x[0] === S.pt)[1], les = lessonOf(S.pt), nextLes = les ? LESSONS[LESSONS.indexOf(les) + 1] : null;
   const table = t.table ? `<div class="ptable"><table><thead><tr>${t.table.head.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${t.table.rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : '';
-  const facts = t.facts && t.facts.length ? `<ul class="pfacts">${t.facts.map(f => `<li>${f}</li>`).join('')}</ul>` : '';
+  const facts = (t.facts && t.facts.length ? `<ul class="pfacts">${t.facts.map(f => `<li>${f}</li>`).join('')}</ul>` : '') + (t.chart && !t.kind ? miniChart(t.chart) : '');
   let body = '';
-  if (t.kind) body = labBody(t);
+  if (t.kind === 'report') body = reportBody(t);
+  else if (t.kind) body = labBody(t);
   else if (!PCHOICE(S.pt)) {
     const ord = S.pord || [];
     if (!S.pdone) body = `<p class="label" style="margin:0">Нажимай задачи по порядку: первая — самая важная</p>
@@ -1210,11 +1214,92 @@ function practice() {
       <p style="margin:0;line-height:1.7">${t.ctx}</p>${table}${facts}
       ${body}
       ${S.pdone ? `<div class="plesson"><span class="label">Главный вывод</span><p style="margin:0;line-height:1.65">${t.lesson}</p></div>
-      <div style="display:flex;gap:10px;flex-wrap:wrap">${next ? '<button class="btn" data-pnext>Следующая задача →</button>' : '<button class="btn" data-pback>Все задачи</button>'}<button class="line-btn" data-pretry>Решить заново</button></div>` : ''}
+      <div style="display:flex;gap:10px;flex-wrap:wrap">${next ? '<button class="btn" data-pnext>Следующая задача →</button>' : nextLes ? `<button class="btn" data-pgo="${nextLes.id}">Следующий урок →</button>` : les ? '<button class="btn" data-pgo="dtlessons">Все уроки</button>' : '<button class="btn" data-pback>Все задачи</button>'}<button class="line-btn" data-pretry>Решить заново</button></div>` : ''}
     </div>
   </div>`;
 }
 /* ---------- data lab: SQL, spreadsheet and number tasks ---------- */
+/* ---------- data lab: SQL lessons, charts, timer, portfolio project ---------- */
+const LESSONS = window.BPM_SQL_LESSONS || [];
+const tdb = t => t.tables || (window.BPM_DB || {})[t.db] || {};
+const lessonOf = k => LESSONS.find(l => l.id === k);
+const lessonStat = l => { const a = PRACTICE[l.id] || []; return { n: a.length, d: a.filter((_, i) => PRAC[l.id + i] != null).length }; };
+const fmtTime = sec => { sec = Math.round(sec); return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'); };
+function miniChart(ch) {
+  const vals = ch.values.map(v => Math.max(0, +v || 0)), max = Math.max(...vals) || 1, unit = ch.unit || '', n = vals.length, line = ch.type === 'line';
+  const h = v => v / max * 86;
+  const poly = line ? `<svg class="lline" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline points="${vals.map((v, i) => `${(i + 0.5) / n * 100},${100 - h(v)}`).join(' ')}" fill="none" stroke="var(--amber)" stroke-width="2.5" vector-effect="non-scaling-stroke"/></svg>` : '';
+  return `<div class="lchart">${ch.title ? `<span class="lchtitle">${ch.title}</span>` : ''}<div class="chart ${line ? 'line' : ''}" role="img" aria-label="${esc((ch.title ? ch.title + ': ' : '') + ch.labels.map((l, i) => l + ' ' + ch.values[i] + unit).join(', '))}">${poly}${vals.map((v, i) => `<div><em data-notr>${fmtCell(ch.values[i])}${unit}</em><u style="height:${h(v)}%"></u></div>`).join('')}</div><div class="axis">${ch.labels.map(l => `<span>${esc(String(l))}</span>`).join('')}</div></div>`;
+}
+const isNum = v => typeof v === 'number' || (v !== null && v !== '' && !isNaN(+v));
+function resChartOk(res) { return res && res.rows.length >= 2 && res.rows.length <= 30 && res.cols.length >= 2 && res.cols.some((_, k) => k > 0 && res.rows.every(r => r[k] === null || isNum(r[k]))); }
+function resChart(res, type, spec) {
+  let y = spec && spec.y != null ? spec.y : -1, x = spec && spec.x != null ? spec.x : 0;
+  if (y < 0 || y >= res.cols.length) { y = res.cols.length - 1; while (y > 0 && !res.rows.every(r => r[y] === null || isNum(r[y]))) y--; }
+  if (x >= res.cols.length) x = 0;
+  return miniChart({ type, title: `<span data-notr>${esc(String(res.cols[y]))}</span>`, labels: res.rows.map(r => r[x] == null ? '—' : r[x]), values: res.rows.map(r => r[y] == null ? 0 : Math.round(+r[y] * 100) / 100) });
+}
+setInterval(() => document.querySelectorAll('[data-ltimer]').forEach(el => { const left = +el.dataset.lmax - (Date.now() - +el.dataset.ltimer) / 1000, b = el.querySelector('b'); if (b) b.textContent = fmtTime(Math.max(0, left)); el.classList.toggle('over', left <= 0); }), 1000);
+function lessonsPage() {
+  const cur = LESSONS.findIndex(l => { const z = lessonStat(l); return z.d < z.n; });
+  return `<div class="pagein">
+    <div style="margin-bottom:14px"><button class="navlink" data-pboard style="padding:0;min-height:0;color:var(--mute)">← <span>Все тренажёры</span></button></div>
+    <div class="ptop"><span class="pemo" aria-hidden="true">🎓</span><div><span class="label"><span>Тренажёр</span> · <span>${LESSONS.length} уроков</span></span><h1 class="serif hbig">Уроки SQL по шагам</h1><p class="lead" style="margin:6px 0 0">${PDESC.dtlessons}</p></div></div>
+    <div class="plist2">${LESSONS.map((l, i) => { const z = lessonStat(l), ok = z.n && z.d === z.n; return `<button class="card ptask2 ${i === cur ? 'nx' : ''}" data-pgo="${l.id}"><span class="lsnum ${ok ? 'ok' : ''}" aria-hidden="true">${ok ? '✓' : i + 1}</span><span class="ptx"><span class="label"><span>Урок</span> ${i + 1}</span><b class="serif">${l.title}</b><small>${l.short}</small></span>${ok ? '<span class="pok">✓ Пройден</span>' : `<span class="${i === cur ? 'btn' : 'line-btn'}"><span>${z.d ? 'Продолжить' : 'Начать'}</span> · ${z.d}/${z.n}</span>`}</button>`; }).join('')}</div>
+  </div>`;
+}
+function lessonPage(l) {
+  const i = LESSONS.indexOf(l), list = PRACTICE[l.id] || [], nextL = LESSONS[i + 1], z = lessonStat(l), ex = S.lex && S.lex.pt === l.id ? S.lex : null;
+  return `<div class="pagein">
+    <div style="margin-bottom:14px"><button class="navlink" data-pgo="dtlessons" style="padding:0;min-height:0;color:var(--mute)">← <span>Все уроки</span></button></div>
+    <span class="label" style="color:var(--amber)"><span>Урок</span> ${i + 1} <span>из</span> ${LESSONS.length}</span>
+    <h1 class="serif pageh" style="margin-top:8px">${l.title}</h1>
+    <div class="card lstheory">
+      ${l.theory.map(p => `<p>${p}</p>`).join('')}
+      <span class="label">Пример</span>
+      <pre class="lexample" data-notr>${esc(l.example)}</pre>
+      <div class="lbtns"><button class="line-btn" data-lex>▶ <span>Запустить пример</span></button></div>
+      ${ex ? (ex.err ? `<div class="lerr">⚠️ <span data-notr>${esc(ex.err)}</span></div>` : `<div class="lres"><span class="label"><span>Результат</span> · <span>${ex.res.rows.length} строк</span></span>${labTable(ex.res.cols, ex.res.rows, 12)}</div>`) : ''}
+    </div>
+    <h2 class="serif" style="font-weight:500;margin:28px 0 12px">Задачи урока</h2>
+    <div class="plist2">${list.map((x, k) => { const r = PRAC[l.id + k], nx = r == null && list.findIndex((_, j) => PRAC[l.id + j] == null) === k; return `<button class="card ptask2 ${nx ? 'nx' : ''}" data-ptask="${k}"><span class="ptx"><span class="label"><span>Задача</span> ${k + 1}</span><b class="serif">${x.title}</b><small>${x.ask}</small></span>${r == null ? `<span class="${nx ? 'btn' : 'line-btn'}">Решить${nx ? ' →' : ''}</span>` : `<span class="pok ${r >= 1 ? '' : 'mid'}">${r >= 1 ? '✓ Решено верно' : '✓ Решено'}</span>`}</button>`; }).join('')}</div>
+    ${z.d === z.n && nextL ? `<div style="margin-top:20px"><button class="btn" data-pgo="${nextL.id}">Следующий урок →</button></div>` : ''}
+  </div>`;
+}
+const repState = () => { if (!S.rep) S.rep = store.get('becomepm-dtreport', { main: '', rec: '', next: '' }); return S.rep; };
+function projectIntro() {
+  const db = window.BPM_DB.kz;
+  return `<div class="card pjintro"><div class="person">${av('mentor', 40, 'happy')}<p><b>Руководитель магазина «Лавка»:</b> «Как у нас дела за осень и куда вкладываться дальше? Мне нужны цифры и понятные выводы.»</p></div>
+    <p class="pjdata"><span>Данные:</span> <b data-notr>users</b> <span>(пользователей: ${db.users.rows.length})</span> <span>и</span> <b data-notr>orders</b> <span>(заказов: ${db.orders.rows.length})</span>. <span>Выгружены 15 декабря 2026 года.</span></p>
+    <p class="pjdata"><span>Пройди 6 шагов анализа, а в конце напиши выводы и скачай отчёт. Его можно положить в GitHub как README.md и показать на собеседовании.</span></p></div>`;
+}
+function reportBody(t) {
+  const R = repState(), done = S.pdone || PRAC['dtproject' + S.pi] != null, steps = (PRACTICE.dtproject || []).filter((x, i) => x.kind === 'sql' && PRAC['dtproject' + i] != null).length, all = (PRACTICE.dtproject || []).filter(x => x.kind === 'sql').length;
+  const f = (k, label, ph) => `<label class="lrep"><span class="label">${label}</span><textarea id="rp_${k}" rows="3" placeholder="${esc(ph)}">${esc(R[k] || '')}</textarea></label>`;
+  return `<div class="lask"><span class="label">Задание</span><p>${t.ask}</p></div>
+    <p class="pjdata"><span>Решено шагов анализа:</span> ${steps} <span>из</span> ${all}</p>
+    <div class="lhint">💡 <span>${t.hint}</span></div>
+    ${f('main', 'Главный результат', 'Например: выручка росла 3 месяца подряд…')}${f('rec', 'Что я рекомендую', 'Например: перенести часть бюджета…')}${f('next', 'Что проверить дальше', 'Например: почему в Ванадзоре столько возвратов…')}
+    ${S.repErr ? '<div class="lerr">⚠️ <span>Заполни все три вывода.</span></div>' : ''}
+    <div class="lbtns">${done ? '' : '<button class="btn" data-lrep>Готово</button>'}<button class="${done ? 'btn' : 'line-btn'}" data-lmd>⬇ <span>Скачать отчёт (Markdown)</span></button></div>
+    ${done ? `<p class="pjdata"><span>Готово! Положи файл в новый репозиторий на GitHub и назови его README.md — получится проект для портфолио.</span></p>` : ''}`;
+}
+function downloadReport() {
+  const en = LANG === 'en', tr = x => en ? trText(String(x), true) || String(x) : String(x), R = repState(), Q = store.get('becomepm-dtproj', {}), db = window.BPM_DB.kz;
+  const L = en ? { h: 'Online store “Lavka”: autumn 2026 analysis', q: 'Question', qv: 'How are we doing this autumn, and where should we invest next?', d: 'Data', dv: `users (${db.users.rows.length} users) and orders (${db.orders.rows.length} orders), September 1 – December 15, 2026`, tools: 'Tools', tv: 'SQL: JOIN, GROUP BY, CASE, WITH, window functions', c: 'Conclusions', m: 'Main result', r: 'Recommendation', n: 'What to check next', s: 'Analysis steps', task: 'Task', foot: 'Made in Become PM' } : { h: 'Интернет-магазин «Лавка»: анализ осени 2026', q: 'Вопрос', qv: 'Как у нас дела за осень и куда вкладываться дальше?', d: 'Данные', dv: `users (пользователей: ${db.users.rows.length}) и orders (заказов: ${db.orders.rows.length}), 1 сентября — 15 декабря 2026`, tools: 'Инструменты', tv: 'SQL: JOIN, GROUP BY, CASE, WITH, оконные функции', c: 'Выводы', m: 'Главный результат', r: 'Рекомендация', n: 'Что проверить дальше', s: 'Шаги анализа', task: 'Задача', foot: 'Сделано в Become PM' };
+  const cell = v => v === null || v === undefined ? '' : typeof v === 'number' ? String(Math.round(v * 100) / 100) : String(v).replace(/\|/g, '\\|');
+  let md = `# ${L.h}\n\n**${L.q}:** ${L.qv}\n\n**${L.d}:** ${L.dv}\n\n**${L.tools}:** ${L.tv}\n\n## ${L.c}\n\n- **${L.m}:** ${R.main || '—'}\n- **${L.r}:** ${R.rec || '—'}\n- **${L.n}:** ${R.next || '—'}\n\n## ${L.s}\n`;
+  (PRACTICE.dtproject || []).forEach((t, i) => {
+    if (t.kind !== 'sql') return;
+    const q = Q[i] || t.solution; let res = null; try { res = window.BPM_SQL.run(q, db); } catch (e) {}
+    md += `\n### ${tr(t.title)}\n\n**${L.task}:** ${tr(t.ask)}\n\n\`\`\`sql\n${q.trim()}\n\`\`\`\n`;
+    if (res) md += `\n| ${res.cols.map(cell).join(' | ')} |\n| ${res.cols.map(() => '---').join(' | ')} |\n${res.rows.slice(0, 12).map(r => `| ${r.map(cell).join(' | ')} |`).join('\n')}\n`;
+    md += `\n${tr(t.explain)}\n`;
+  });
+  md += `\n---\n_${L.foot}: https://inesa07.github.io/BecomePM/_\n`;
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([md], { type: 'text/markdown' })); a.download = en ? 'lavka-analysis.md' : 'lavka-analiz.md'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  track('project_report', null, {});
+}
 function labState() { const k = S.pt + ':' + S.pi; if (!S.lab || S.lab.key !== k) S.lab = { key: k, q: null, res: null, err: '', tries: 0, verdict: null, hint: false }; return S.lab; }
 const fmtCell = v => v === null || v === undefined ? '<i class="lnull">NULL</i>' : typeof v === 'number' ? String(Math.round(v * 100) / 100) : esc(String(v));
 function labTable(cols, rows, max = 12, rowNums) {
@@ -1232,9 +1317,11 @@ function labBody(t) {
   const solved = done ? `<div class="lsol"><span class="label">${L.verdict && L.verdict.ok ? 'Решение эксперта' : 'Правильный ответ'}</span><pre data-notr>${esc(t.kind === 'num' ? String(t.answer) + (t.unit || '') : t.solution)}</pre>${t.explain ? `<p>${t.explain}</p>` : ''}</div>` : '';
   const btns = done ? '' : `<div class="lbtns">${t.kind !== 'num' ? `<button class="line-btn" data-lrun>▶ <span>${t.kind === 'sql' ? 'Запустить' : 'Посчитать'}</span></button>` : ''}<button class="btn" data-lcheck>Проверить</button>${t.hint && !L.hint ? '<button class="line-btn" data-lhint>💡 Подсказка</button>' : ''}${L.tries ? '<button class="navlink" data-lgive>Показать решение</button>' : ''}</div>`;
   if (t.kind === 'sql') {
-    const tabs = Object.entries(t.tables).map(([n, tb]) => `<div class="ltabwrap"><span class="ltname" data-notr>${n}</span>${labTable(tb.cols, tb.rows, 8)}</div>`).join('');
-    const out = L.err ? `<div class="lerr">⚠️ <span data-notr>${esc(L.err)}</span></div>` : L.res ? `<div class="lres"><span class="label"><span>Результат</span> · <span>${L.res.rows.length} строк</span></span>${labTable(L.res.cols, L.res.rows, 20)}</div>` : '';
-    return `<div class="ltabs">${tabs}</div>${ask}${hint}
+    if (t.time && !L.t0) L.t0 = Date.now();
+    const tabs = Object.entries(tdb(t)).map(([n, tb]) => `<div class="ltabwrap"><span class="ltname" data-notr>${n}</span>${labTable(tb.cols, tb.rows, 8)}</div>`).join('');
+    const out = L.err ? `<div class="lerr">⚠️ <span data-notr>${esc(L.err)}</span></div>` : L.res ? `<div class="lres"><div class="lreshd"><span class="label"><span>Результат</span> · <span>${L.res.rows.length} строк</span></span>${resChartOk(L.res) ? `<span class="lchbtns"><button class="pill2 ${L.chart === 'bar' ? 'on' : ''}" data-lchart="bar">📊 <span>Столбцы</span></button><button class="pill2 ${L.chart === 'line' ? 'on' : ''}" data-lchart="line">📈 <span>Линия</span></button></span>` : ''}</div>${L.chart && resChartOk(L.res) ? resChart(L.res, L.chart, t.chart) : ''}${labTable(L.res.cols, L.res.rows, 20)}</div>` : '';
+    const timer = t.time ? (done ? (L.tEnd ? `<div class="ltimerbox"><span class="ltimer">⏱ <span data-notr>${fmtTime((L.tEnd - L.t0) / 1000)}</span></span></div>` : '') : `<div class="ltimerbox" data-ltimer="${L.t0}" data-lmax="${t.time}"><span class="ltimer">⏱ <b data-notr>${fmtTime(Math.max(0, t.time - (Date.now() - L.t0) / 1000))}</b></span><span class="ltover">Время вышло. Дорешай задачу — на собеседовании такое решение засчитают частично.</span></div>`) : '';
+    return `${timer}<div class="ltabs">${tabs}</div>${ask}${hint}
       <div class="lcode"><label class="sr" for="psql">SQL-запрос</label><textarea id="psql" spellcheck="false" autocapitalize="off" autocomplete="off" rows="5" ${done ? 'readonly' : ''} data-notr>${esc(L.q ?? t.starter ?? 'SELECT ')}</textarea><small class="lkeys">Ctrl + Enter — <span>запустить</span></small></div>
       ${btns}${out}${verdict}${solved}`;
   }
@@ -1252,7 +1339,7 @@ function labRun() {
   if (el) L.q = el.value;
   L.err = ''; L.res = null;
   try {
-    if (t.kind === 'sql') L.res = window.BPM_SQL.run(L.q || '', t.tables);
+    if (t.kind === 'sql') { L.res = window.BPM_SQL.run(L.q || '', tdb(t)); if (L.chart === undefined && t.chart) L.chart = t.chart.type; }
     else if (t.kind === 'sheet') L.res = window.BPM_SHEET.evalFormula(L.q || '', t.grid);
   } catch (e) { L.err = e.message || 'Ошибка'; }
 }
@@ -1265,7 +1352,7 @@ function labCheck() {
     ok = Math.abs(v - t.answer) <= (t.tol ?? 0.01); if (!ok) msg = t.wrong || 'Проверь расчёт ещё раз. Можно открыть подсказку.';
   } else if (L.err) { L.verdict = { ok: false, msg: t.kind === 'sql' ? 'Сначала исправь ошибку в запросе.' : 'Сначала исправь ошибку в формуле.' }; L.tries++; return; }
   else if (t.kind === 'sql') {
-    const ref = window.BPM_SQL.run(t.solution, t.tables), cmp = window.BPM_SQL.same(L.res, ref, !!t.ordered);
+    const ref = window.BPM_SQL.run(t.solution, tdb(t)), cmp = window.BPM_SQL.same(L.res, ref, !!t.ordered);
     ok = cmp.ok;
     if (!ok) msg = cmp.why === 'rows' ? `<span>В твоём результате строк:</span> ${cmp.got}, <span>а должно быть:</span> ${cmp.need}.` : cmp.why === 'cols' ? `<span>В твоём результате столбцов:</span> ${cmp.got}, <span>а нужно:</span> ${cmp.need}.` : (t.ordered ? 'Строк столько, сколько нужно, но значения или порядок другие.' : 'Строк столько, сколько нужно, но значения другие.');
   } else {
@@ -1273,8 +1360,10 @@ function labCheck() {
     ok = typeof need === 'number' ? Math.abs(+a - need) < 0.01 : String(a).toLowerCase() === String(need).toLowerCase();
     if (!ok) msg = 'Формула считается, но результат другой. Проверь диапазон и условие.';
   }
+  if (ok && t.time) { L.tEnd = Date.now(); const sec = (L.tEnd - L.t0) / 1000; msg = (sec <= t.time ? 'Решено за ' : 'Решено, но дольше 5 минут: ') + fmtTime(sec); }
   L.verdict = { ok, msg };
-  if (ok) practiceFinish(L.tries ? 0.6 : 1); else L.tries++;
+  if (ok && S.pt === 'dtproject') { const pq = store.get('becomepm-dtproj', {}); pq[S.pi] = L.q; store.set('becomepm-dtproj', pq); }
+  if (ok) practiceFinish(L.tries || (t.time && (L.tEnd - L.t0) / 1000 > t.time) ? 0.6 : 1); else L.tries++;
 }
 function practiceFinish(score) {
   const key = S.pt + S.pi, first = PRAC[key] == null;
@@ -1286,7 +1375,7 @@ function practiceFinish(score) {
 
 /* ---------- PM job interview practice ---------- */
 const IVB = window.BPM_INTERVIEW || {};
-const ivTopics = () => TT({ product:['product', 'metrics', 'prio', 'behavior'], project:['pjplan', 'pjpeople', 'behavior'], marketing:['mkgrowth', 'mkmetrics', 'behavior'], data:['dtsqlq', 'dtstats', 'behavior'] });
+const ivTopics = () => TT({ product:['product', 'metrics', 'prio', 'behavior'], project:['pjplan', 'pjpeople', 'behavior'], marketing:['mkgrowth', 'mkmetrics', 'behavior'], data:['dtsqlq', 'dtstats', 'dtcase', 'behavior'] });
 function ivStart(topic) {
   const pick = t => { const qs = IVB[t].qs; return { t, i: Math.floor(Math.random() * qs.length) }; };
   let list;
@@ -1322,7 +1411,7 @@ function mock() {
   const head = `<h1 class="serif pageh">Собеседование</h1>`;
   if (!S.iv) {
     const hist = store.get('becomepm-mock', null), sel = S.ivSel && (S.ivSel === 'mix' || ivTopics().includes(S.ivSel)) ? S.ivSel : 'mix';
-    const IVE = { product:'💡', metrics:'📊', prio:'⚖️', behavior:'🙋', pjplan:'🗓️', pjpeople:'🤝', mkgrowth:'🎯', mkmetrics:'📈', dtsqlq:'🗄️', dtstats:'📐' };
+    const IVE = { product:'💡', metrics:'📊', prio:'⚖️', behavior:'🙋', pjplan:'🗓️', pjpeople:'🤝', mkgrowth:'🎯', mkmetrics:'📈', dtsqlq:'🗄️', dtstats:'📐', dtcase:'💼' };
     const name = sel === 'mix' ? 'Смешанное' : IVB[sel].title;
     const hello = sel === 'mix' ? TT({ product:'Привет! Сегодня три вопроса: про продукт, метрики и приоритизацию. Отвечай так, как на настоящем собеседовании.', project:'Привет! Сегодня три вопроса: про планирование, команду и твой опыт. Отвечай так, как на настоящем собеседовании.', marketing:'Привет! Сегодня три вопроса: про стратегию, метрики и твой опыт. Отвечай так, как на настоящем собеседовании.', data:'Привет! Сегодня три вопроса: про SQL, статистику и твой опыт. Отвечай так, как на настоящем собеседовании.' }) : `<span>Привет! Сегодня три вопроса на тему</span> «<span>${IVB[sel].title}</span>». <span>Не торопись и отвечай по шагам, с примерами.</span>`;
     return `<div class="pagein">
@@ -1669,7 +1758,7 @@ function render() {
   document.documentElement.lang = LANG;
   document.title = LANG === 'en' ? trText(TITLES[S.view]) : TITLES[S.view];
 }
-app.addEventListener('input', e => { if (['psql', 'pform', 'pnum'].includes(e.target.id)) { labState().q = e.target.value; return; } if (e.target.id === 'ivq') { S.ivDraft = e.target.value; if (S.ivErr) { S.ivErr = ''; } return; } if (e.target.id === 'fb-text') { S.fbText = e.target.value; if (S.fbErr) { S.fbErr = ''; const x = app.querySelector('.fberr'); if (x) x.remove(); } return; } if (e.target.id === 'fb-mail') { S.fbMail = e.target.value; return; } if (e.target.id === 'freeq') { S.freeDraft = e.target.value; return; } if (e.target.id === 'libq') { S.q = e.target.value; render(); } });
+app.addEventListener('input', e => { if (['psql', 'pform', 'pnum'].includes(e.target.id)) { labState().q = e.target.value; return; } if (/^rp_/.test(e.target.id)) { const R = repState(); R[e.target.id.slice(3)] = e.target.value; store.set('becomepm-dtreport', R); return; } if (e.target.id === 'ivq') { S.ivDraft = e.target.value; if (S.ivErr) { S.ivErr = ''; } return; } if (e.target.id === 'fb-text') { S.fbText = e.target.value; if (S.fbErr) { S.fbErr = ''; const x = app.querySelector('.fberr'); if (x) x.remove(); } return; } if (e.target.id === 'fb-mail') { S.fbMail = e.target.value; return; } if (e.target.id === 'freeq') { S.freeDraft = e.target.value; return; } if (e.target.id === 'libq') { S.q = e.target.value; render(); } });
 app.addEventListener('click', e => {
   if (S.themeOpen && !e.target.closest('.themewrap')) { S.themeOpen = false; render(); }
   if (e.target.matches('[data-auth-bg]')) { S.auth = null; return render(); }
@@ -1722,6 +1811,10 @@ app.addEventListener('click', e => {
   if (d.pitem) { const o = S.pord || (S.pord = []); const i = o.indexOf(d.pitem); if (i >= 0) o.splice(i, 1); else o.push(d.pitem); return render(); }
   if (b.hasAttribute('data-pcheck')) { const t = practiceTask(); practiceFinish(t.order.filter((id, i) => S.pord[i] === id).length / t.order.length); return render(); }
   if ('lrun' in d) { labRun(); return render(); }
+  if (d.lchart) { const L = labState(); L.chart = L.chart === d.lchart ? null : d.lchart; return render(); }
+  if ('lex' in d) { const l = lessonOf(S.pt); try { S.lex = { pt: S.pt, res: window.BPM_SQL.run(l.example, window.BPM_DB.shop) }; } catch (e) { S.lex = { pt: S.pt, err: e.message }; } return render(); }
+  if ('lrep' in d) { const R = repState(); if (!R.main || !R.rec || !R.next) { S.repErr = true; return render(); } S.repErr = false; practiceFinish(1); return render(); }
+  if ('lmd' in d) { downloadReport(); return; }
   if ('lcheck' in d) { labCheck(); return render(); }
   if ('lhint' in d) { labState().hint = true; return render(); }
   if ('lgive' in d) { const L = labState(); L.verdict = { ok: false, msg: '' }; practiceFinish(0); return render(); }

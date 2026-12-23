@@ -784,11 +784,24 @@ button.btile:hover{transform:translateY(-3px)}
 .lres{display:flex;flex-direction:column;gap:8px}.lres.sval{flex-direction:row;align-items:center;gap:12px}.lres.sval b{font-size:22px;font-family:ui-monospace,monospace}
 .lhint{padding:12px 14px;border-radius:12px;background:color-mix(in srgb,var(--amber) 14%,transparent);line-height:1.55;font-size:14px}
 .lsol{display:flex;flex-direction:column;gap:8px}.lsol pre{margin:0;padding:12px 14px;border-radius:12px;background:#0B0918;color:#E9E4FF;font-size:14px;white-space:pre-wrap;line-height:1.55}.lsol p{margin:0;line-height:1.6;color:var(--body)}
+.lreshd{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.lchbtns{display:flex;gap:6px}
+.pill2{font:inherit;font-size:13px;padding:6px 12px;border-radius:99px;border:1px solid var(--line2);background:transparent;color:var(--soft);cursor:pointer}.pill2.on{background:var(--amber);color:var(--onacc);border-color:var(--amber)}
+.lchart{display:flex;flex-direction:column;gap:8px;padding:14px 14px 10px;border-radius:14px;background:var(--panel2)}.lchtitle{font-weight:600;font-size:14px}
+.lchart .chart{position:relative}.lchart .chart.line u{background:transparent!important;box-shadow:none!important;position:relative}.lchart .chart.line u::before{content:'';position:absolute;left:50%;top:-6px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:var(--amber)}
+.lline{position:absolute;inset:0 4px;width:calc(100% - 8px);height:100%;pointer-events:none;overflow:visible}
+.lchart .axis span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px}
+.ltimerbox{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.ltimer{font-family:ui-monospace,monospace;font-size:20px;font-weight:700;padding:6px 14px;border-radius:12px;background:var(--panel2)}.ltover{display:none;font-size:14px;color:var(--soft)}.ltimerbox.over .ltimer{color:#FF8A8A}.ltimerbox.over .ltover{display:inline}
+.lstheory{padding:24px;display:flex;flex-direction:column;gap:12px;max-width:820px}.lstheory p{margin:0;line-height:1.7}.lexample{margin:0;padding:14px 16px;border-radius:12px;background:#0B0918;color:#E9E4FF;font-size:14px;white-space:pre-wrap;line-height:1.55;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.lsnum{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:17px;background:var(--panel2)}.lsnum.ok{background:var(--teal);color:#0B0918}
+.ptask2:has(.lsnum){flex-direction:row;align-items:center}
+.pjintro{padding:20px 22px;display:flex;flex-direction:column;gap:10px;margin-bottom:18px;max-width:820px}.pjintro .person{align-items:flex-start;gap:12px}.pjintro p{margin:0;line-height:1.6}.pjdata{margin:0;color:var(--soft);font-size:14px;line-height:1.6}
+.lrep{display:flex;flex-direction:column;gap:6px}.lrep textarea{width:100%;font:inherit;font-size:15px;line-height:1.55;padding:12px 14px;border-radius:12px;border:1px solid var(--line2);background:var(--panel2);color:var(--ink);resize:vertical}
+@media(max-width:900px){.ptask2:has(.lsnum){flex-direction:row;flex-wrap:wrap}}
 :root[data-theme=aurora] .lask,:root[data-theme=aurora] .lform input,:root[data-theme=aurora] .lcell{background:rgba(255,255,255,.07)}
 </style>
 <script>
 /* If the browser shows an old saved copy of the site, load the newest version automatically. */
-(function () { var V = '52';
+(function () { var V = '53';
   fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
     t = (t || '').trim(); var key = 'bpm-upd-' + t;
     try { if (t && t !== V && !sessionStorage.getItem(key)) { sessionStorage.setItem(key, '1'); location.replace(location.pathname + '?v=' + t); } } catch (e) {}
@@ -798,15 +811,15 @@ button.btile:hover{transform:translateY(-3px)}
 <body>
 <div id="app"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="cases.js?v=52"></script>
-<script src="library.js?v=52"></script>
-<script src="daily.js?v=52"></script>
-<script src="stories.js?v=52"></script>
-<script src="stories_long.js?v=52"></script>
-<script src="practice.js?v=52"></script>
-<script src="interview.js?v=52"></script>
-<script src="en.js?v=52"></script>
-<script src="labs.js?v=52"></script>
-<script src="app.js?v=52"></script>
+<script src="cases.js?v=53"></script>
+<script src="library.js?v=53"></script>
+<script src="daily.js?v=53"></script>
+<script src="stories.js?v=53"></script>
+<script src="stories_long.js?v=53"></script>
+<script src="practice.js?v=53"></script>
+<script src="interview.js?v=53"></script>
+<script src="en.js?v=53"></script>
+<script src="labs.js?v=53"></script>
+<script src="app.js?v=53"></script>
 </body>
 </html>

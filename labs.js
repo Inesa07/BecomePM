@@ -5,10 +5,18 @@
 (function () {
   'use strict';
   /* ================= SQL ================= */
-  const KW = new Set(['select', 'distinct', 'from', 'where', 'group', 'by', 'having', 'order', 'asc', 'desc', 'limit', 'join', 'inner', 'left', 'outer', 'on', 'as', 'and', 'or', 'not', 'in', 'like', 'between', 'is', 'null', 'case', 'when', 'then', 'else', 'end', 'true', 'false']);
+  const KW = new Set(['select', 'distinct', 'from', 'where', 'group', 'by', 'having', 'order', 'asc', 'desc', 'limit', 'join', 'inner', 'left', 'outer', 'on', 'as', 'and', 'or', 'not', 'in', 'like', 'between', 'is', 'null', 'case', 'when', 'then', 'else', 'end', 'true', 'false', 'with', 'over', 'partition']);
   const AGG = new Set(['count', 'sum', 'avg', 'min', 'max']);
   /* English versions of the error messages (the page language decides) */
   const EN_ERR = [
+    [/^Функция (\S+) не бывает оконной\. Можно: (.*)$/, '$1 can’t be a window function. You can use: $2'],
+    [/^После (\S+) нужно OVER \(…\), например (.*)$/, '$1 needs OVER (…) after it, for example $2'],
+    [/^В скобках после FROM ожидался подзапрос SELECT$/, 'A SELECT subquery was expected in brackets after FROM'],
+    [/^У подзапроса в FROM должно быть имя, например (.*)$/, 'A subquery in FROM needs a name, for example $1'],
+    [/^Подзапрос внутри выражения должен возвращать один столбец$/, 'A subquery inside an expression must return one column'],
+    [/^Подзапрос вернул больше одной строки, а здесь нужно одно значение$/, 'The subquery returned more than one row, but one value is needed here'],
+    [/^Подзапрос после IN должен возвращать один столбец$/, 'A subquery after IN must return one column'],
+    [/^Оконные функции \(… OVER\) нельзя писать в WHERE\. Посчитай их в подзапросе или в WITH, а фильтруй снаружи$/, 'Window functions (… OVER) can’t be used in WHERE. Calculate them in a subquery or WITH and filter outside'],
     [/^Не закрыта кавычка ' в тексте$/, "A ' quote in the text isn't closed"],
     [/^Не закрыта кавычка "$/, 'A " quote isn\'t closed'],
     [/^Непонятный символ в формуле: (.*)$/, 'Unknown character in the formula: $1'],
@@ -109,14 +117,25 @@
         if (isKw('else')) { i++; other = expr(); }
         eatKw('end'); return { t: 'case', base, whens, other };
       }
+      if (isOp('(') && isKw('select', 1)) { i++; const sq = selectQ(); eatOp(')'); return { t: 'sub', q: sq }; }
       if (isOp('(')) { i++; const e = expr(); eatOp(')'); return e; }
+      if (t.k === 'kw' && t.v === 'left' && isOp('(', 1)) { t.k = 'id'; }
       if (t.k === 'id') {
         i++;
         if (isOp('(')) {
           i++; const fn = t.v; const node = { t: 'fn', fn, args: [], distinct: false, star: false };
           if (isOp('*')) { i++; node.star = true; }
           else if (!isOp(')')) { if (isKw('distinct')) { i++; node.distinct = true; } node.args.push(expr()); while (isOp(',')) { i++; node.args.push(expr()); } }
-          eatOp(')'); node.src = src.slice(start, T[i - 1].p + 1); return node;
+          eatOp(')'); node.src = src.slice(start, T[i - 1].p + 1);
+          if (isKw('over')) {
+            i++; eatOp('('); const part = [], order = [];
+            if (isKw('partition')) { i++; eatKw('by'); part.push(expr()); while (isOp(',')) { i++; part.push(expr()); } }
+            if (isKw('order')) { i++; eatKw('by'); do { if (order.length) eatOp(','); const e = expr(); let desc = false; if (isKw('asc')) i++; else if (isKw('desc')) { i++; desc = true; } order.push({ e, desc }); } while (isOp(',')); }
+            eatOp(')'); if (!WIN.has(fn)) err(`Функция ${fn.toUpperCase()}() не бывает оконной. Можно: ROW_NUMBER, RANK, DENSE_RANK, LAG, LEAD, SUM, AVG, COUNT, MIN, MAX`);
+            return { t: 'win', fn: node, part, order };
+          }
+          if (['row_number', 'rank', 'dense_rank', 'lag', 'lead'].includes(fn)) err(`После ${fn.toUpperCase()}() нужно OVER (…), например OVER (ORDER BY amount DESC)`);
+          return node;
         }
         if (isOp('.')) { i++; if (isOp('*')) { i++; return { t: 'star', table: t.v }; } const c = ident(); return { t: 'col', table: t.v, name: c }; }
         return { t: 'col', name: t.v };
@@ -130,6 +149,7 @@
       const l = add();
       if (peek() && peek().k === 'op' && ['=', '<', '>', '<=', '>=', '<>', '!='].includes(peek().v)) { const o = T[i++].v; return { t: 'bin', o, l, r: add() }; }
       let neg = false; if (isKw('not') && (isKw('in', 1) || isKw('like', 1) || isKw('between', 1))) { i++; neg = true; }
+      if (isKw('in') && isOp('(', 1) && isKw('select', 2)) { i += 2; const sq = selectQ(); eatOp(')'); return { t: 'insub', e: l, q: sq, neg }; }
       if (isKw('in')) { i++; eatOp('('); const list = [expr()]; while (isOp(',')) { i++; list.push(expr()); } eatOp(')'); return { t: 'in', e: l, list, neg }; }
       if (isKw('like')) { i++; return { t: 'like', e: l, pat: add(), neg }; }
       if (isKw('between')) { i++; const a = add(); eatKw('and'); return { t: 'between', e: l, a, b: add(), neg }; }
@@ -139,9 +159,13 @@
     function not() { if (isKw('not')) { i++; return { t: 'not', e: not() }; } return cmp(); }
     function and() { let l = not(); while (isKw('and')) { i++; l = { t: 'and', l, r: not() }; } return l; }
     function expr() { let l = and(); while (isKw('or')) { i++; l = { t: 'or', l, r: and() }; } return l; }
-    function tableRef() { const name = ident(); let alias = name; if (isKw('as')) { i++; alias = ident(); } else if (peek() && peek().k === 'id') alias = ident(); return { name, alias }; }
+    let nsub = 0;
+    function tableRef() {
+      if (isOp('(')) { i++; if (!isKw('select')) err('В скобках после FROM ожидался подзапрос SELECT'); const sq = selectQ(); eatOp(')'); if (isKw('as')) i++; const t = peek(); if (!t || t.k !== 'id') err('У подзапроса в FROM должно быть имя, например (SELECT …) AS t'); i++; return { name: '__sub' + (++nsub), alias: t.v, sub: sq }; }
+      const name = ident(); let alias = name; if (isKw('as')) { i++; alias = ident(); } else if (peek() && peek().k === 'id') alias = ident(); return { name, alias }; }
 
     if (!T.length) err('Запрос пустой. Начни с SELECT');
+    function selectQ() {
     eatKw('select');
     const q = { distinct: false, sel: [], joins: [], where: null, group: [], having: null, order: [], limit: null };
     if (isKw('distinct')) { i++; q.distinct = true; }
@@ -165,17 +189,29 @@
     if (isKw('having')) { i++; q.having = expr(); }
     if (isKw('order')) { i++; eatKw('by'); do { if (q.order.length) eatOp(','); const e = expr(); let desc = false; if (isKw('asc')) i++; else if (isKw('desc')) { i++; desc = true; } q.order.push({ e, desc }); } while (isOp(',')); }
     if (isKw('limit')) { i++; const t = peek(); if (!t || t.k !== 'num') err('После LIMIT нужно число'); i++; q.limit = t.v; }
+    return q;
+    }
+    const ctes = [];
+    if (isKw('with')) { i++; do { if (ctes.length) eatOp(','); const name = ident(); eatKw('as'); eatOp('('); const cq = selectQ(); eatOp(')'); ctes.push({ name, q: cq }); } while (isOp(',')); }
+    const q = selectQ(); q.ctes = ctes;
     if (i < T.length) err(`Лишнее в конце запроса: «${src.slice(T[i].p, T[i].p + 20)}». Проверь порядок: SELECT → FROM → JOIN → WHERE → GROUP BY → HAVING → ORDER BY → LIMIT`);
     return q;
   }
 
-  const hasAgg = e => !!e && typeof e === 'object' && (e.t === 'fn' && AGG.has(e.fn) || Object.values(e).some(v => Array.isArray(v) ? v.some(x => Array.isArray(x) ? x.some(hasAgg) : hasAgg(x)) : hasAgg(v)));
+  const WIN = new Set(['row_number', 'rank', 'dense_rank', 'lag', 'lead', 'sum', 'avg', 'count', 'min', 'max']);
+  const hasWin = e => !!e && typeof e === 'object' && (e.t === 'sub' ? false : e.t === 'insub' ? hasWin(e.e) : e.t === 'win' || Object.values(e).some(v => Array.isArray(v) ? v.some(x => Array.isArray(x) ? x.some(hasWin) : hasWin(x)) : hasWin(v)));
+  const winNodes = (e, acc = []) => { if (!e || typeof e !== 'object') return acc; if (e.t === 'win') { acc.push(e); return acc; } if (e.t === 'sub') return acc; if (e.t === 'insub') return winNodes(e.e, acc); Object.values(e).forEach(v => Array.isArray(v) ? v.forEach(x => Array.isArray(x) ? x.forEach(y => winNodes(y, acc)) : winNodes(x, acc)) : winNodes(v, acc)); return acc; };
+  const hasAgg = e => !!e && typeof e === 'object' && (e.t === 'win' ? e.fn.args.some(hasAgg) || e.part.some(hasAgg) || e.order.some(o => hasAgg(o.e)) : e.t === 'sub' || e.t === 'insub' ? hasAgg(e.e) : e.t === 'fn' && AGG.has(e.fn) || Object.values(e).some(v => Array.isArray(v) ? v.some(x => Array.isArray(x) ? x.some(hasAgg) : hasAgg(x)) : hasAgg(v)));
   const num = v => (v === null || v === undefined || v === '') ? null : (typeof v === 'number' ? v : (isNaN(+v) ? v : +v));
   function compare(a, b) { if (a === null || b === null) return null; if (typeof a === 'number' && typeof b === 'number') return a - b; return String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0; }
 
-  function run(src, DB) {
-    const q = parse(src);
+  const asTable = r => ({ cols: r.cols.map(c => String(c).toLowerCase()), rows: r.rows });
+  function run(src, DB) { return exec(parse(src), DB); }
+  function exec(q, DB0) {
+    const DB = { ...DB0 };
+    (q.ctes || []).forEach(c => { DB[c.name] = asTable(exec(c.q, DB)); });
     const tables = [q.from, ...q.joins];
+    tables.forEach(t => { if (t.sub) DB[t.name] = asTable(exec(t.sub, DB)); });
     tables.forEach(t => { if (!DB[t.name]) err(`Нет таблицы «${t.name}». Есть: ${Object.keys(DB).join(', ')}`); });
     const cols = t => DB[t.name].cols.map(c => c.toLowerCase());
     // rows are objects: { alias: { col: value } }
@@ -210,6 +246,9 @@
         case 'between': { const v = num(ev(e.e, env)), a = num(ev(e.a, env)), b = num(ev(e.b, env)); if (v === null) return 0; const r = compare(v, a) >= 0 && compare(v, b) <= 0; return r !== e.neg ? 1 : 0; }
         case 'isnull': { const v = ev(e.e, env); return ((v === null || v === undefined) !== e.neg) ? 1 : 0; }
         case 'case': { const base = e.base ? ev(e.base, env) : null; for (const [c, r] of e.whens) { const hit = e.base ? compare(num(base), num(ev(c, env))) === 0 : !!ev(c, env); if (hit) return ev(r, env); } return e.other ? ev(e.other, env) : null; }
+        case 'sub': { if (!e.res) e.res = exec(e.q, DB); if (e.res.cols.length !== 1) err('Подзапрос внутри выражения должен возвращать один столбец'); if (e.res.rows.length > 1) err('Подзапрос вернул больше одной строки, а здесь нужно одно значение'); return e.res.rows.length ? e.res.rows[0][0] : null; }
+        case 'insub': { if (!e.res) e.res = exec(e.q, DB); if (e.res.cols.length !== 1) err('Подзапрос после IN должен возвращать один столбец'); const v = num(ev(e.e, env)); if (v === null) return 0; const hit = e.res.rows.some(r => compare(v, num(r[0])) === 0); return hit !== e.neg ? 1 : 0; }
+        case 'win': return env.__win && env.__win.has(e) ? env.__win.get(e) : null;
         case 'star': err('Звёздочку * можно писать только в SELECT * или COUNT(*)');
         case 'fn': {
           if (AGG.has(e.fn)) {
@@ -231,9 +270,11 @@
             case 'lower': return a[0] === null ? null : String(a[0]).toLowerCase();
             case 'upper': return a[0] === null ? null : String(a[0]).toUpperCase();
             case 'length': return a[0] === null ? null : String(a[0]).length;
+            case 'nullif': return compare(num(a[0]), num(a[1])) === 0 ? null : a[0];
+            case 'left': return a[0] === null ? null : String(a[0]).slice(0, +a[1] || 0);
             case 'coalesce': return a.find(v => v !== null && v !== undefined) ?? null;
             case 'substr': case 'substring': return a[0] === null ? null : String(a[0]).substr((+a[1] || 1) - 1, a[2] == null ? undefined : +a[2]);
-            default: err(`Функция ${e.fn.toUpperCase()}() здесь не поддерживается. Можно: COUNT, SUM, AVG, MIN, MAX, ROUND, ABS, LOWER, UPPER, LENGTH, COALESCE`);
+            default: err(`Функция ${e.fn.toUpperCase()}() здесь не поддерживается. Можно: COUNT, SUM, AVG, MIN, MAX, ROUND, ABS, LOWER, UPPER, LENGTH, COALESCE, NULLIF, SUBSTR, LEFT`);
           }
         }
       }
@@ -251,12 +292,13 @@
     }
     const ord = tables.map(t => t.alias);
     rows = rows.map(r => Object.fromEntries(ord.map(a => [a, r[a] || Object.fromEntries(colMap[a].map(c => [c, null]))])));
+    if (q.where && hasWin(q.where)) err('Оконные функции (… OVER) нельзя писать в WHERE. Посчитай их в подзапросе или в WITH, а фильтруй снаружи');
     if (q.where) { if (hasAgg(q.where)) err('В WHERE нельзя использовать COUNT, SUM, AVG и другие итоги. Для условий на итоги используй HAVING после GROUP BY'); rows = rows.filter(r => ev(q.where, envOf(r))); }
     // expand select
     const items = [];
     q.sel.forEach(s => {
       if (s.e.t === 'star') { const ts = s.e.table ? [s.e.table] : ord; ts.forEach(a => { if (!colMap[a]) err(`Нет таблицы «${a}»`); colMap[a].forEach(c => items.push({ e: { t: 'col', table: a, name: c }, name: c })); }); }
-      else items.push({ e: s.e, name: s.alias || s.text });
+      else items.push({ e: s.e, name: s.alias || (s.e.t === 'col' ? s.e.name : s.text) });
     });
     const grouped = q.group.length || items.some(x => hasAgg(x.e)) || hasAgg(q.having);
     let out;
@@ -280,6 +322,42 @@
         out.push({ vals, env: env2 });
       }
     } else out = rows.map(r => { const env = envOf(r); const vals = items.map(x => ev(x.e, env)); return { vals, env: envOf(r, null, Object.fromEntries(items.map((x, k) => [String(x.name).toLowerCase(), vals[k]]))) }; });
+    const wins = items.flatMap(x => winNodes(x.e));
+    if (wins.length) {
+      out.forEach(o => { o.env = { ...o.env, __win: new Map() }; });
+      for (const w of wins) {
+        const parts = new Map();
+        out.forEach((o, k) => { const key = JSON.stringify(w.part.map(pe => ev(pe, o.env))); if (!parts.has(key)) parts.set(key, []); parts.get(key).push(k); });
+        for (const ids of parts.values()) {
+          const ok = ids.map(k => w.order.map(ob => num(ev(ob.e, out[k].env))));
+          const pos = ids.map((_, j) => j).sort((x, y) => { for (let m = 0; m < w.order.length; m++) { const a = ok[x][m], b = ok[y][m]; let c = a === null && b === null ? 0 : a === null ? -1 : b === null ? 1 : compare(a, b); if (w.order[m].desc) c = -c; if (c) return c; } return x - y; });
+          const sorted = pos.map(j => ids[j]), keys = pos.map(j => JSON.stringify(ok[j]));
+          const f = w.fn, argv = k => f.star ? 1 : f.args.length ? num(ev(f.args[0], out[k].env)) : null;
+          let rank = 0, dense = 0;
+          sorted.forEach((k, p) => {
+            if (p === 0 || keys[p] !== keys[p - 1]) { rank = p + 1; dense++; }
+            let v;
+            if (f.fn === 'row_number') v = p + 1;
+            else if (f.fn === 'rank') v = rank;
+            else if (f.fn === 'dense_rank') v = dense;
+            else if (f.fn === 'lag' || f.fn === 'lead') { const n = f.args[1] ? num(ev(f.args[1], out[k].env)) : 1, q2 = f.fn === 'lag' ? p - n : p + n; v = q2 >= 0 && q2 < sorted.length ? argv(sorted[q2]) : (f.args[2] ? ev(f.args[2], out[k].env) : null); }
+            else {
+              let last = sorted.length - 1; if (w.order.length) { last = p; while (last + 1 < sorted.length && keys[last + 1] === keys[p]) last++; }
+              const vals = sorted.slice(0, last + 1).map(argv).filter(x => x !== null && x !== undefined);
+              v = f.fn === 'count' ? vals.length : !vals.length ? null : f.fn === 'sum' ? vals.reduce((a, b) => a + b, 0) : f.fn === 'avg' ? vals.reduce((a, b) => a + b, 0) / vals.length : f.fn === 'min' ? Math.min(...vals) : Math.max(...vals);
+            }
+            out[k].env.__win.set(w, v);
+          });
+        }
+      }
+      out.forEach(o => { o.vals = items.map(x => ev(x.e, o.env)); o.env.__alias = Object.fromEntries(items.map((x, k) => [String(x.name).toLowerCase(), o.vals[k]])); });
+      const w0 = wins.find(w => w.order.length || w.part.length);
+      if (w0 && !q.order.length) {
+        const ks = out.map(o => [...w0.part.map(pe => num(ev(pe, o.env))), ...w0.order.map(ob => num(ev(ob.e, o.env)))]), dirs = [...w0.part.map(() => false), ...w0.order.map(ob => ob.desc)];
+        const idx = out.map((_, k) => k).sort((x, y) => { for (let m = 0; m < dirs.length; m++) { const a = ks[x][m], b = ks[y][m]; let c = a === null && b === null ? 0 : a === null ? -1 : b === null ? 1 : compare(a, b); if (dirs[m]) c = -c; if (c) return c; } return x - y; });
+        out = idx.map(k => out[k]);
+      }
+    }
     if (q.distinct) { const seen = new Set(); out = out.filter(o => { const k = JSON.stringify(o.vals); if (seen.has(k)) return false; seen.add(k); return true; }); }
     if (q.order.length) {
       const keys = out.map(o => q.order.map(ob => ob.e.t === 'lit' && typeof ob.e.v === 'number' ? o.vals[ob.e.v - 1] : ev(ob.e, o.env)));
@@ -386,3 +464,5 @@
   }
   window.BPM_SHEET = { evalFormula, SheetError, colName: k => String.fromCharCode(65 + k) };
 })();
+/* practice databases: a small shop for lessons and the “Lavka” shop for interview tasks and the portfolio project */
+window.BPM_DB = {"shop":{"users":{"cols":["id","name","city","channel"],"rows":[[1,"Ani","Yerevan","search"],[2,"Davit","Gyumri","blog"],[3,"Mane","Yerevan","search"],[4,"Aram","Vanadzor","video"],[5,"Lilit","Yerevan","blog"],[6,"Narek","Gyumri","search"],[7,"Sona","Yerevan","video"],[8,"Hayk","Vanadzor","search"]]},"orders":{"cols":["id","user_id","amount","status","created"],"rows":[[101,1,40,"paid","2026-11-02"],[102,1,65,"paid","2026-11-09"],[103,2,20,"refund","2026-11-10"],[104,3,120,"paid","2026-11-11"],[105,3,35,"paid","2026-11-20"],[106,3,55,"paid","2026-11-28"],[107,4,80,"cancelled","2026-11-12"],[108,5,45,"paid","2026-11-15"],[109,6,90,"paid","2026-11-18"],[110,6,15,"refund","2026-11-21"],[111,8,70,"paid","2026-11-25"]]}},"kz":{"users":{"cols":["id","name","city","channel","signup_date"],"rows":[[1,"Ani","Gyumri","search","2026-10-21"],[2,"Davit","Yerevan","email","2026-11-14"],[3,"Mane","Yerevan","blog","2026-09-13"],[4,"Aram","Yerevan","search","2026-11-29"],[5,"Lilit","Yerevan","video","2026-10-24"],[6,"Narek","Gyumri","email","2026-11-03"],[7,"Sona","Vanadzor","blog","2026-12-01"],[8,"Hayk","Yerevan","video","2026-09-08"],[9,"Anna","Gyumri","search","2026-09-20"],[10,"Tigran","Yerevan","search","2026-11-24"],[11,"Gohar","Yerevan","video","2026-11-27"],[12,"Armen","Yerevan","blog","2026-11-16"],[13,"Mariam","Yerevan","email","2026-09-20"],[14,"Levon","Yerevan","search","2026-11-18"],[15,"Nare","Yerevan","search","2026-12-05"],[16,"Vahe","Gyumri","search","2026-11-28"],[17,"Lusine","Vanadzor","video","2026-11-04"],[18,"Karen","Gyumri","search","2026-09-26"],[19,"Siran","Yerevan","blog","2026-10-31"],[20,"Gor","Gyumri","blog","2026-09-11"],[21,"Elen","Yerevan","video","2026-11-23"],[22,"Ashot","Gyumri","video","2026-10-22"],[23,"Nune","Vanadzor","blog","2026-09-20"],[24,"Samvel","Yerevan","video","2026-12-05"],[25,"Ruzanna","Vanadzor","search","2026-11-15"],[26,"Arsen","Gyumri","video","2026-09-17"],[27,"Meri","Yerevan","search","2026-09-23"],[28,"Hovhannes","Yerevan","search","2026-11-04"],[29,"Liana","Vanadzor","video","2026-10-02"],[30,"Vardan","Vanadzor","blog","2026-09-10"],[31,"Seda","Yerevan","blog","2026-09-19"],[32,"Ararat","Yerevan","search","2026-09-21"],[33,"Tatev","Yerevan","blog","2026-10-13"],[34,"Erik","Yerevan","search","2026-09-14"],[35,"Hasmik","Yerevan","search","2026-09-24"],[36,"Arman","Yerevan","blog","2026-09-03"],[37,"Inga","Yerevan","email","2026-09-17"],[38,"Sargis","Yerevan","search","2026-09-21"],[39,"Lia","Yerevan","video","2026-10-31"],[40,"Edgar","Gyumri","video","2026-10-10"],[41,"Milena","Yerevan","blog","2026-10-15"],[42,"Robert","Yerevan","blog","2026-09-21"],[43,"Anahit","Gyumri","video","2026-11-25"],[44,"Grigor","Gyumri","search","2026-09-05"],[45,"Zara","Yerevan","blog","2026-11-20"],[46,"Areg","Gyumri","blog","2026-12-02"],[47,"Kristine","Gyumri","video","2026-09-18"],[48,"Artur","Gyumri","video","2026-11-11"],[49,"Shushan","Yerevan","video","2026-11-27"],[50,"Raffi","Vanadzor","blog","2026-09-10"],[51,"Diana","Vanadzor","video","2026-10-19"],[52,"Garik","Yerevan","search","2026-11-18"],[53,"Astghik","Yerevan","search","2026-11-28"],[54,"Mher","Yerevan","video","2026-09-26"],[55,"Yeva","Yerevan","search","2026-12-05"],[56,"Hrant","Yerevan","search","2026-11-30"],[57,"Ruben","Gyumri","blog","2026-09-16"],[58,"Lika","Yerevan","search","2026-12-04"],[59,"Vigen","Gyumri","blog","2026-09-07"],[60,"Alina","Yerevan","blog","2026-10-26"],[61,"Smbat","Gyumri","video","2026-11-10"],[62,"Nelli","Vanadzor","search","2026-09-22"],[63,"Rafayel","Yerevan","search","2026-11-22"],[64,"Marine","Gyumri","search","2026-11-10"],[65,"Aleksan","Yerevan","blog","2026-10-05"],[66,"Karine","Vanadzor","video","2026-11-20"],[67,"Petros","Yerevan","blog","2026-10-22"],[68,"Gayane","Gyumri","blog","2026-09-03"],[69,"Movses","Vanadzor","video","2026-10-28"],[70,"Ofelya","Vanadzor","search","2026-11-10"],[71,"Andranik","Gyumri","search","2026-09-13"],[72,"Nairi","Vanadzor","email","2026-09-25"],[73,"Tamara","Yerevan","video","2026-10-02"],[74,"Suren","Gyumri","blog","2026-11-27"],[75,"Varduhi","Yerevan","blog","2026-09-25"],[76,"Gevorg","Vanadzor","email","2026-09-24"],[77,"Marat","Gyumri","search","2026-09-11"],[78,"Lusik","Yerevan","search","2026-09-11"],[79,"Hakob","Yerevan","blog","2026-10-16"],[80,"Ani","Vanadzor","search","2026-11-20"]]},"orders":{"cols":["id","user_id","amount","status","created"],"rows":[[1001,44,46,"paid","2026-09-05"],[1002,36,29,"paid","2026-09-09"],[1003,44,34,"paid","2026-09-09"],[1004,68,39,"paid","2026-09-09"],[1005,8,44,"paid","2026-09-10"],[1006,50,29,"paid","2026-09-11"],[1007,20,19,"paid","2026-09-12"],[1008,59,34,"paid","2026-09-12"],[1009,3,15,"paid","2026-09-13"],[1010,30,46,"paid","2026-09-13"],[1011,77,54,"paid","2026-09-13"],[1012,78,26,"paid","2026-09-13"],[1013,36,46,"paid","2026-09-19"],[1014,31,38,"paid","2026-09-20"],[1015,23,51,"paid","2026-09-21"],[1016,26,14,"paid","2026-09-21"],[1017,57,29,"paid","2026-09-22"],[1018,32,11,"paid","2026-09-24"],[1019,47,27,"paid","2026-09-24"],[1020,62,46,"paid","2026-09-24"],[1021,76,44,"paid","2026-09-24"],[1022,72,58,"paid","2026-09-25"],[1023,38,56,"paid","2026-09-26"],[1024,54,40,"paid","2026-09-26"],[1025,8,45,"cancelled","2026-09-27"],[1026,27,46,"paid","2026-09-27"],[1027,44,50,"paid","2026-09-27"],[1028,75,38,"paid","2026-09-27"],[1029,35,54,"paid","2026-09-29"],[1030,68,25,"paid","2026-09-29"],[1031,77,64,"refund","2026-09-29"],[1032,76,56,"refund","2026-09-30"],[1033,44,48,"paid","2026-10-01"],[1034,3,23,"paid","2026-10-02"],[1035,73,40,"refund","2026-10-02"],[1036,29,15,"paid","2026-10-04"],[1037,31,28,"paid","2026-10-04"],[1038,38,44,"paid","2026-10-04"],[1039,44,53,"paid","2026-10-04"],[1040,36,68,"paid","2026-10-05"],[1041,32,58,"paid","2026-10-06"],[1042,65,34,"paid","2026-10-07"],[1043,35,36,"paid","2026-10-09"],[1044,72,50,"paid","2026-10-11"],[1045,29,41,"refund","2026-10-12"],[1046,8,30,"paid","2026-10-13"],[1047,77,66,"paid","2026-10-13"],[1048,3,8,"paid","2026-10-14"],[1049,47,44,"paid","2026-10-14"],[1050,54,37,"paid","2026-10-14"],[1051,27,33,"paid","2026-10-15"],[1052,40,8,"paid","2026-10-16"],[1053,62,57,"refund","2026-10-16"],[1054,38,62,"paid","2026-10-17"],[1055,79,36,"refund","2026-10-18"],[1056,73,51,"cancelled","2026-10-19"],[1057,72,62,"paid","2026-10-20"],[1058,76,50,"refund","2026-10-21"],[1059,22,37,"paid","2026-10-22"],[1060,32,54,"paid","2026-10-22"],[1061,1,44,"paid","2026-10-23"],[1062,76,50,"paid","2026-10-24"],[1063,35,56,"paid","2026-10-26"],[1064,5,47,"refund","2026-10-27"],[1065,38,50,"paid","2026-10-27"],[1066,8,44,"paid","2026-10-28"],[1067,22,31,"paid","2026-10-28"],[1068,69,39,"paid","2026-10-28"],[1069,73,27,"paid","2026-10-28"],[1070,60,29,"paid","2026-10-29"],[1071,35,44,"paid","2026-10-30"],[1072,54,50,"paid","2026-10-30"],[1073,5,39,"paid","2026-10-31"],[1074,27,49,"paid","2026-11-01"],[1075,69,45,"paid","2026-11-02"],[1076,39,55,"paid","2026-11-03"],[1077,28,49,"paid","2026-11-04"],[1078,79,19,"paid","2026-11-04"],[1079,6,46,"paid","2026-11-05"],[1080,17,22,"paid","2026-11-05"],[1081,19,21,"paid","2026-11-05"],[1082,47,20,"paid","2026-11-05"],[1083,8,28,"paid","2026-11-07"],[1084,47,54,"paid","2026-11-07"],[1085,54,38,"cancelled","2026-11-07"],[1086,62,49,"paid","2026-11-07"],[1087,6,69,"paid","2026-11-09"],[1088,1,49,"paid","2026-11-10"],[1089,27,42,"paid","2026-11-10"],[1090,64,53,"paid","2026-11-10"],[1091,73,38,"paid","2026-11-10"],[1092,5,22,"paid","2026-11-12"],[1093,17,24,"paid","2026-11-13"],[1094,22,40,"paid","2026-11-13"],[1095,61,43,"paid","2026-11-13"],[1096,70,47,"paid","2026-11-14"],[1097,2,75,"paid","2026-11-15"],[1098,25,61,"paid","2026-11-15"],[1099,1,53,"cancelled","2026-11-19"],[1100,61,32,"refund","2026-11-19"],[1101,39,52,"paid","2026-11-20"],[1102,52,42,"paid","2026-11-20"],[1103,2,59,"paid","2026-11-21"],[1104,14,48,"paid","2026-11-23"],[1105,63,26,"paid","2026-11-23"],[1106,64,47,"paid","2026-11-23"],[1107,79,37,"paid","2026-11-23"],[1108,28,64,"paid","2026-11-25"],[1109,43,35,"paid","2026-11-25"],[1110,10,62,"paid","2026-11-26"],[1111,45,46,"paid","2026-11-26"],[1112,80,39,"paid","2026-11-26"],[1113,11,27,"paid","2026-11-27"],[1114,49,47,"paid","2026-11-27"],[1115,74,36,"paid","2026-11-27"],[1116,14,59,"paid","2026-11-28"],[1117,21,53,"paid","2026-11-28"],[1118,25,62,"paid","2026-11-28"],[1119,4,35,"paid","2026-11-29"],[1120,52,43,"paid","2026-12-01"],[1121,53,44,"paid","2026-12-01"],[1122,10,38,"paid","2026-12-02"],[1123,43,38,"paid","2026-12-02"],[1124,16,47,"paid","2026-12-03"],[1125,56,59,"refund","2026-12-03"],[1126,1,62,"paid","2026-12-04"],[1127,28,45,"paid","2026-12-05"],[1128,56,65,"paid","2026-12-05"],[1129,74,11,"paid","2026-12-05"],[1130,7,14,"paid","2026-12-06"],[1131,21,47,"paid","2026-12-06"],[1132,70,41,"paid","2026-12-06"],[1133,15,30,"paid","2026-12-07"],[1134,46,29,"paid","2026-12-07"],[1135,10,54,"paid","2026-12-08"],[1136,24,46,"paid","2026-12-08"],[1137,64,64,"paid","2026-12-08"],[1138,63,48,"paid","2026-12-09"],[1139,24,37,"paid","2026-12-10"],[1140,58,59,"paid","2026-12-10"],[1141,2,44,"paid","2026-12-11"],[1142,11,42,"paid","2026-12-11"],[1143,55,44,"paid","2026-12-11"],[1144,56,42,"paid","2026-12-11"],[1145,80,39,"refund","2026-12-12"],[1146,16,22,"paid","2026-12-13"],[1147,21,22,"cancelled","2026-12-13"],[1148,43,39,"paid","2026-12-14"],[1149,4,41,"paid","2026-12-15"],[1150,14,61,"paid","2026-12-15"],[1151,15,50,"paid","2026-12-15"],[1152,49,42,"paid","2026-12-15"],[1153,80,47,"paid","2026-12-15"]]}}};

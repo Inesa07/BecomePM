@@ -2294,3 +2294,937 @@ window.BPM_PRACTICE.dtmath = [
   "lesson": "Чтобы найти долю тех, кто прошёл несколько шагов подряд, перемножь доли каждого шага."
  }
 ];
+
+/* data analytics: SQL lessons, charts, interview tasks, portfolio project */
+window.BPM_SQL_LESSONS = [
+ {
+  "id": "sqlL1",
+  "title": "SELECT и WHERE",
+  "short": "Выбрать нужные столбцы и строки",
+  "theory": [
+   "Таблица в базе данных похожа на лист Excel: строки — это объекты (пользователи, заказы), столбцы — их свойства (имя, город, сумма).",
+   "<b>SELECT</b> говорит, какие столбцы показать, <b>FROM</b> — из какой таблицы. <b>WHERE</b> оставляет только строки, где условие верно.",
+   "Текст пишут в одинарных кавычках: city = 'Yerevan'. Условия соединяют через AND (и) и OR (или). LIKE ищет по шаблону: 'A%' — всё, что начинается на A."
+  ],
+  "example": "SELECT name, city\nFROM users\nWHERE channel = 'search'"
+ },
+ {
+  "id": "sqlL2",
+  "title": "ORDER BY и LIMIT",
+  "short": "Сортировать и брать первые строки",
+  "theory": [
+   "Без сортировки база может вернуть строки в любом порядке. <b>ORDER BY</b> сортирует результат: по возрастанию (ASC, так по умолчанию) или по убыванию (DESC).",
+   "Сортировать можно по нескольким столбцам: ORDER BY city, name — сначала по городу, а внутри города по имени.",
+   "<b>LIMIT</b> оставляет только первые N строк. Вместе с ORDER BY это классика: «топ-3 самых дорогих заказа»."
+  ],
+  "example": "SELECT id, amount\nFROM orders\nORDER BY amount DESC\nLIMIT 5"
+ },
+ {
+  "id": "sqlL3",
+  "title": "COUNT, SUM, AVG, MIN, MAX",
+  "short": "Свести много строк к одному числу",
+  "theory": [
+   "Агрегатные функции (aggregate functions) превращают много строк в одно число: <b>COUNT</b> — сколько, <b>SUM</b> — сумма, <b>AVG</b> — среднее, <b>MIN</b> и <b>MAX</b> — наименьшее и наибольшее.",
+   "COUNT(*) считает строки. COUNT(DISTINCT city) считает разные значения: сколько разных городов.",
+   "Агрегаты можно сочетать с WHERE: сначала WHERE отбирает строки, потом функция считает только по ним. Пустые значения (NULL) агрегаты пропускают."
+  ],
+  "example": "SELECT COUNT(*) AS orders, SUM(amount) AS revenue\nFROM orders\nWHERE status = 'paid'"
+ },
+ {
+  "id": "sqlL4",
+  "title": "GROUP BY и HAVING",
+  "short": "Считать по группам",
+  "theory": [
+   "<b>GROUP BY</b> делит строки на группы с одинаковым значением и считает агрегат в каждой группе. Например, GROUP BY channel — отдельный итог для каждого канала.",
+   "В SELECT при группировке можно писать только столбцы из GROUP BY и агрегаты. Иначе непонятно, какое значение взять из группы.",
+   "<b>HAVING</b> фильтрует уже готовые группы: HAVING COUNT(*) > 2. А WHERE фильтрует строки до группировки. Порядок: WHERE → GROUP BY → HAVING."
+  ],
+  "example": "SELECT city, COUNT(*) AS users\nFROM users\nGROUP BY city"
+ },
+ {
+  "id": "sqlL5",
+  "title": "JOIN",
+  "short": "Соединять таблицы",
+  "theory": [
+   "Данные хранят в разных таблицах, чтобы не повторять их: в orders есть только user_id, а имя и город лежат в users.",
+   "<b>JOIN</b> соединяет таблицы по общему ключу: orders o JOIN users u ON o.user_id = u.id. Буквы o и u — короткие имена таблиц (псевдонимы, aliases).",
+   "Обычный JOIN (он же INNER JOIN) оставляет только строки, у которых нашлась пара. Если у одной строки несколько пар, строк станет больше — проверяй число строк."
+  ],
+  "example": "SELECT o.id, o.amount, u.name\nFROM orders o\nJOIN users u ON o.user_id = u.id"
+ },
+ {
+  "id": "sqlL6",
+  "title": "LEFT JOIN и NULL",
+  "short": "Не терять строки без пары",
+  "theory": [
+   "<b>LEFT JOIN</b> сохраняет все строки левой таблицы, даже если пары нет. Тогда столбцы правой таблицы заполняются пустым значением — <b>NULL</b>.",
+   "NULL — это «нет значения», а не ноль. Сравнивать его через = нельзя: пишут IS NULL или IS NOT NULL.",
+   "COUNT(o.id) считает только непустые значения, поэтому у пользователя без заказов он даст 0. <b>COALESCE</b>(x, 0) заменяет NULL на 0."
+  ],
+  "example": "SELECT u.name, o.id\nFROM users u\nLEFT JOIN orders o ON o.user_id = u.id"
+ },
+ {
+  "id": "sqlL7",
+  "title": "CASE",
+  "short": "Условия внутри запроса",
+  "theory": [
+   "<b>CASE</b> — это «если … то … иначе» в SQL: CASE WHEN amount >= 60 THEN 'big' ELSE 'small' END.",
+   "CASE часто кладут внутрь SUM, чтобы посчитать строки по условию: SUM(CASE WHEN status = 'refund' THEN 1 ELSE 0 END) — число возвратов.",
+   "Чтобы получить процент, дели на COUNT(*) и умножай на 100.0. Точка в 100.0 важна во многих базах: без неё деление целых чисел отбросит дробную часть."
+  ],
+  "example": "SELECT id, amount,\n  CASE WHEN amount >= 60 THEN 'big' ELSE 'small' END AS size\nFROM orders"
+ },
+ {
+  "id": "sqlL8",
+  "title": "Подзапросы",
+  "short": "Запрос внутри запроса",
+  "theory": [
+   "Подзапрос (subquery) — это SELECT в скобках внутри другого запроса. Сначала выполняется он, а его результат используется снаружи.",
+   "Подзапрос может вернуть одно число: WHERE amount > (SELECT AVG(amount) FROM orders). Или список: WHERE id IN (SELECT user_id FROM orders).",
+   "Ещё подзапрос можно поставить после FROM, как временную таблицу: FROM (SELECT …) AS t. У такой таблицы обязательно должно быть имя."
+  ],
+  "example": "SELECT id, amount\nFROM orders\nWHERE amount > (SELECT AVG(amount) FROM orders)"
+ },
+ {
+  "id": "sqlL9",
+  "title": "WITH (CTE)",
+  "short": "Разбивать сложный запрос на шаги",
+  "theory": [
+   "<b>WITH</b> даёт имя промежуточному результату: WITH paid AS (SELECT …). Дальше с ним работают как с таблицей. Это называют CTE (Common Table Expression).",
+   "CTE делает запрос читаемым: каждый шаг — отдельный блок с понятным именем. Можно написать несколько CTE через запятую.",
+   "Аналитики очень любят WITH: сначала посчитать итоги по каждому клиенту, а потом по этим итогам считать средние и доли."
+  ],
+  "example": "WITH paid AS (\n  SELECT user_id, SUM(amount) AS total\n  FROM orders\n  WHERE status = 'paid'\n  GROUP BY user_id\n)\nSELECT * FROM paid"
+ },
+ {
+  "id": "sqlL10",
+  "title": "Оконные функции",
+  "short": "Ранги, нарастающие итоги и «предыдущая строка»",
+  "theory": [
+   "Оконная функция (window function) считает что-то по группе строк, но, в отличие от GROUP BY, не схлопывает строки: каждая строка остаётся на месте и получает своё значение.",
+   "Запись: функция OVER (PARTITION BY … ORDER BY …). PARTITION BY делит на группы, ORDER BY задаёт порядок внутри группы.",
+   "Главные функции: <b>ROW_NUMBER</b>() — номер строки, <b>RANK</b>() — место с учётом равных, <b>SUM</b>(x) OVER (ORDER BY …) — нарастающий итог, <b>LAG</b>(x) — значение из предыдущей строки. Их часто спрашивают на собеседованиях."
+  ],
+  "example": "SELECT id, amount,\n  ROW_NUMBER() OVER (ORDER BY amount DESC) AS place\nFROM orders"
+ }
+];
+window.BPM_PRACTICE.sqlL1 = [
+ {
+  "kind": "sql",
+  "db": "shop",
+  "title": "Кто живёт в Ереване?",
+  "ctx": "Таблица users: пользователи магазина.",
+  "ask": "Выведи имя (name) и город (city) всех пользователей из Еревана (Yerevan).",
+  "starter": "SELECT name, city\nFROM users\n",
+  "hint": "Добавь условие: WHERE city = 'Yerevan'.",
+  "solution": "SELECT name, city\nFROM users\nWHERE city = 'Yerevan'",
+  "explain": "WHERE проверяет каждую строку и оставляет только те, где город равен Yerevan.",
+  "lesson": "SELECT выбирает столбцы, WHERE выбирает строки."
+ },
+ {
+  "kind": "sql",
+  "db": "shop",
+  "title": "Заказы средней суммы",
+  "ctx": "Таблица orders: заказы магазина.",
+  "ask": "Выведи id и сумму (amount) заказов от 40 до 80 € включительно.",
+  "starter": "SELECT id, amount\nFROM orders\n",
+  "hint": "Можно так: WHERE amount >= 40 AND amount <= 80. Или короче: WHERE amount BETWEEN 40 AND 80.",
+  "solution": "SELECT id, amount\nFROM orders\nWHERE amount BETWEEN 40 AND 80",
+  "explain": "BETWEEN включает обе границы: 40 и 80 тоже попадут в результат.",
+  "lesson": "BETWEEN a AND b — короткая запись для «от a до b включительно»."
+ },
+ {
+  "kind": "sql",
+  "db": "shop",
+  "title": "Имена на букву A",
+  "ctx": "Маркетинг хочет поздравить всех, чьё имя начинается на A.",
+  "ask": "Выведи имена пользователей, которые начинаются на букву A.",
+  "starter": "SELECT name\nFROM users\n",
+  "hint": "Используй LIKE с шаблоном: WHERE name LIKE 'A%'. Знак % значит «любые символы дальше».",
+  "solution": "SELECT name\nFROM users\nWHERE name LIKE 'A%'",
+  "explain": "LIKE сравнивает текст с шаблоном. % — любое число любых символов, _ — ровно один символ.",
+  "lesson": "LIKE ищет текст по шаблону: 'A%' — начинается на A, '%an%' — содержит «an»."
+ }
+];
+window.BPM_PRACTICE.sqlL2 = [
+ {
+  "kind": "sql",
+  "db": "shop",
+  "title": "Три самых дорогих заказа",
+  "ctx": "Таблица orders.",
+  "ask": "Выведи id и сумму трёх самых дорогих заказов, от большего к меньшему.",
+  "starter": "SELECT id, amount\nFROM orders\n",
+  "hint": "ORDER BY amount DESC, потом LIMIT 3.",
+  "solution": "SELECT id, amount\nFROM orders\nORDER BY amount DESC\nLIMIT 3",
+  "explain": "Сначала сортируем по убыванию суммы, потом берём первые три строки.",
+  "lesson": "Топ-N = ORDER BY … DESC + LIMIT N.",
+  "ordered": true
+ },
+ {
+  "kind": "sql",
+  "db": "shop",
+  "title": "Пользователи по городам",
+  "ctx": "Таблица users.",
+  "ask": "Выведи город и имя всех пользователей, отсортировав по городу, а внутри города — по имени.",
+  "starter": "SELECT city, name\nFROM users\n",
+  "hint": "ORDER BY city, name — через запятую.",
+  "solution": "SELECT city, name\nFROM users\nORDER BY city, name",
+  "explain": "Второй столбец сортировки работает только внутри одинаковых значений первого.",
+  "lesson": "ORDER BY a, b: сначала по a, а при равных a — по b.",
+  "ordered": true
+ },
+ {
+  "kind": "sql",
+  "db": "shop",
+  "title": "Самый свежий заказ",
+  "ctx": "Даты в столбце created записаны как ГГГГ-ММ-ДД, поэтому их можно сортировать как текст.",
+  "ask": "Выведи id и дату (created) самого последнего заказа.",
+  "starter": "SELECT id, created\nFROM orders\n",
+  "hint": "Отсортируй по дате по убыванию и возьми одну строку.",
+  "solution": "SELECT id, created\nFROM orders\nORDER BY created DESC\nLIMIT 1",
+  "explain": "Формат ГГГГ-ММ-ДД удобен: при сортировке как текста даты идут по порядку.",
+  "lesson": "Записывай даты в формате ГГГГ-ММ-ДД — так их легко сортировать и сравнивать.",
+  "ordered": true
+ }
+];
+window.BPM_PRACTICE.sqlL3 = [
+ {
+  "kind": "sql",
+  "db": "shop",
+  "title": "Сколько пользователей?",
+  "ctx": "Таблица users.",
+  "ask": "Посчитай, сколько всего пользователей в базе.",
+  "starter": "SELECT \nFROM users",
+  "hint": "COUNT(*) считает все строки.",
+  "solution": "SELECT COUNT(*) AS users\nFROM users",
+  "explain": "COUNT(*) возвращает одну строку с числом строк таблицы.",
+  "lesson": "COUNT(*) — самый частый запрос аналитика: «а сколько их вообще?»."
+ },
+ {
+  "kind": "sql",
+  "db": "shop",
+  "title": "Самый маленький и самый большой",
+  "ctx": "Таблица orders.",
+  "ask": "Выведи в одной строке минимальную и максимальную сумму заказа.",
+  "starter": "SELECT \nFROM orders",
+  "hint": "Две функции через запятую: MIN(amount), MAX(amount).",
+  "solution": "SELECT MIN(amount) AS min_amount, MAX(amount) AS max_amount\nFROM orders",
+  "explain": "В одном SELECT можно посчитать сразу несколько агрегатов.",
+  "lesson": "Посмотреть MIN и MAX — быстрый способ найти выбросы и ошибки в данных."
+ },
+ {
+  "kind": "sql",
+  "db": "shop",
+  "title": "Сколько разных городов?",
+  "ctx": "Таблица users.",
+  "ask": "Посчитай, из скольких разных городов наши пользователи.",
+  "starter": "SELECT \nFROM users",
+  "hint": "COUNT(DISTINCT city).",
+  "solution": "SELECT COUNT(DISTINCT city) AS cities\nFROM users",
+  "explain": "DISTINCT внутри COUNT убирает повторы: Yerevan считается один раз.",
+  "lesson": "COUNT(*) — сколько строк, COUNT(DISTINCT x) — сколько разных значений x."
+ }
+];
+window.BPM_PRACTICE.sqlL4 = [
+ {
+  "kind": "sql",
+  "db": "shop",
+  "title": "Пользователи по каналам",
+  "ctx": "Таблица users, столбец channel — откуда пришёл пользователь.",
+  "ask": "Выведи каждый канал (channel) и число пользователей из него.",
+  "starter": "SELECT channel, COUNT(*) AS users\nFROM users\n",
+  "hint": "Добавь GROUP BY channel.",
+  "solution": "SELECT channel, COUNT(*) AS users\nFROM users\nGROUP BY channel",
+  "explain": "Каждый канал стал отдельной группой, и COUNT посчитал строки в каждой.",
+  "lesson": "GROUP BY + COUNT — ответ на вопрос «сколько в каждой группе?»."
+ },
+ {
+  "kind": "sql",
+  "db": "shop",
+  "title": "Выручка каждого покупателя",
+  "ctx": "Таблица orders.",
+  "ask": "Выведи user_id и сумму его оплаченных заказов (status = 'paid').",
+  "starter": "SELECT user_id, SUM(amount) AS revenue\nFROM orders\n",
+  "hint": "Сначала WHERE status = 'paid', потом GROUP BY user_id.",
+  "solution": "SELECT user_id, SUM(amount) AS revenue\nFROM orders\nWHERE status = 'paid'\nGROUP BY user_id",
+  "explain": "WHERE убрал возвраты и отмены, GROUP BY собрал заказы каждого покупателя.",
+  "lesson": "Сначала фильтруй строки (WHERE), потом группируй."
+ },
+ {
+  "kind": "sql",
+  "db": "shop",
+  "title": "Большие города",
+  "ctx": "Таблица users.",
+  "ask": "Выведи города, где больше двух пользователей, и число пользователей в них.",
+  "starter": "SELECT city, COUNT(*) AS users\nFROM users\nGROUP BY city\n",
+  "hint": "Условие на итог группы — HAVING COUNT(*) > 2.",
+  "solution": "SELECT city, COUNT(*) AS users\nFROM users\nGROUP BY city\nHAVING COUNT(*) > 2",
+  "explain": "HAVING проверяет итог каждой группы и убирает города, где пользователей 2 или меньше.",
+  "lesson": "Условие на агрегат пишут в HAVING, а не в WHERE."
+ }
+];
+window.BPM_PRACTICE.sqlL5 = [
+ {
+  "kind": "sql",
+  "db": "shop",
+  "title": "Кто сделал заказ?",
+  "ctx": "Таблицы orders и users.",
+  "ask": "Выведи id заказа и имя (name) покупателя для всех заказов.",
+  "starter": "SELECT o.id, u.name\nFROM orders o\n",
+  "hint": "JOIN users u ON o.user_id = u.id.",
+  "solution": "SELECT o.id, u.name\nFROM orders o\nJOIN users u ON o.user_id = u.id",
+  "explain": "К каждому заказу приклеилась строка его пользователя, и мы взяли из неё имя.",
+  "lesson": "JOIN по ключу user_id = id связывает заказ и покупателя."
+ },
+ {
+  "kind": "sql",
+  "db": "shop",
+  "title": "Заказы из Гюмри",
+  "ctx": "Таблицы orders и users.",
+  "ask": "Выведи id и сумму оплаченных заказов покупателей из Гюмри (Gyumri).",
+  "starter": "SELECT o.id, o.amount\nFROM orders o\nJOIN users u ON o.user_id = u.id\n",
+  "hint": "Два условия: u.city = 'Gyumri' AND o.status = 'paid'.",
+  "solution": "SELECT o.id, o.amount\nFROM orders o\nJOIN users u ON o.user_id = u.id\nWHERE u.city = 'Gyumri' AND o.status = 'paid'",
+  "explain": "После JOIN можно фильтровать по столбцам обеих таблиц.",
+  "lesson": "Псевдонимы (o., u.) показывают, из какой таблицы столбец."
+ },
+ {
+  "kind": "sql",
+  "db": "shop",
+  "title": "Заказы по каналам",
+  "ctx": "Таблицы orders и users.",
+  "ask": "Выведи канал (channel) и число заказов от пользователей из этого канала.",
+  "starter": "SELECT u.channel, COUNT(*) AS orders\nFROM orders o\nJOIN users u ON o.user_id = u.id\n",
+  "hint": "Добавь GROUP BY u.channel.",
+  "solution": "SELECT u.channel, COUNT(*) AS orders\nFROM orders o\nJOIN users u ON o.user_id = u.id\nGROUP BY u.channel",
+  "explain": "JOIN принёс канал к каждому заказу, GROUP BY посчитал заказы по каналам.",
+  "lesson": "JOIN + GROUP BY — основа большинства отчётов."
+ }
+];
+window.BPM_PRACTICE.sqlL6 = [
+ {
+  "kind": "sql",
+  "db": "shop",
+  "title": "Сколько заказов у каждого",
+  "ctx": "Таблицы users и orders.",
+  "ask": "Выведи имя каждого пользователя и число его заказов — включая тех, у кого 0.",
+  "starter": "SELECT u.name, COUNT(o.id) AS orders\nFROM users u\n",
+  "hint": "LEFT JOIN orders o ON o.user_id = u.id и GROUP BY u.name.",
+  "solution": "SELECT u.name, COUNT(o.id) AS orders\nFROM users u\nLEFT JOIN orders o ON o.user_id = u.id\nGROUP BY u.name",
+  "explain": "COUNT(o.id) не считает NULL, поэтому у Sona получился 0, а не 1.",
+  "lesson": "Чтобы считать «включая ноль», нужен LEFT JOIN и COUNT по столбцу правой таблицы."
+ },
+ {
+  "kind": "sql",
+  "db": "shop",
+  "title": "Ни одной оплаты",
+  "ctx": "Таблицы users и orders.",
+  "ask": "Выведи имена пользователей, у которых нет ни одного оплаченного заказа.",
+  "starter": "SELECT u.name\nFROM users u\nLEFT JOIN orders o ON o.user_id = u.id AND o.status = 'paid'\n",
+  "hint": "Условие на статус уже стоит в ON. Осталось оставить строки без пары: WHERE o.id IS NULL.",
+  "solution": "SELECT u.name\nFROM users u\nLEFT JOIN orders o ON o.user_id = u.id AND o.status = 'paid'\nWHERE o.id IS NULL",
+  "explain": "Если поставить условие на статус в WHERE, LEFT JOIN превратится в обычный JOIN. Поэтому оно стоит в ON.",
+  "lesson": "Условие на правую таблицу при LEFT JOIN пиши в ON, а не в WHERE."
+ },
+ {
+  "kind": "sql",
+  "db": "shop",
+  "title": "Выручка с нулями",
+  "ctx": "Таблицы users и orders.",
+  "ask": "Выведи имя и сумму оплаченных заказов каждого пользователя. У кого оплат нет — 0, а не пусто.",
+  "starter": "SELECT u.name, SUM(o.amount) AS revenue\nFROM users u\nLEFT JOIN orders o ON o.user_id = u.id AND o.status = 'paid'\nGROUP BY u.name",
+  "hint": "Оберни сумму: COALESCE(SUM(o.amount), 0).",
+  "solution": "SELECT u.name, COALESCE(SUM(o.amount), 0) AS revenue\nFROM users u\nLEFT JOIN orders o ON o.user_id = u.id AND o.status = 'paid'\nGROUP BY u.name",
+  "explain": "SUM пустой группы — NULL. COALESCE подставляет 0, и таблицу удобно читать и строить по ней график.",
+  "lesson": "COALESCE(x, 0) — привычный способ заменить пустоту нулём."
+ }
+];
+window.BPM_PRACTICE.sqlL7 = [
+ {
+  "kind": "sql",
+  "db": "shop",
+  "title": "Большие и маленькие",
+  "ctx": "Таблица orders.",
+  "ask": "Выведи id заказа и метку size: 'big', если сумма 60 € и больше, иначе 'small'.",
+  "starter": "SELECT id,\n  CASE WHEN  THEN  ELSE  END AS size\nFROM orders",
+  "hint": "CASE WHEN amount >= 60 THEN 'big' ELSE 'small' END.",
+  "solution": "SELECT id, CASE WHEN amount >= 60 THEN 'big' ELSE 'small' END AS size\nFROM orders",
+  "explain": "CASE проверяет условие для каждой строки и возвращает нужную метку.",
+  "lesson": "CASE помогает делить данные на сегменты прямо в запросе."
+ },
+ {
+  "kind": "sql",
+  "db": "shop",
+  "title": "Оплачено и нет",
+  "ctx": "Таблица orders.",
+  "ask": "Выведи в одной строке два числа: сколько заказов оплачено (paid) и сколько нет.",
+  "starter": "SELECT\n  SUM(CASE WHEN status = 'paid' THEN 1 ELSE 0 END) AS paid,\n  \nFROM orders",
+  "hint": "Второй столбец: SUM(CASE WHEN status <> 'paid' THEN 1 ELSE 0 END).",
+  "solution": "SELECT SUM(CASE WHEN status = 'paid' THEN 1 ELSE 0 END) AS paid, SUM(CASE WHEN status <> 'paid' THEN 1 ELSE 0 END) AS not_paid\nFROM orders",
+  "explain": "Каждый CASE даёт 1 или 0, а SUM складывает единицы.",
+  "lesson": "SUM(CASE …) — способ посчитать несколько условий в одном запросе."
+ },
+ {
+  "kind": "sql",
+  "db": "shop",
+  "title": "Доля возвратов",
+  "ctx": "Таблица orders.",
+  "ask": "Посчитай долю возвратов (refund) среди всех заказов в процентах, округлив до 1 знака.",
+  "starter": "SELECT ROUND(100.0 * SUM(CASE WHEN  THEN 1 ELSE 0 END) / COUNT(*), 1) AS refund_pct\nFROM orders",
+  "hint": "Условие в CASE: status = 'refund'.",
+  "solution": "SELECT ROUND(100.0 * SUM(CASE WHEN status = 'refund' THEN 1 ELSE 0 END) / COUNT(*), 1) AS refund_pct\nFROM orders",
+  "explain": "2 возврата из 11 заказов — 18,2%.",
+  "lesson": "Доля = число строк с условием ÷ все строки × 100."
+ }
+];
+window.BPM_PRACTICE.sqlL8 = [
+ {
+  "kind": "sql",
+  "db": "shop",
+  "title": "Дороже среднего",
+  "ctx": "Таблица orders.",
+  "ask": "Выведи id и сумму заказов, которые дороже средней суммы заказа.",
+  "starter": "SELECT id, amount\nFROM orders\nWHERE amount > ",
+  "hint": "Справа поставь подзапрос: (SELECT AVG(amount) FROM orders).",
+  "solution": "SELECT id, amount\nFROM orders\nWHERE amount > (SELECT AVG(amount) FROM orders)",
+  "explain": "Подзапрос посчитал среднее (около 58 €), и внешний запрос сравнил с ним каждый заказ.",
+  "lesson": "Подзапрос в WHERE помогает сравнивать строки с общим итогом."
+ },
+ {
+  "kind": "sql",
+  "db": "shop",
+  "title": "Крупные покупатели",
+  "ctx": "Таблицы users и orders.",
+  "ask": "Выведи имена пользователей, у которых был хотя бы один заказ дороже 80 €.",
+  "starter": "SELECT name\nFROM users\nWHERE id IN ",
+  "hint": "Подзапрос: (SELECT user_id FROM orders WHERE amount > 80).",
+  "solution": "SELECT name\nFROM users\nWHERE id IN (SELECT user_id FROM orders WHERE amount > 80)",
+  "explain": "Подзапрос вернул список user_id, а IN проверил, есть ли id пользователя в этом списке.",
+  "lesson": "IN (SELECT …) — удобный фильтр «те, у кого было …»."
+ },
+ {
+  "kind": "sql",
+  "db": "shop",
+  "title": "Второй по величине",
+  "ctx": "Классическая задача с собеседований.",
+  "ask": "Выведи вторую по величине сумму заказа (одно число).",
+  "starter": "SELECT MAX(amount) AS second_max\nFROM orders\nWHERE ",
+  "hint": "Это максимум среди заказов, которые меньше самого большого: amount < (SELECT MAX(amount) FROM orders).",
+  "solution": "SELECT MAX(amount) AS second_max\nFROM orders\nWHERE amount < (SELECT MAX(amount) FROM orders)",
+  "explain": "Убираем самый большой заказ и берём максимум из оставшихся.",
+  "lesson": "Задачу про «второе место» решают подзапросом или оконной функцией."
+ }
+];
+window.BPM_PRACTICE.sqlL9 = [
+ {
+  "kind": "sql",
+  "db": "shop",
+  "title": "Средняя выручка с покупателя",
+  "ctx": "Таблица orders.",
+  "ask": "Посчитай среднюю сумму оплаченных заказов на одного покупателя (одно число, округли до 1 знака).",
+  "starter": "WITH paid AS (\n  SELECT user_id, SUM(amount) AS total\n  FROM orders\n  WHERE status = 'paid'\n  GROUP BY user_id\n)\nSELECT ",
+  "hint": "Снаружи: SELECT ROUND(AVG(total), 1) AS avg_per_buyer FROM paid.",
+  "solution": "WITH paid AS (\n  SELECT user_id, SUM(amount) AS total\n  FROM orders\n  WHERE status = 'paid'\n  GROUP BY user_id\n)\nSELECT ROUND(AVG(total), 1) AS avg_per_buyer\nFROM paid",
+  "explain": "Сначала итог каждого покупателя, потом среднее по итогам. Это не то же самое, что средний чек одного заказа.",
+  "lesson": "Средняя выручка с покупателя ≠ средний чек: у одного покупателя может быть много заказов."
+ },
+ {
+  "kind": "sql",
+  "db": "shop",
+  "title": "Кто потратил больше 100 €",
+  "ctx": "Таблицы users и orders.",
+  "ask": "Выведи имя и сумму оплаченных заказов тех, кто потратил больше 100 €.",
+  "starter": "WITH paid AS (\n  SELECT user_id, SUM(amount) AS total\n  FROM orders\n  WHERE status = 'paid'\n  GROUP BY user_id\n)\nSELECT u.name, p.total\nFROM paid p\n",
+  "hint": "Соедини с users: JOIN users u ON u.id = p.user_id, и добавь WHERE p.total > 100.",
+  "solution": "WITH paid AS (\n  SELECT user_id, SUM(amount) AS total\n  FROM orders\n  WHERE status = 'paid'\n  GROUP BY user_id\n)\nSELECT u.name, p.total\nFROM paid p\nJOIN users u ON u.id = p.user_id\nWHERE p.total > 100",
+  "explain": "CTE paid ведёт себя как таблица: её можно соединять и фильтровать.",
+  "lesson": "WITH позволяет фильтровать по итогам через WHERE, а не только через HAVING."
+ },
+ {
+  "kind": "sql",
+  "db": "shop",
+  "title": "Доля повторных покупателей",
+  "ctx": "Таблица orders.",
+  "ask": "Посчитай, сколько покупателей сделали 2 и больше оплаченных заказа, и сколько покупателей всего — два числа.",
+  "starter": "WITH c AS (\n  SELECT user_id, COUNT(*) AS n\n  FROM orders\n  WHERE status = 'paid'\n  GROUP BY user_id\n)\nSELECT ",
+  "hint": "Снаружи: SUM(CASE WHEN n >= 2 THEN 1 ELSE 0 END) AS repeat_buyers, COUNT(*) AS buyers.",
+  "solution": "WITH c AS (\n  SELECT user_id, COUNT(*) AS n\n  FROM orders\n  WHERE status = 'paid'\n  GROUP BY user_id\n)\nSELECT SUM(CASE WHEN n >= 2 THEN 1 ELSE 0 END) AS repeat_buyers, COUNT(*) AS buyers\nFROM c",
+  "explain": "2 из 5 покупателей купили повторно — это 40%.",
+  "lesson": "Повторные покупки — одна из главных метрик удержания в магазине."
+ }
+];
+window.BPM_PRACTICE.sqlL10 = [
+ {
+  "kind": "sql",
+  "db": "shop",
+  "title": "Место заказа",
+  "ctx": "Таблица orders.",
+  "ask": "Выведи id, сумму и место заказа по сумме (place): самый дорогой — 1. Используй ROW_NUMBER.",
+  "starter": "SELECT id, amount,\n  ROW_NUMBER() OVER () AS place\nFROM orders",
+  "hint": "Внутри OVER нужно ORDER BY amount DESC.",
+  "solution": "SELECT id, amount, ROW_NUMBER() OVER (ORDER BY amount DESC) AS place\nFROM orders",
+  "explain": "Строк столько же, сколько заказов, но у каждой появился номер по порядку суммы.",
+  "lesson": "ROW_NUMBER() OVER (ORDER BY …) — номер строки в нужном порядке."
+ },
+ {
+  "kind": "sql",
+  "db": "shop",
+  "title": "Нарастающий итог",
+  "ctx": "Таблица orders.",
+  "ask": "Выведи id, дату (created), сумму оплаченных заказов и нарастающую выручку (running_total) по дате.",
+  "starter": "SELECT id, created, amount,\n  SUM(amount) OVER (ORDER BY created) AS running_total\nFROM orders\n",
+  "hint": "Добавь WHERE status = 'paid'. Окно SUM(…) OVER (ORDER BY created) складывает всё до текущей строки.",
+  "solution": "SELECT id, created, amount, SUM(amount) OVER (ORDER BY created) AS running_total\nFROM orders\nWHERE status = 'paid'",
+  "explain": "В каждой строке — сумма всех оплаченных заказов до этой даты включительно.",
+  "lesson": "Нарастающий итог показывает, как копится выручка за месяц."
+ },
+ {
+  "kind": "sql",
+  "db": "shop",
+  "title": "Предыдущий заказ покупателя",
+  "ctx": "Таблица orders.",
+  "ask": "Для каждого оплаченного заказа выведи user_id, id, сумму и сумму предыдущего оплаченного заказа этого же покупателя (prev_amount).",
+  "starter": "SELECT user_id, id, amount,\n  LAG(amount) OVER (PARTITION BY  ORDER BY ) AS prev_amount\nFROM orders\nWHERE status = 'paid'",
+  "hint": "PARTITION BY user_id ORDER BY created.",
+  "solution": "SELECT user_id, id, amount, LAG(amount) OVER (PARTITION BY user_id ORDER BY created) AS prev_amount\nFROM orders\nWHERE status = 'paid'",
+  "explain": "У первого заказа каждого покупателя предыдущего нет — там NULL.",
+  "lesson": "LAG и LEAD берут значение из предыдущей или следующей строки — так считают рост «к прошлому разу»."
+ }
+];
+window.BPM_PRACTICE.dtchart = [
+ {
+  "title": "Выручка по месяцам",
+  "ctx": "Руководитель хочет видеть, как менялась выручка за последние 12 месяцев.",
+  "opts": [
+   {
+    "id": "line",
+    "t": "Линейный график"
+   },
+   {
+    "id": "pie",
+    "t": "Круговая диаграмма"
+   },
+   {
+    "id": "table",
+    "t": "Таблица с 12 числами"
+   }
+  ],
+  "right": "line",
+  "why": {
+   "line": "Верно. Линия лучше всего показывает изменение во времени: рост, спад, сезонность видны сразу.",
+   "pie": "Круговая диаграмма показывает доли целого, а не изменение во времени. По ней не поймёшь, растёт ли выручка.",
+   "table": "Числа точные, но тренд из таблицы приходится вычитывать глазами. Для динамики нужен график."
+  },
+  "lesson": "Изменение во времени — линейный график (line chart)."
+ },
+ {
+  "title": "Сравнить каналы",
+  "ctx": "Нужно сравнить выручку четырёх рекламных каналов за месяц.",
+  "opts": [
+   {
+    "id": "bar",
+    "t": "Столбчатая диаграмма, столбцы по убыванию"
+   },
+   {
+    "id": "line",
+    "t": "Линейный график"
+   },
+   {
+    "id": "pie3d",
+    "t": "Объёмная (3D) круговая диаграмма"
+   }
+  ],
+  "right": "bar",
+  "why": {
+   "bar": "Верно. Длину столбцов глаз сравнивает точнее всего, а сортировка сразу показывает лидера.",
+   "line": "Линия соединяет точки и намекает на порядок во времени, а каналы — это просто разные категории.",
+   "pie3d": "Объём искажает размеры: ближний кусок кажется больше, чем он есть. 3D почти всегда мешает читать данные."
+  },
+  "lesson": "Сравнение категорий — столбцы (bar chart), отсортированные по величине.",
+  "chart": {
+   "type": "bar",
+   "title": "Выручка по каналам, €",
+   "labels": [
+    "Search",
+    "Video",
+    "Blog",
+    "Email"
+   ],
+   "values": [
+    2901,
+    1422,
+    841,
+    557
+   ]
+  }
+ },
+ {
+  "title": "Двенадцать категорий",
+  "ctx": "Продажи разбиты на 12 категорий товаров. Нужно показать, из чего складывается выручка.",
+  "opts": [
+   {
+    "id": "bar",
+    "t": "Горизонтальные столбцы по убыванию"
+   },
+   {
+    "id": "pie",
+    "t": "Круговая диаграмма из 12 кусков"
+   },
+   {
+    "id": "line",
+    "t": "Линейный график по категориям"
+   }
+  ],
+  "right": "bar",
+  "why": {
+   "bar": "Верно. Отсортированные столбцы легко читать даже при 12 категориях, а горизонтальные подписи не налезают друг на друга.",
+   "pie": "12 кусков, многие похожего размера — сравнить их на глаз почти невозможно. Круговую диаграмму используют, когда частей 2–4.",
+   "line": "Между категориями нет порядка, поэтому линия между ними ничего не значит."
+  },
+  "lesson": "Круговая диаграмма — только для 2–4 частей целого. Иначе — столбцы."
+ },
+ {
+  "title": "Связь двух чисел",
+  "ctx": "У тебя 30 рекламных кампаний. По каждой известно, сколько потратили и сколько получили покупок. Нужно понять, связаны ли эти числа.",
+  "opts": [
+   {
+    "id": "scatter",
+    "t": "Точечная диаграмма: расходы по X, покупки по Y"
+   },
+   {
+    "id": "bar",
+    "t": "30 столбцов с покупками"
+   },
+   {
+    "id": "pie",
+    "t": "Круговая диаграмма расходов"
+   }
+  ],
+  "right": "scatter",
+  "why": {
+   "scatter": "Верно. Каждая кампания — точка. Если точки идут вверх-вправо, связь есть; выбросы тоже сразу видны.",
+   "bar": "Столбцы покажут покупки, но не связь с расходами — второе число пропадёт.",
+   "pie": "Доли расходов не отвечают на вопрос о связи двух чисел."
+  },
+  "lesson": "Связь двух величин — точечная диаграмма (scatter plot)."
+ },
+ {
+  "title": "Какие бывают заказы",
+  "ctx": "Нужно понять, какие суммы заказов встречаются чаще всего и есть ли очень большие.",
+  "opts": [
+   {
+    "id": "hist",
+    "t": "Гистограмма: сколько заказов в каждом диапазоне суммы"
+   },
+   {
+    "id": "avg",
+    "t": "Одно число — средний чек"
+   },
+   {
+    "id": "line",
+    "t": "Линия сумм заказов по порядку"
+   }
+  ],
+  "right": "hist",
+  "why": {
+   "hist": "Верно. Гистограмма (histogram) показывает распределение: где основная масса заказов и есть ли длинный хвост больших.",
+   "avg": "Одно среднее прячет форму данных: при выбросах оно вообще может не совпадать ни с одним типичным заказом.",
+   "line": "Порядок заказов тут не важен, линия покажет шум, а не распределение."
+  },
+  "lesson": "Распределение — гистограмма. Одного среднего мало."
+ },
+ {
+  "title": "Декабрь провалился?",
+  "ctx": "Коллега показывает график и говорит: «В декабре выручка упала на 30%». Данные выгружены 15 декабря.",
+  "opts": [
+   {
+    "id": "partial",
+    "t": "Нет: декабрь ещё не закончился, сравнивать полмесяца с месяцем нельзя"
+   },
+   {
+    "id": "drop",
+    "t": "Да, нужно срочно искать причину падения"
+   },
+   {
+    "id": "season",
+    "t": "Да, это сезонный спад"
+   }
+  ],
+  "right": "partial",
+  "why": {
+   "partial": "Верно. За 15 дней декабря уже 1 336 € — это больше, чем в среднем за полмесяца ноября. Неполный период нужно отмечать или сравнивать равные отрезки.",
+   "drop": "Причина «падения» в том, что месяц ещё не кончился. Сначала проверь, полный ли период.",
+   "season": "До сезонности дело не дошло: половину месяца нельзя сравнивать с целым."
+  },
+  "lesson": "Всегда проверяй, полный ли последний период на графике.",
+  "chart": {
+   "type": "bar",
+   "title": "Выручка по месяцам, €",
+   "labels": [
+    "Сен",
+    "Окт",
+    "Ноя",
+    "Дек"
+   ],
+   "values": [
+    1088,
+    1401,
+    1896,
+    1336
+   ]
+  }
+ },
+ {
+  "title": "Обрезанная ось",
+  "ctx": "На слайде два столбца: конверсия 4,9% и 5,0%. Второй столбец выглядит в три раза выше первого.",
+  "opts": [
+   {
+    "id": "axis",
+    "t": "Ось Y начинается не с нуля — разница на самом деле крошечная"
+   },
+   {
+    "id": "triple",
+    "t": "Конверсия выросла втрое"
+   },
+   {
+    "id": "ok",
+    "t": "Всё честно: так нагляднее"
+   }
+  ],
+  "right": "axis",
+  "why": {
+   "axis": "Верно. Если ось начинается, например, с 4,8%, крошечная разница выглядит огромной. У столбчатых диаграмм ось почти всегда должна начинаться с нуля.",
+   "triple": "4,9% и 5,0% — разница всего 0,1 процентного пункта. Высоту столбцов исказила обрезанная ось.",
+   "ok": "Наглядно, но обманчиво: зритель увидит рост втрое, а его нет."
+  },
+  "lesson": "У столбцов ось Y начинается с нуля. Иначе график вводит в заблуждение.",
+  "facts": [
+   "Ось Y на слайде начинается с 4,8%."
+  ]
+ },
+ {
+  "title": "Дашборд для CEO",
+  "ctx": "Ты делаешь дашборд, который руководитель будет открывать каждое утро.",
+  "opts": [
+   {
+    "id": "top",
+    "t": "Сверху 3–4 главные метрики с динамикой, ниже — детали по сегментам"
+   },
+   {
+    "id": "all",
+    "t": "Все 25 графиков, которые есть, чтобы ничего не упустить"
+   },
+   {
+    "id": "table",
+    "t": "Одна большая таблица со всеми цифрами"
+   }
+  ],
+  "right": "top",
+  "why": {
+   "top": "Верно. Дашборд отвечает на вопрос «всё ли в порядке?» за 10 секунд: главное сверху, сравнение с прошлым периодом, детали ниже.",
+   "all": "Когда графиков 25, главное теряется. Руководитель не поймёт, куда смотреть.",
+   "table": "Таблица точная, но тренды и проблемы в ней не видны с первого взгляда."
+  },
+  "lesson": "Хороший дашборд — немного главных метрик сверху, с динамикой и сравнением, и детали ниже."
+ }
+];
+window.BPM_PRACTICE.dtiv = [
+ {
+  "kind": "sql",
+  "db": "kz",
+  "time": 300,
+  "title": "Второй по величине заказ",
+  "ctx": "Классика собеседований. База магазина «Лавка»: users и orders, около 150 заказов.",
+  "ask": "Выведи вторую по величине сумму заказа — одно число.",
+  "starter": "SELECT ",
+  "hint": "Максимум среди тех, что меньше самого большого: WHERE amount < (SELECT MAX(amount) FROM orders).",
+  "solution": "SELECT MAX(amount) AS second_max\nFROM orders\nWHERE amount < (SELECT MAX(amount) FROM orders)",
+  "explain": "Подзапрос нашёл максимум (75 €), а внешний запрос — максимум среди остальных (69 €).",
+  "lesson": "На собеседовании часто просят решить ещё и другим способом — например, через DENSE_RANK."
+ },
+ {
+  "kind": "sql",
+  "db": "kz",
+  "time": 300,
+  "title": "Одинаковые имена",
+  "ctx": "Перед рассылкой нужно проверить данные на дубликаты.",
+  "ask": "Выведи имена, которые встречаются у пользователей больше одного раза, и сколько раз.",
+  "starter": "SELECT name, COUNT(*) AS n\nFROM users\n",
+  "hint": "GROUP BY name HAVING COUNT(*) > 1.",
+  "solution": "SELECT name, COUNT(*) AS n\nFROM users\nGROUP BY name\nHAVING COUNT(*) > 1",
+  "explain": "Имя Ani есть у двух разных пользователей. Поэтому группировать людей нужно по id, а не по имени.",
+  "lesson": "GROUP BY … HAVING COUNT(*) > 1 — стандартный способ искать дубликаты."
+ },
+ {
+  "kind": "sql",
+  "db": "kz",
+  "time": 300,
+  "title": "Лучший заказ в каждом городе",
+  "ctx": "Задача на оконные функции — их спрашивают почти всегда.",
+  "ask": "Для каждого города выведи город, id и сумму самого дорогого оплаченного заказа.",
+  "starter": "WITH r AS (\n  SELECT u.city, o.id, o.amount,\n    ROW_NUMBER() OVER (PARTITION BY u.city ORDER BY o.amount DESC) AS rn\n  FROM orders o\n  JOIN users u ON u.id = o.user_id\n  WHERE o.status = 'paid'\n)\nSELECT ",
+  "hint": "Снаружи оставь только первое место: SELECT city, id, amount FROM r WHERE rn = 1.",
+  "solution": "WITH r AS (\n  SELECT u.city, o.id, o.amount,\n    ROW_NUMBER() OVER (PARTITION BY u.city ORDER BY o.amount DESC) AS rn\n  FROM orders o\n  JOIN users u ON u.id = o.user_id\n  WHERE o.status = 'paid'\n)\nSELECT city, id, amount\nFROM r\nWHERE rn = 1",
+  "explain": "ROW_NUMBER пронумеровал заказы внутри каждого города, а снаружи мы взяли номер 1.",
+  "lesson": "«Топ-N в каждой группе» = ROW_NUMBER() OVER (PARTITION BY …) + фильтр снаружи."
+ },
+ {
+  "kind": "sql",
+  "db": "kz",
+  "time": 300,
+  "title": "Рост месяц к месяцу",
+  "ctx": "Руководитель спрашивает, на сколько процентов выросла выручка каждого месяца.",
+  "ask": "Выведи месяц (month), выручку оплаченных заказов (revenue) и рост к прошлому месяцу в процентах (growth_pct, округли до 1 знака). Отсортируй по месяцу.",
+  "starter": "WITH m AS (\n  SELECT LEFT(created, 7) AS month, SUM(amount) AS revenue\n  FROM orders\n  WHERE status = 'paid'\n  GROUP BY month\n)\nSELECT month, revenue,\n  \nFROM m\nORDER BY month",
+  "hint": "LAG(revenue) OVER (ORDER BY month) — выручка прошлого месяца. Рост: ROUND(100.0 * (revenue - LAG(…)) / LAG(…), 1).",
+  "solution": "WITH m AS (\n  SELECT LEFT(created, 7) AS month, SUM(amount) AS revenue\n  FROM orders\n  WHERE status = 'paid'\n  GROUP BY month\n)\nSELECT month, revenue,\n  ROUND(100.0 * (revenue - LAG(revenue) OVER (ORDER BY month)) / LAG(revenue) OVER (ORDER BY month), 1) AS growth_pct\nFROM m\nORDER BY month",
+  "explain": "В декабре минус 29,5% — но данные только по 15 декабря. Хороший аналитик скажет это до того, как его спросят.",
+  "lesson": "LEFT(created, 7) превращает дату в месяц, а LAG сравнивает с прошлой строкой.",
+  "ordered": true
+ },
+ {
+  "kind": "sql",
+  "db": "kz",
+  "time": 300,
+  "title": "Повторные покупки по каналам",
+  "ctx": "Маркетинг спорит, какой канал приводит лояльных клиентов.",
+  "ask": "Для каждого канала выведи число покупателей (buyers) и долю тех, кто сделал 2 и больше оплаченных заказа (repeat_pct, в процентах, округли до 1 знака).",
+  "starter": "WITH c AS (\n  SELECT user_id, COUNT(*) AS n\n  FROM orders\n  WHERE status = 'paid'\n  GROUP BY user_id\n)\nSELECT u.channel, COUNT(*) AS buyers,\n  \nFROM c\nJOIN users u ON u.id = c.user_id\nGROUP BY u.channel",
+  "hint": "Доля: ROUND(100.0 * SUM(CASE WHEN c.n >= 2 THEN 1 ELSE 0 END) / COUNT(*), 1).",
+  "solution": "WITH c AS (\n  SELECT user_id, COUNT(*) AS n\n  FROM orders\n  WHERE status = 'paid'\n  GROUP BY user_id\n)\nSELECT u.channel, COUNT(*) AS buyers,\n  ROUND(100.0 * SUM(CASE WHEN c.n >= 2 THEN 1 ELSE 0 END) / COUNT(*), 1) AS repeat_pct\nFROM c\nJOIN users u ON u.id = c.user_id\nGROUP BY u.channel",
+  "explain": "Из блогов повторно покупает только 31,6%, из поиска — 84%. Но в email всего 4 покупателя — делать выводы по такому каналу рано.",
+  "lesson": "Всегда смотри на размер группы: 100% из 4 человек — это почти ничего."
+ },
+ {
+  "kind": "sql",
+  "db": "kz",
+  "time": 300,
+  "title": "Конверсия в покупку",
+  "ctx": "Нужно понять, какая доля зарегистрированных пользователей из каждого канала хоть раз заплатила.",
+  "ask": "Для каждого канала выведи число пользователей (users), число покупателей (buyers) и конверсию в процентах (conv_pct, округли до 1 знака).",
+  "starter": "SELECT u.channel,\n  COUNT(DISTINCT u.id) AS users,\n  COUNT(DISTINCT o.user_id) AS buyers,\n  \nFROM users u\nLEFT JOIN orders o ON o.user_id = u.id AND o.status = 'paid'\nGROUP BY u.channel",
+  "hint": "Конверсия: ROUND(100.0 * COUNT(DISTINCT o.user_id) / COUNT(DISTINCT u.id), 1).",
+  "solution": "SELECT u.channel,\n  COUNT(DISTINCT u.id) AS users,\n  COUNT(DISTINCT o.user_id) AS buyers,\n  ROUND(100.0 * COUNT(DISTINCT o.user_id) / COUNT(DISTINCT u.id), 1) AS conv_pct\nFROM users u\nLEFT JOIN orders o ON o.user_id = u.id AND o.status = 'paid'\nGROUP BY u.channel",
+  "explain": "LEFT JOIN оставил пользователей без оплат, а COUNT(DISTINCT) не дал посчитать покупателя дважды.",
+  "lesson": "COUNT(DISTINCT …) нужен, когда после JOIN один человек занимает несколько строк."
+ }
+];
+window.BPM_PRACTICE.dtproject = [
+ {
+  "kind": "sql",
+  "db": "kz",
+  "title": "1. Выручка по месяцам",
+  "ctx": "Посмотри на выручку во времени. Это первое, что видит любой руководитель.",
+  "ask": "Выведи месяц (month) и выручку оплаченных заказов (revenue), отсортировав по месяцу.",
+  "starter": "SELECT LEFT(created, 7) AS month, SUM(amount) AS revenue\nFROM orders\n",
+  "hint": "Добавь WHERE status = 'paid', GROUP BY month и ORDER BY month.",
+  "solution": "SELECT LEFT(created, 7) AS month, SUM(amount) AS revenue\nFROM orders\nWHERE status = 'paid'\nGROUP BY month\nORDER BY month",
+  "explain": "Выручка росла с сентября по ноябрь. Декабрь ниже — но данные только по 15 декабря.",
+  "lesson": "Первый шаг анализа — динамика главной метрики и проверка, полные ли периоды.",
+  "chart": {
+   "type": "line",
+   "x": 0,
+   "y": 1
+  },
+  "ordered": true
+ },
+ {
+  "kind": "sql",
+  "db": "kz",
+  "title": "2. Заказы и средний чек",
+  "ctx": "Выручка = число заказов × средний чек. Узнай, что из этого растёт.",
+  "ask": "Выведи месяц, число оплаченных заказов (orders) и средний чек (avg_check, округли до 1 знака), отсортировав по месяцу.",
+  "starter": "SELECT LEFT(created, 7) AS month,\n  COUNT(*) AS orders,\n  \nFROM orders\nWHERE status = 'paid'\nGROUP BY month\nORDER BY month",
+  "hint": "Средний чек: ROUND(AVG(amount), 1) AS avg_check.",
+  "solution": "SELECT LEFT(created, 7) AS month, COUNT(*) AS orders, ROUND(AVG(amount), 1) AS avg_check\nFROM orders\nWHERE status = 'paid'\nGROUP BY month\nORDER BY month",
+  "explain": "Растёт и число заказов, и средний чек: с 37,5 € в сентябре до 44,1 € в ноябре.",
+  "lesson": "Разложи метрику на множители — так видно, что именно её двигает.",
+  "chart": {
+   "type": "bar",
+   "x": 0,
+   "y": 1
+  },
+  "ordered": true
+ },
+ {
+  "kind": "sql",
+  "db": "kz",
+  "title": "3. Каналы привлечения",
+  "ctx": "Маркетинг хочет знать, куда вкладывать бюджет в декабре.",
+  "ask": "Для каждого канала выведи число пользователей (users) и выручку их оплаченных заказов (revenue), от большей выручки к меньшей.",
+  "starter": "SELECT u.channel,\n  COUNT(DISTINCT u.id) AS users,\n  SUM(o.amount) AS revenue\nFROM users u\nLEFT JOIN orders o ON \nGROUP BY u.channel\nORDER BY revenue DESC",
+  "hint": "Условие соединения: o.user_id = u.id AND o.status = 'paid'.",
+  "solution": "SELECT u.channel, COUNT(DISTINCT u.id) AS users, SUM(o.amount) AS revenue\nFROM users u\nLEFT JOIN orders o ON o.user_id = u.id AND o.status = 'paid'\nGROUP BY u.channel\nORDER BY revenue DESC",
+  "explain": "Поиск приводит больше всего денег: 2 901 € от 29 пользователей. Блоги привели 24 человека, но всего 841 €.",
+  "lesson": "Сравнивай каналы не по числу людей, а по деньгам и повторным покупкам.",
+  "chart": {
+   "type": "bar",
+   "x": 0,
+   "y": 2
+  },
+  "ordered": true
+ },
+ {
+  "kind": "sql",
+  "db": "kz",
+  "title": "4. Возвраты по городам",
+  "ctx": "Служба поддержки жалуется на возвраты. Проверь, где их больше.",
+  "ask": "Для каждого города выведи число заказов (orders) и долю возвратов в процентах (refund_pct, округли до 1 знака), от большей доли к меньшей.",
+  "starter": "SELECT u.city,\n  COUNT(*) AS orders,\n  \nFROM orders o\nJOIN users u ON u.id = o.user_id\nGROUP BY u.city\nORDER BY refund_pct DESC",
+  "hint": "Доля: ROUND(100.0 * SUM(CASE WHEN o.status = 'refund' THEN 1 ELSE 0 END) / COUNT(*), 1) AS refund_pct.",
+  "solution": "SELECT u.city, COUNT(*) AS orders,\n  ROUND(100.0 * SUM(CASE WHEN o.status = 'refund' THEN 1 ELSE 0 END) / COUNT(*), 1) AS refund_pct\nFROM orders o\nJOIN users u ON u.id = o.user_id\nGROUP BY u.city\nORDER BY refund_pct DESC",
+  "explain": "В Ванадзоре возвратов 18,5% — почти вчетверо больше, чем в Ереване. Это повод разобраться с доставкой туда.",
+  "lesson": "Детализация по сегментам находит проблему, которую общая цифра прячет.",
+  "chart": {
+   "type": "bar",
+   "x": 0,
+   "y": 2
+  },
+  "ordered": true
+ },
+ {
+  "kind": "sql",
+  "db": "kz",
+  "title": "5. Лучшие клиенты",
+  "ctx": "Отдел лояльности хочет подарить подарки пяти лучшим клиентам.",
+  "ask": "Выведи id, имя и выручку оплаченных заказов пяти клиентов с самой большой выручкой.",
+  "starter": "SELECT u.id, u.name, SUM(o.amount) AS revenue\nFROM orders o\nJOIN users u ON u.id = o.user_id\nWHERE o.status = 'paid'\n",
+  "hint": "GROUP BY u.id, u.name, потом ORDER BY revenue DESC LIMIT 5. Группируй по id: имена бывают одинаковые.",
+  "solution": "SELECT u.id, u.name, SUM(o.amount) AS revenue\nFROM orders o\nJOIN users u ON u.id = o.user_id\nWHERE o.status = 'paid'\nGROUP BY u.id, u.name\nORDER BY revenue DESC\nLIMIT 5",
+  "explain": "Лучший клиент — Grigor, 231 €. В базе есть два разных пользователя по имени Ani: группировка по id их не смешает.",
+  "lesson": "Группируй людей по id, а имя показывай рядом.",
+  "chart": {
+   "type": "bar",
+   "x": 1,
+   "y": 2
+  },
+  "ordered": true
+ },
+ {
+  "kind": "sql",
+  "db": "kz",
+  "title": "6. Повторные покупки",
+  "ctx": "Финальный вопрос: какой канал приводит клиентов, которые возвращаются?",
+  "ask": "Для каждого канала выведи число покупателей (buyers) и долю повторных покупателей (repeat_pct, округли до 1 знака), от большей доли к меньшей.",
+  "starter": "WITH c AS (\n  SELECT user_id, COUNT(*) AS n\n  FROM orders\n  WHERE status = 'paid'\n  GROUP BY user_id\n)\nSELECT u.channel, COUNT(*) AS buyers,\n  \nFROM c\nJOIN users u ON u.id = c.user_id\nGROUP BY u.channel\nORDER BY repeat_pct DESC",
+  "hint": "ROUND(100.0 * SUM(CASE WHEN c.n >= 2 THEN 1 ELSE 0 END) / COUNT(*), 1) AS repeat_pct.",
+  "solution": "WITH c AS (\n  SELECT user_id, COUNT(*) AS n\n  FROM orders\n  WHERE status = 'paid'\n  GROUP BY user_id\n)\nSELECT u.channel, COUNT(*) AS buyers,\n  ROUND(100.0 * SUM(CASE WHEN c.n >= 2 THEN 1 ELSE 0 END) / COUNT(*), 1) AS repeat_pct\nFROM c\nJOIN users u ON u.id = c.user_id\nGROUP BY u.channel\nORDER BY repeat_pct DESC",
+  "explain": "Клиенты из поиска возвращаются в 84% случаев, из блогов — только в 31,6%. Email выглядит идеально, но там всего 4 покупателя.",
+  "lesson": "Повторные покупки показывают качество канала лучше, чем число регистраций.",
+  "chart": {
+   "type": "bar",
+   "x": 0,
+   "y": 2
+  },
+  "ordered": true
+ },
+ {
+  "kind": "report",
+  "title": "7. Выводы и отчёт",
+  "ctx": "Собери всё в отчёт, который можно положить в GitHub и показать на собеседовании.",
+  "ask": "Напиши три коротких вывода: главный результат, что ты рекомендуешь и что проверить дальше. Потом скачай отчёт.",
+  "hint": "Хороший вывод — одна мысль и цифра: «Поиск приносит 51% выручки и 84% повторных покупок → перенести часть бюджета из блогов в поиск».",
+  "explain": "Отчёт содержит вопрос, запросы, результаты и твои выводы — так работает настоящий аналитик.",
+  "lesson": "Аналитика ценна не запросами, а выводами и рекомендациями, которые меняют решения."
+ }
+];

@@ -121,6 +121,10 @@ The data analytics course has a small lab that runs right in the browser, with n
 - **SQL sandbox:** write real queries (WHERE, GROUP BY, HAVING, JOIN, LEFT JOIN) against a small shop database. The query runs, you see the result table, and the check compares it with the expert’s answer. Errors are explained in plain words.
 - **Spreadsheets like Excel:** write formulas such as SUM, SUMIF, COUNTIF, MEDIAN or VLOOKUP (Russian names like СУММ work too) and see the value at once.
 - **Math and statistics:** percentages and percentage points, funnel conversion, LTV, median versus mean, and when a test is too small to trust.
+- **Step-by-step SQL lessons:** 10 short lessons from SELECT to subqueries, WITH and window functions (ROW_NUMBER, RANK, LAG, running totals). Each has an explanation, an example you can run, and tasks.
+- **Charts and dashboards:** which chart fits the data, and how not to be fooled by a cut-off axis or an incomplete month. Any query result can be shown as a bar or line chart.
+- **SQL like in an interview:** classic analyst interview tasks with a 5-minute timer: the second largest value, the top in each group, month-over-month growth, duplicates. The mock interview also has business cases (“a metric fell by 10%”, “how to judge a new feature”, “how to design an A/B test”).
+- **Portfolio project:** a 6-step analysis of a shop database with charts, then your conclusions. At the end you download a Markdown report with the queries, results and conclusions, ready for GitHub and your CV.
 
 <p>
   <img src="docs/practice.jpg" width="49%" alt="What comes first?">
