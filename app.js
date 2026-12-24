@@ -2244,7 +2244,7 @@ function shell(inner) {
         <button class="tpill ${dailyDone() ? '' : 'hot'}" data-nav="daily" title="Задача дня"><span aria-hidden="true">🔥</span> <b>${st}</b></button>
         <button class="tpill" data-nav="path" title="Мой путь"><span aria-hidden="true">⭐</span> <b>${XP}</b></button>
         <button class="tpill tcourse" data-cpopen aria-haspopup="dialog"><span aria-hidden="true">${TT({ product:'🧭', project:'📋', marketing:'📣', data:'📊' })}</span> <span>${TT({ product:'Продакт', project:'Проджект', marketing:'Маркетинг', data:'Данные' })}</span> <span aria-hidden="true" class="caret">▾</span></button>
-        <button class="tpill tlang" data-lang="${LANG === 'en' ? 'ru' : 'en'}" title="${LANG === 'en' ? 'Русский' : 'English'}" aria-label="${LANG === 'en' ? 'Переключить на русский' : 'Switch to English'}" data-notr><span aria-hidden="true">🌐</span> <b>${LANG === 'en' ? 'RU' : 'EN'}</b></button>
+        <div class="lang tlang" role="group" aria-label="Язык / Language"><button class="${LANG === 'ru' ? 'on' : ''}" data-lang="ru" aria-pressed="${LANG === 'ru'}" data-notr>RU</button><button class="${LANG === 'en' ? 'on' : ''}" data-lang="en" aria-pressed="${LANG === 'en'}" data-notr>EN</button></div>
         ${themePick()}${user ? authArea() : '<button class="line-btn" data-auth="login" style="font-size:14px;min-height:40px">Войти</button>'}
       </div>
     </header>
