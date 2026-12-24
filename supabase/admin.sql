@@ -51,7 +51,7 @@ begin
         select coalesce(props ->> 'course', '?') as c, count(distinct visitor) as n from becomepm_events where created_at > since and name = 'page_view' and props ? 'course' group by 1) t),
     'features', (select coalesce(jsonb_agg(jsonb_build_object('name', name, 'events', n, 'people', p) order by p desc), '[]'::jsonb) from (
         select name, count(*) as n, count(distinct visitor) as p from becomepm_events
-        where created_at > since and name in ('case_start', 'case_finish', 'lesson_open', 'practice', 'exam_start', 'exam_finish', 'cert_download', 'tutor', 'doc_download', 'project_report', 'review_done', 'mock_start', 'mock_answer', 'daily', 'word_quiz', 'plan_create', 'voice_mode')
+        where created_at > since and name in ('check_done', 'hw_submit', 'case_start', 'case_finish', 'lesson_open', 'practice', 'exam_start', 'exam_finish', 'cert_download', 'tutor', 'doc_download', 'project_report', 'review_done', 'mock_start', 'mock_answer', 'daily', 'word_quiz', 'plan_create', 'voice_mode')
         group by 1) t),
     'exams', (select jsonb_build_object(
         'started', count(distinct visitor) filter (where name = 'exam_start'),

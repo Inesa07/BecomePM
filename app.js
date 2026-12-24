@@ -46,7 +46,7 @@ const fresh = caseId => ({ diff: (() => { try { return JSON.parse(localStorage.g
 let S = fresh();
 /* Progress belongs to the account. Without an account it lives only in this browser tab (sessionStorage):
    a new visit starts clean from the course catalog. Settings (theme, language) always stay. */
-const PKEYS = ['becomepm-xp2', 'becomepm-cases', 'becomepm-words', 'becomepm-practice', 'becomepm-later', 'becomepm-wordtest', 'becomepm-mock', 'becomepm-track', 'becomepm-notify', 'becomepm-daily', 'becomepm-review', 'becomepm-exam', 'becomepm-docs', 'becomepm-plan'];
+const PKEYS = ['becomepm-xp2', 'becomepm-cases', 'becomepm-words', 'becomepm-practice', 'becomepm-later', 'becomepm-wordtest', 'becomepm-mock', 'becomepm-track', 'becomepm-notify', 'becomepm-daily', 'becomepm-review', 'becomepm-exam', 'becomepm-docs', 'becomepm-plan', 'becomepm-checks', 'becomepm-hw'];
 const signedIn = () => { try { return Object.keys(localStorage).some(k => /^sb-.+-auth-token$/.test(k)); } catch (e) { return false; } };
 const pstore = () => { try { return signedIn() ? localStorage : sessionStorage; } catch (e) { return localStorage; } };
 if (!signedIn()) { try { PKEYS.forEach(k => localStorage.removeItem(k)); ['becomepm-best', 'becomepm-xp'].forEach(k => localStorage.removeItem(k)); } catch (e) {} }
@@ -1178,9 +1178,11 @@ function practiceBoard() {
 }
 function practiceTask() { return S.pi == null ? null : (PRACTICE[S.pt] || [])[S.pi]; }
 function practice() {
-  if (!S.pt || !ptypes().some(x => x[0] === S.pt)) S.pt = ptypes()[0][0];
+  if (!S.pt || (!ptypes().some(x => x[0] === S.pt) && !(/^(ck|hw):/.test(S.pt) && CK().some(m => m.id === S.pt.slice(3))))) S.pt = ptypes()[0][0];
   const t = practiceTask();
   if (S.pt === 'exam' && S.popen) return examView();
+  if (S.popen && /^ck:/.test(S.pt)) return ckView(S.pt.slice(3));
+  if (S.popen && /^hw:/.test(S.pt)) return hwView(S.pt.slice(3));
   if (S.rev && (S.rev.k >= S.rev.list.length || (REV[S.rev.list[S.rev.k]] || {}).w)) return revView();
   if (!t && !S.popen) return practiceBoard();
   if (!t && LTYPES.includes(S.pt)) return lessonsPage();
@@ -1239,7 +1241,7 @@ function practice() {
       <p style="margin:0;line-height:1.7">${t.ctx}</p>${table}${facts}
       ${body}
       ${S.pdone ? `<div class="plesson"><span class="label">Главный вывод</span><p style="margin:0;line-height:1.65">${t.lesson}</p></div>
-      <div style="display:flex;gap:10px;flex-wrap:wrap">${S.rev ? `<button class="btn" data-rnext>${S.rev.k + 1 < S.rev.list.length ? 'Дальше →' : 'Завершить повторение'}</button>` : next ? '<button class="btn" data-pnext>Следующая задача →</button>' : nextLes ? `<button class="btn" data-pgo="${nextLes.id}">Следующий урок →</button>` : les ? `<button class="btn" data-pgo="${LTYPE[TRACK]}">Все уроки</button>` : '<button class="btn" data-pback>Все задачи</button>'}${S.rev ? '' : '<button class="line-btn" data-pretry>Решить заново</button>'}</div>` : ''}
+      <div style="display:flex;gap:10px;flex-wrap:wrap">${S.rev ? `<button class="btn" data-rnext>${S.rev.k + 1 < S.rev.list.length ? 'Дальше →' : 'Завершить повторение'}</button>` : next ? '<button class="btn" data-pnext>Следующая задача →</button>' : nextLes || modOf(les) ? nextBtn(les) : les ? `<button class="btn" data-pgo="${LTYPE[TRACK]}">Все уроки</button>` : '<button class="btn" data-pback>Все задачи</button>'}${S.rev ? '' : '<button class="line-btn" data-pretry>Решить заново</button>'}</div>` : ''}
     </div>
     ${t.kind === 'report' ? '' : tutorBox()}
   </div>`;
@@ -1271,7 +1273,8 @@ setInterval(() => document.querySelectorAll('[data-ltimer]').forEach(el => { con
 function lessonsPage() {
   const ls = LES(), cur = ls.findIndex(l => { const z = lessonStat(l); return z.d < z.n; }), tp = PTYPES.find(x => x[0] === LTYPE[TRACK]) || [];
   let sec = null;
-  const rows = ls.map((l, i) => { const z = lessonStat(l), ok = z.n && z.d === z.n, num = sectionNum(l, ls); let head = ''; if (l.section && l.section !== sec) { sec = l.section; head = `<h2 class="serif lssec">${l.section === 'SQL' ? 'SQL' : l.section}</h2>`; } return head + `<button class="card ptask2 ${i === cur ? 'nx' : ''}" data-pgo="${l.id}"><span class="lsnum ${ok ? 'ok' : ''}" aria-hidden="true">${ok ? '✓' : num}</span><span class="ptx"><span class="label"><span>Урок</span> ${num}</span><b class="serif">${l.title}</b><small>${l.short}</small></span>${ok ? '<span class="pok">✓ Пройден</span>' : `<span class="${i === cur ? 'btn' : 'line-btn'}"><span>${z.d ? 'Продолжить' : 'Начать'}</span> · ${z.d}/${z.n}</span>`}</button>`; }).join('');
+  const row = (l, i) => { const z = lessonStat(l), ok = z.n && z.d === z.n, num = sectionNum(l, ls), lock = lessonLocked(l); return `<button class="card ptask2 ${i === cur && !lock ? 'nx' : ''} ${lock ? 'lkd' : ''}" data-pgo="${l.id}"><span class="lsnum ${ok ? 'ok' : ''}" aria-hidden="true">${ok ? '✓' : lock ? '🔒' : num}</span><span class="ptx"><span class="label">${l.section && l.section !== 'SQL' ? `<span>${l.section}</span> · ` : ''}<span>Урок</span> ${num}</span><b class="serif">${l.title}</b><small>${lock ? 'Откроется после контрольной прошлого модуля' : l.short}</small></span>${ok ? '<span class="pok">✓ Пройден</span>' : lock ? '' : `<span class="${i === cur ? 'btn' : 'line-btn'}"><span>${z.d ? 'Продолжить' : 'Начать'}</span> · ${z.d}/${z.n}</span>`}</button>`; };
+  const mods = CK(), rows = mods.length ? mods.map((m, k) => `<h2 class="serif lssec"><span>Модуль</span> ${k + 1} · ${NT(m.t)}</h2>${m.lessons.map(id => { const l = ls.find(x => x.id === id); return l ? row(l, ls.indexOf(l)) : ''; }).join('')}${ckCard(m, k)}${hwCard(m)}`).join('') : ls.map(row).join('');
   return `<div class="pagein">
     <div style="margin-bottom:14px"><button class="navlink" data-pboard style="padding:0;min-height:0;color:var(--mute)">← <span>Все тренажёры</span></button></div>
     <div class="ptop"><span class="pemo" aria-hidden="true">🎓</span><div><span class="label"><span>Тренажёр</span> · <span>${ls.length} уроков</span></span><h1 class="serif hbig">${tp[1] || 'Уроки по шагам'}</h1><p class="lead" style="margin:6px 0 0">${PDESC[LTYPE[TRACK]] || ''}</p></div></div>
@@ -1298,7 +1301,7 @@ function lessonPage(l) {
     ${tutorBox()}
     <h2 class="serif" style="font-weight:500;margin:28px 0 12px">Задачи урока</h2>
     <div class="plist2">${list.map((x, k) => { const r = PRAC[l.id + k], nx = r == null && list.findIndex((_, j) => PRAC[l.id + j] == null) === k; return `<button class="card ptask2 ${nx ? 'nx' : ''}" data-ptask="${k}"><span class="ptx"><span class="label"><span>Задача</span> ${k + 1}</span><b class="serif">${x.title}</b><small>${x.ask || x.ctx}</small></span>${r == null ? `<span class="${nx ? 'btn' : 'line-btn'}">Решить${nx ? ' →' : ''}</span>` : `<span class="pok ${r >= 1 ? '' : 'mid'}">${r >= 1 ? '✓ Решено верно' : '✓ Решено'}</span>`}</button>`; }).join('')}</div>
-    ${z.d === z.n && nextL ? `<div style="margin-top:20px"><button class="btn" data-pgo="${nextL.id}">Следующий урок →</button></div>` : ''}
+    ${z.d === z.n ? `<div style="margin-top:20px">${nextBtn(l)}</div>` : ''}
   </div>`;
 }
 const repState = () => { if (!S.rep) S.rep = store.get('becomepm-dtreport', { main: '', rec: '', next: '' }); return S.rep; };
@@ -1400,9 +1403,126 @@ function labCheck() {
   if (ok && S.pt === 'dtproject') { const pq = store.get('becomepm-dtproj', {}); pq[S.pi] = L.q; store.set('becomepm-dtproj', pq); }
   if (ok) practiceFinish(L.tries || (t.time && (L.tEnd - L.t0) / 1000 > t.time) ? 0.6 : 1); else L.tries++;
 }
+/* ---------- module checkpoints and homework ---------- */
+const CK = () => (window.BPM_CHECKS || {})[TRACK] || [];
+const LL = x => Array.isArray(x) ? x[LANG === 'en' ? 1 : 0] : x;
+const NT = x => `<span data-notr>${esc(LL(x))}</span>`;
+const CK_PASS = 4;
+const modIndex = l => CK().findIndex(m => m.lessons.includes(l.id));
+const modOf = l => CK()[modIndex(l)] || null;
+const ckGet = id => (store.get('becomepm-checks', {}) || {})[id] || null;
+const ckPassed = id => !!(ckGet(id) || {}).passed;
+const hwGet = id => (store.get('becomepm-hw', {}) || {})[id] || null;
+function lessonLocked(l) { const i = modIndex(l); if (i <= 0) return false; if (lessonStat(l).d > 0) return false; return !ckPassed(CK()[i - 1].id); }
+function nextBtn(l) {
+  const ls = lessonList(l), nx = ls[ls.indexOf(l) + 1], m = modOf(l);
+  if (m && m.lessons[m.lessons.length - 1] === l.id && !ckPassed(m.id)) return `<button class="btn" data-pgo="ck:${m.id}">📝 <span>Контрольная по модулю</span> →</button>`;
+  return nx ? `<button class="btn" data-pgo="${nx.id}">Следующий урок →</button>` : '';
+}
+function ckCard(m, k) {
+  const r = ckGet(m.id);
+  return `<button class="card ptask2 ckcard ${r && r.passed ? 'done' : ''}" data-pgo="ck:${m.id}"><span class="lsnum ${r && r.passed ? 'ok' : ''}" aria-hidden="true">${r && r.passed ? '✓' : '📝'}</span><span class="ptx"><span class="label"><span>Контрольная</span> · <span>модуль</span> ${k + 1}</span><b class="serif"><span>6 вопросов по урокам модуля</span></b><small>${k + 1 < CK().length ? `<span>Нужно</span> ${CK_PASS} <span>из</span> 6, <span>чтобы открыть модуль</span> ${k + 2}` : `<span>Нужно</span> ${CK_PASS} <span>из</span> 6`}</small></span>${r ? `<span class="pok ${r.passed ? '' : 'mid'}">${r.passed ? '✓' : ''} ${r.best} / 6</span>` : '<span class="line-btn">Пройти</span>'}</button>`;
+}
+function hwCard(m) {
+  const r = hwGet(m.id), sc = r && r.res && r.res.score;
+  return `<button class="card ptask2 ckcard ${r ? 'done' : ''}" data-pgo="hw:${m.id}"><span class="lsnum ${r ? 'ok' : ''}" aria-hidden="true">${r ? '✓' : '✍️'}</span><span class="ptx"><span class="label"><span>Домашнее задание</span> · <span>проверяет Вера</span></span><b class="serif">${NT(m.t)}</b><small>${NT(m.hw.ctx)}</small></span>${r ? `<span class="pok">${sc ? `${sc} / 5` : '✓ Сдано'}</span>` : '<span class="line-btn">Написать</span>'}</button>`;
+}
+function ckStart(id) {
+  const m = CK().find(x => x.id === id);
+  S.ck = { id, list: shuffle(m.qs.map((q, i) => ({ qi: i, order: shuffle([0, 1, 2]) }))), k: 0, ans: {} };
+  track('check_start', null, { mod: id, course: TRACK });
+}
+function ckFinish() {
+  const X = S.ck, m = CK().find(x => x.id === X.id), right = X.list.filter((q, i) => X.ans[i] === 0).length, passed = right >= CK_PASS;
+  const all = store.get('becomepm-checks', {}) || {}, was = all[X.id] || { best: 0, passed: false, tries: 0 };
+  all[X.id] = { best: Math.max(was.best, right), passed: was.passed || passed, tries: (was.tries || 0) + 1, at: Date.now() };
+  store.set('becomepm-checks', all); saveProgress();
+  X.right = right; X.passed = passed; X.done = true;
+  if (passed) { XP += 10; persist(); }
+  track('check_done', null, { mod: X.id, course: TRACK, score: right, passed });
+}
+function ckView(id) {
+  const mods = CK(), k = mods.findIndex(x => x.id === id), m = mods[k];
+  if (!m) { S.popen = false; return practiceBoard(); }
+  const back = `<div style="margin-bottom:14px"><button class="navlink" data-pgo="${LTYPE[TRACK]}" style="padding:0;min-height:0;color:var(--mute)">← <span>Все уроки</span></button></div>`;
+  const head = `<span class="label" style="color:var(--amber)"><span>Модуль</span> ${k + 1} · ${NT(m.t)}</span>`;
+  const X = S.ck && S.ck.id === id ? S.ck : null, r = ckGet(id), lt = lid => { const l = lessonOf(lid); return l ? l.title : ''; };
+  if (!X) {
+    const lockL = S.cklock && lessonOf(S.cklock);
+    return `<div class="pagein">${back}${head}<h1 class="serif pageh" style="margin-top:8px">Контрольная по модулю</h1>
+      ${lockL ? `<div class="card cknote">🔒 <span>Урок</span> «${lockL.title}» <span>откроется, когда ты пройдёшь эту контрольную.</span> <span>Её можно пройти и без уроков, если ты уже знаешь тему.</span></div>` : ''}
+      <div class="card examintro"><p style="margin:0">6 <span>вопросов по урокам:</span> ${m.lessons.map(lt).map(t => `<b>${t}</b>`).join(', ')}.</p>
+      <p style="margin:0"><span>Нужно ответить верно хотя бы на</span> ${CK_PASS} <span>из</span> 6${k + 1 < mods.length ? `<span>, чтобы открыть модуль</span> ${k + 2}` : ''}. <span>После каждого ответа сразу увидишь объяснение.</span></p>
+      ${r ? `<p style="margin:0;color:var(--mute)"><span>Лучший результат:</span> ${r.best} / 6 ${r.passed ? '✓' : ''}</p>` : ''}
+      <div class="lbtns"><button class="btn" data-ckstart><span>${r ? 'Пройти ещё раз' : 'Начать контрольную'}</span> →</button></div></div></div>`;
+  }
+  if (X.done) {
+    const wrong = X.list.map((q, i) => X.ans[i] === 0 ? null : m.qs[q.qi].l).filter(Boolean), wl = [...new Set(wrong)];
+    const nm = mods[k + 1], nextL = nm && lessonOf(nm.lessons[0]);
+    return `<div class="pagein">${back}${head}<div class="card examres ${X.passed ? 'ok' : ''}" style="margin-top:12px"><span class="serif" style="font-size:54px">${X.right} / 6</span>
+      <h2 class="serif" style="margin:0;font-weight:500">${X.passed ? (nm ? `<span>Модуль</span> ${k + 2} <span>открыт!</span>` : 'Все модули пройдены!') : 'Пока не хватило'}</h2>
+      <p style="margin:0">${X.passed ? 'Закрепи знания домашним заданием: Вера проверит его и подскажет, что улучшить.' : `<span>Нужно</span> ${CK_PASS} <span>из</span> 6. <span>Повтори уроки ниже и попробуй ещё раз.</span>`}</p>
+      ${wl.length ? `<div class="ckrev"><span class="label">Стоит повторить</span>${wl.map(id => `<button class="line-btn" data-pgo="${id}">🎓 <span>${lt(id)}</span></button>`).join('')}</div>` : ''}
+      <div class="lbtns">${X.passed ? `<button class="btn" data-pgo="hw:${m.id}">✍️ <span>Домашнее задание</span> →</button>${nextL ? `<button class="line-btn" data-pgo="${nextL.id}"><span>Модуль</span> ${k + 2} →</button>` : ''}` : '<button class="btn" data-ckstart>Пройти ещё раз</button>'}</div></div></div>`;
+  }
+  const q = X.list[X.k], Q = m.qs[q.qi], a = X.ans[X.k], done = a != null;
+  return `<div class="pagein">${back}${head}
+    <div class="card examq" style="margin-top:12px"><div class="xbar"><span class="label"><span>Вопрос</span> ${X.k + 1} <span>из</span> 6</span><div class="bar" style="height:4px;flex:1"><i style="width:${(X.k + (done ? 1 : 0)) / 6 * 100}%"></i></div></div>
+    <p class="serif" style="font-size:22px;margin:16px 0">${NT(Q.q)}</p>
+    <div class="xopts">${q.order.map(i => `<button class="card xopt ${done ? (i === 0 ? 'ok' : i === a ? 'bad' : 'dim') : ''}" data-ckans="${i}" ${done ? 'disabled' : ''}>${NT(Q.o[i])}</button>`).join('')}</div>
+    ${done ? `<div class="ckwhy ${a === 0 ? 'ok' : 'bad'}"><b>${a === 0 ? 'Верно!' : 'Не совсем.'}</b> ${NT(Q.w)}<small><span>Урок:</span> ${lt(Q.l)}</small></div><div class="lbtns"><button class="btn" data-cknext>${X.k + 1 < X.list.length ? 'Дальше →' : 'Посмотреть результат'}</button></div>` : ''}</div></div>`;
+}
+function hwSave(id, res, text) {
+  const all = store.get('becomepm-hw', {}) || {};
+  all[id] = { text: text != null ? text : (all[id] || {}).text || S.hwDraft || '', res, at: Date.now() };
+  store.set('becomepm-hw', all); saveProgress(); S.hwEdit = false;
+}
+async function hwSend(id) {
+  const m = CK().find(x => x.id === id), el = document.getElementById('hwtext'), text = String(el ? el.value : S.hwDraft || '').trim();
+  S.hwDraft = text;
+  if (text.length < 150) { S.hwErr = 'short'; return render(); }
+  if (S.hwBusy) return;
+  S.hwBusy = true; S.hwErr = ''; render();
+  const ctrl = new AbortController(), to = setTimeout(() => ctrl.abort(), 45000);
+  try {
+    if (!AI_URL || window.BPM_NO_AI) throw new Error('no ai');
+    const r = await fetch(AI_URL, { method: 'POST', signal: ctrl.signal, headers: { 'Content-Type': 'application/json', apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY }, body: JSON.stringify({ mode: 'homework', lang: LANG, role: TRACK, question: LL(m.hw.ctx) + '\n' + LL(m.hw.task), rubric: m.hw.crit.map(LL), messages: [{ role: 'user', content: text }] }) });
+    if (!r.ok) throw new Error('http ' + r.status);
+    const j = JSON.parse(String((await r.json()).reply || '').replace(/^```(json)?|```$/g, ''));
+    const crit = m.hw.crit.map((_, k) => { const c = (j.criteria || [])[k] || {}; return { ok: !!c.ok, note: String(c.note || '') }; });
+    const score = Math.max(1, Math.min(5, Math.round(+j.score || 0) || 1));
+    hwSave(id, { score, crit, good: String(j.good || ''), improve: String(j.improve || '') }, text);
+    if (score >= 4) { XP += 10; persist(); }
+    track('hw_submit', null, { mod: id, course: TRACK, score, len: text.length });
+  } catch (e) { S.hwErr = 'ai'; S.hwSelf = []; }
+  finally { clearTimeout(to); S.hwBusy = false; render(); }
+}
+function hwView(id) {
+  const mods = CK(), k = mods.findIndex(x => x.id === id), m = mods[k];
+  if (!m) { S.popen = false; return practiceBoard(); }
+  const r = hwGet(id), res = r && r.res, edit = !r || S.hwEdit || S.hwErr === 'ai';
+  if (S.hwDraft == null || S.hwFor !== id) { S.hwDraft = r ? r.text : ''; S.hwFor = id; }
+  const back = `<div style="margin-bottom:14px"><button class="navlink" data-pgo="${LTYPE[TRACK]}" style="padding:0;min-height:0;color:var(--mute)">← <span>Все уроки</span></button></div>`;
+  const crit = `<div class="hwcrit"><span class="label">Что проверит Вера</span><ul>${m.hw.crit.map(c => `<li>${NT(c)}</li>`).join('')}</ul></div>`;
+  let body;
+  if (S.hwErr === 'ai') body = `<div class="card hwres"><p style="margin:0">⚠️ <span>Вера сейчас не может проверить ответ. Проверь себя сама: отметь, что получилось, и сохрани работу.</span></p>
+      <div class="hwself">${m.hw.crit.map((c, i) => `<button class="${(S.hwSelf || [])[i] ? 'on' : ''}" data-hwself="${i}">${(S.hwSelf || [])[i] ? '✓' : '○'} ${NT(c)}</button>`).join('')}</div>
+      <div class="lbtns"><button class="btn" data-hwsave>Сохранить без проверки</button><button class="line-btn" data-hwsend>Попробовать ещё раз</button></div></div>`;
+  else if (!edit && res) body = `<div class="card hwres"><div style="display:flex;align-items:baseline;gap:12px;flex-wrap:wrap">${res.self ? '<span class="serif" style="font-size:24px">Сохранено с самопроверкой</span>' : `<span class="serif" style="font-size:44px">${res.score} / 5</span><span class="label">Оценка Веры</span>`}</div>
+      <ul class="hwlist">${m.hw.crit.map((c, i) => { const x = res.crit[i]; const ok = res.self ? x : x && x.ok; return `<li class="${ok ? 'ok' : 'bad'}"><b>${ok ? '✓' : '✗'}</b><span>${NT(c)}${!res.self && x && x.note ? `<small data-notr>${esc(x.note)}</small>` : ''}</span></li>`; }).join('')}</ul>
+      ${res.good ? `<p style="margin:0"><b>Что хорошо:</b> <span data-notr>${esc(res.good)}</span></p>` : ''}${res.improve ? `<p style="margin:0"><b>Что улучшить:</b> <span data-notr>${esc(res.improve)}</span></p>` : ''}
+      <details class="hwmine"><summary>Мой ответ</summary><p data-notr>${esc(r.text).replace(/\n/g, '<br>')}</p></details>
+      <div class="lbtns"><button class="line-btn" data-hwedit>Переписать и отправить снова</button>${mods[k + 1] ? `<button class="btn" data-pgo="${mods[k + 1].lessons[0]}"><span>Модуль</span> ${k + 2} →</button>` : `<button class="btn" data-pgo="exam">🏅 <span>Итоговый экзамен</span> →</button>`}</div></div>`;
+  else body = `<div class="card hwform"><label class="label" for="hwtext">Твой ответ</label><textarea id="hwtext" rows="12" placeholder="Пиши своими словами, по пунктам. Минимум 150 символов." ${S.hwBusy ? 'readonly' : ''}>${esc(S.hwDraft || '')}</textarea>
+      <div class="hwmeta"><small id="hwcount">${(S.hwDraft || '').length} <span>символов</span></small>${S.hwErr === 'short' ? '<span class="lerr" style="margin:0">⚠️ <span>Напиши хотя бы 150 символов, чтобы Вере было что проверить.</span></span>' : ''}</div>
+      <div class="lbtns"><button class="btn" data-hwsend ${S.hwBusy ? 'disabled' : ''}>${S.hwBusy ? 'Вера проверяет…' : 'Отправить на проверку'}</button></div></div>`;
+  return `<div class="pagein">${back}<span class="label" style="color:var(--amber)"><span>Модуль</span> ${k + 1} · ${NT(m.t)}</span><h1 class="serif pageh" style="margin-top:8px">Домашнее задание</h1>
+    <div class="card hwtask"><div class="person">${av('mentor', 40, 'happy')}<div><p style="margin:0">${NT(m.hw.ctx)}</p><p style="margin:10px 0 0"><b>${NT(m.hw.task)}</b></p></div></div>${crit}</div>
+    ${body}</div>`;
+}
 /* ---------- personal learning plan ---------- */
 const planGet = () => { const all = store.get('becomepm-plan', {}) || {}; return all[TRACK] || null; };
-const PLAN_MIN = { lesson: 10, case: 15, practice: 8, mock: 12, project: 10, exam: 15, words: 5 };
+const PLAN_MIN = { check: 6, hw: 15, lesson: 10, case: 15, practice: 8, mock: 12, project: 10, exam: 15, words: 5 };
 function planCandidates(goal, level) {
   const out = [], push = (type, id, title, extra = {}) => out.push({ id: type + ':' + id, type, ref: id, title, min: PLAN_MIN[type], ...extra });
   const lessons = LES().map(l => ['lesson', l.id, l.title]), cases = SIMS(TRACK).map(c => ['case', c.id, c.title]);
@@ -1416,6 +1536,8 @@ function planCandidates(goal, level) {
   let pi = 0, mi = 0;
   seq.forEach(([type, id, title], i) => {
     push(type, id, title);
+    const md = type === 'lesson' && CK().find(x => x.lessons[x.lessons.length - 1] === id);
+    if (md) { push('check', md.id, 'Контрольная: ' + LL(md.t)); if (goal !== 'interview') push('hw', md.id, 'Домашнее задание: ' + LL(md.t)); }
     if (i % 3 === 2 && prac.length) { const pt = prac[pi % prac.length], tp = PTYPES.find(x => x[0] === pt); pi++; push('practice', pt + ':' + pi, tp[1], { pt, n: Math.min(3, (PRACTICE[pt] || []).length) }); }
     if (goal === 'interview' && i % 4 === 3) { mi++; push('mock', 'm' + mi, 'Собеседование: 3 вопроса', { n: mi }); }
     if (i % 6 === 5) push('words', 'w' + i, 'Тест по словам');
@@ -1448,6 +1570,8 @@ function planDone(it) {
   if (it.type === 'project') { const [pt, i] = it.ref.split(':'); return PRAC[pt + i] != null; }
   if (it.type === 'exam') return !!((store.get('becomepm-exam', {}) || {})[TRACK]);
   if (it.type === 'words') return !!store.get('becomepm-wordtest', null);
+  if (it.type === 'check') return ckPassed(it.ref);
+  if (it.type === 'hw') return !!hwGet(it.ref);
   return false;
 }
 function planOpen(it) {
@@ -1459,10 +1583,11 @@ function planOpen(it) {
   else if (it.type === 'exam') { S.pt = 'exam'; S.popen = true; S.pi = null; }
   else if (it.type === 'words') { S.pt = 'words'; S.popen = true; S.pi = null; }
   else if (it.type === 'mock') { scrollTo(0, 0); return go('mock'); }
+  else if (it.type === 'check' || it.type === 'hw') { S.pt = it.type === 'check' ? 'ck:' + it.ref : 'hw:' + it.ref; S.popen = true; S.ck = null; S.cklock = null; S.hwErr = ''; S.hwEdit = false; }
   scrollTo(0, 0); go('practice');
 }
-const PLAN_ICON = { lesson: '🎓', case: '💼', practice: '✅', mock: '🎙', project: '📄', exam: '🏅', words: '📖' };
-const PLAN_KIND = { lesson: 'Урок', case: 'Кейс', practice: 'Тренажёр', mock: 'Собеседование', project: 'Проект для портфолио', exam: 'Экзамен', words: 'Слова' };
+const PLAN_ICON = { check: '📝', hw: '✍️', lesson: '🎓', case: '💼', practice: '✅', mock: '🎙', project: '📄', exam: '🏅', words: '📖' };
+const PLAN_KIND = { check: 'Контрольная', hw: 'Домашнее задание', lesson: 'Урок', case: 'Кейс', practice: 'Тренажёр', mock: 'Собеседование', project: 'Проект для портфолио', exam: 'Экзамен', words: 'Слова' };
 function planItem(it) { const ok = planDone(it); return `<button class="card plitem ${ok ? 'ok' : ''}" data-planit="${it.id}"><span class="plic" aria-hidden="true">${ok ? '✓' : PLAN_ICON[it.type]}</span><span class="ptx"><span class="label">${PLAN_KIND[it.type]} · ~${it.min} <span>мин</span></span><b>${it.title}</b>${it.type === 'practice' ? `<small>${it.n} <span>задачи</span></small>` : ''}</span><span class="${ok ? 'pok' : 'line-btn'}">${ok ? '✓' : 'Открыть'}</span></button>`; }
 function planToday(P) { const d = P.items.find(x => !planDone(x)); return d ? d.day : null; }
 function planHomeCard() {
@@ -1885,7 +2010,7 @@ function mock() {
 function adminGrowth(a) {
   const pct = (x, y) => y ? Math.round(x / y * 100) + '%' : '—', f = a.site_funnel || {}, r = a.retention || {}, ex = a.exams || {}, max = Math.max(1, f.visited || 0);
   const steps = [['Пришли на сайт', f.visited], ['Попробовали учиться', f.tried], ['Закончили задание или кейс', f.finished], ['Вернулись в другой день', f.returned]];
-  const FN = { case_start:'Начали кейс', case_finish:'Закончили кейс', lesson_open:'Открыли урок', practice:'Решили задачу', exam_start:'Начали экзамен', exam_finish:'Закончили экзамен', cert_download:'Скачали сертификат', tutor:'Спросили наставника', doc_download:'Скачали проект', project_report:'Скачали SQL-отчёт', review_done:'Прошли повторение', mock_start:'Начали собеседование', mock_answer:'Ответы на собеседовании', daily:'Задача дня', word_quiz:'Тест по словам', plan_create:'Составили план', voice_mode:'Голосовое собеседование' };
+  const FN = { check_done:'Прошли контрольную', hw_submit:'Сдали домашку', case_start:'Начали кейс', case_finish:'Закончили кейс', lesson_open:'Открыли урок', practice:'Решили задачу', exam_start:'Начали экзамен', exam_finish:'Закончили экзамен', cert_download:'Скачали сертификат', tutor:'Спросили наставника', doc_download:'Скачали проект', project_report:'Скачали SQL-отчёт', review_done:'Прошли повторение', mock_start:'Начали собеседование', mock_answer:'Ответы на собеседовании', daily:'Задача дня', word_quiz:'Тест по словам', plan_create:'Составили план', voice_mode:'Голосовое собеседование' };
   const CN = { product:'Продукт', project:'Проекты', marketing:'Маркетинг', data:'Аналитика' };
   const feats = (a.features || []).map(x => `<tr><td>${FN[x.name] || x.name}</td><td>${x.people}</td><td>${x.events}</td><td>${pct(x.people, f.visited)}</td></tr>`).join('');
   const coh = (a.cohorts || []).map(c => `<tr><td data-notr>${fmtDate(c.week)}</td><td>${c.users}</td><td>${pct(c.w1, c.users)}</td><td>${pct(c.w2, c.users)}</td><td>${pct(c.w3, c.users)}</td></tr>`).join('');
@@ -2183,7 +2308,7 @@ function render() {
   document.documentElement.lang = LANG;
   document.title = LANG === 'en' ? trText(TITLES[S.view]) : TITLES[S.view];
 }
-app.addEventListener('input', e => { if (['psql', 'pform', 'pnum'].includes(e.target.id)) { labState().q = e.target.value; return; } if (/^rp_/.test(e.target.id)) { const R = repState(); R[e.target.id.slice(3)] = e.target.value; store.set('becomepm-dtreport', R); return; } if (e.target.id === 'ivq') { S.ivDraft = e.target.value; if (S.ivErr) { S.ivErr = ''; } return; } if (e.target.id === 'fb-text') { S.fbText = e.target.value; if (S.fbErr) { S.fbErr = ''; const x = app.querySelector('.fberr'); if (x) x.remove(); } return; } if (e.target.id === 'fb-mail') { S.fbMail = e.target.value; return; } if (e.target.id === 'freeq') { S.freeDraft = e.target.value; return; } if (/^df_/.test(e.target.id)) { const D = store.get('becomepm-docs', {}); (D[S.pt] = D[S.pt] || {})[e.target.id.slice(3)] = e.target.value; store.set('becomepm-docs', D); return; } if (/^bd_/.test(e.target.id)) { const D = store.get('becomepm-docs', {}); (D[S.pt] = D[S.pt] || {})['b_' + e.target.id.slice(3)] = Math.max(0, Math.round(+e.target.value || 0)); store.set('becomepm-docs', D); const t = PRACTICE[S.pt][S.pi], el = document.getElementById('bsum'); if (el && t) { el.innerHTML = budgetSum(t, D[S.pt]); translateDom(el); } return; } if (e.target.id === 'certname') { const E = store.get('becomepm-exam', {}); if (E[TRACK]) { E[TRACK].name = e.target.value.slice(0, 60); store.set('becomepm-exam', E); saveProgress(); const n = app.querySelector('.certname'); if (n) n.textContent = E[TRACK].name || '—'; const bt = app.querySelector('[data-cdown]'); if (bt) bt.disabled = !E[TRACK].name; const ch = app.querySelector('.certhint'); if (ch && E[TRACK].name) ch.remove(); } return; } if (e.target.id === 'tutorq') { if (S.tutor) S.tutor.draft = e.target.value; return; } if (e.target.id === 'libq') { S.q = e.target.value; render(); } });
+app.addEventListener('input', e => { if (['psql', 'pform', 'pnum'].includes(e.target.id)) { labState().q = e.target.value; return; } if (/^rp_/.test(e.target.id)) { const R = repState(); R[e.target.id.slice(3)] = e.target.value; store.set('becomepm-dtreport', R); return; } if (e.target.id === 'ivq') { S.ivDraft = e.target.value; if (S.ivErr) { S.ivErr = ''; } return; } if (e.target.id === 'fb-text') { S.fbText = e.target.value; if (S.fbErr) { S.fbErr = ''; const x = app.querySelector('.fberr'); if (x) x.remove(); } return; } if (e.target.id === 'fb-mail') { S.fbMail = e.target.value; return; } if (e.target.id === 'freeq') { S.freeDraft = e.target.value; return; } if (/^df_/.test(e.target.id)) { const D = store.get('becomepm-docs', {}); (D[S.pt] = D[S.pt] || {})[e.target.id.slice(3)] = e.target.value; store.set('becomepm-docs', D); return; } if (/^bd_/.test(e.target.id)) { const D = store.get('becomepm-docs', {}); (D[S.pt] = D[S.pt] || {})['b_' + e.target.id.slice(3)] = Math.max(0, Math.round(+e.target.value || 0)); store.set('becomepm-docs', D); const t = PRACTICE[S.pt][S.pi], el = document.getElementById('bsum'); if (el && t) { el.innerHTML = budgetSum(t, D[S.pt]); translateDom(el); } return; } if (e.target.id === 'certname') { const E = store.get('becomepm-exam', {}); if (E[TRACK]) { E[TRACK].name = e.target.value.slice(0, 60); store.set('becomepm-exam', E); saveProgress(); const n = app.querySelector('.certname'); if (n) n.textContent = E[TRACK].name || '—'; const bt = app.querySelector('[data-cdown]'); if (bt) bt.disabled = !E[TRACK].name; const ch = app.querySelector('.certhint'); if (ch && E[TRACK].name) ch.remove(); } return; } if (e.target.id === 'hwtext') { S.hwDraft = e.target.value; const c = document.getElementById('hwcount'); if (c) { c.innerHTML = e.target.value.length + ' <span>символов</span>'; translateDom(c); } return; } if (e.target.id === 'tutorq') { if (S.tutor) S.tutor.draft = e.target.value; return; } if (e.target.id === 'libq') { S.q = e.target.value; render(); } });
 app.addEventListener('click', e => {
   if (S.themeOpen && !e.target.closest('.themewrap')) { S.themeOpen = false; render(); }
   if (e.target.matches('[data-auth-bg]')) { S.auth = null; return render(); }
@@ -2231,6 +2356,8 @@ app.addEventListener('click', e => {
   if (b.hasAttribute('data-ivselfdone') && S.iv) { const r = S.iv.res[S.iv.k], q = ivQ(); r.score = Math.max(1, Math.round(1 + 4 * r.covered.length / q.rubric.length)); S.iv.phase = 'feedback'; XP += 10; persist(); saveProgress(); track('mock_answer', null, { topic: S.iv.list[S.iv.k].t, score: r.score, ai: false }); return render(); }
   if (b.hasAttribute('data-ivnext') && S.iv) { ttsStop(); S.ivT0 = null; S.iv.k++; S.ivDraft = ''; S.ivHint = false; S.ivErr = ''; if (S.iv.k >= S.iv.list.length) { S.iv.phase = 'done'; const sc = S.iv.res.map(r => r && r.score).filter(Boolean), avg = Math.round(sc.reduce((a, b) => a + b, 0) / Math.max(1, sc.length) * 10) / 10; const h = store.get('becomepm-mock', null) || { runs: 0, best: 0 }; h.runs++; h.best = Math.max(h.best, avg); store.set('becomepm-mock', h); track('mock_finish', null, { topic: S.iv.topic, avg }); } else S.iv.phase = 'answer'; scrollTo(0, 0); return render(); }
   if (d.ptype) { S.pt = d.ptype; S.pi = null; S.qz = null; return render(); }
+  if (d.pgo && lessonOf(d.pgo) && lessonLocked(lessonOf(d.pgo))) { const mi = modIndex(lessonOf(d.pgo)); S.pt = 'ck:' + CK()[mi - 1].id; S.popen = true; S.ck = null; S.cklock = d.pgo; scrollTo(0, 0); return render(); }
+  if (d.pgo && /^(ck|hw):/.test(d.pgo)) { S.pt = d.pgo; S.popen = true; S.ck = null; S.cklock = null; S.hwErr = ''; S.hwEdit = false; scrollTo(0, 0); return render(); }
   if (d.pgo) { if (lessonOf(d.pgo) && S.pt !== d.pgo) track('lesson_open', null, { lesson: d.pgo, course: TRACK }); S.pt = d.pgo; S.popen = true; S.qz = null; S.pi = null; if (d.pgi != null) { S.pi = +d.pgi; S.pord = []; S.pdone = false; S.pchoice = null; } scrollTo(0, 0); return render(); }
   if ('pboard' in d) { S.popen = false; S.pi = null; S.qz = null; scrollTo(0, 0); return render(); }
   if (d.ptask != null) { S.pi = +d.ptask; S.pord = []; S.pdone = false; S.pchoice = null; scrollTo(0, 0); return render(); }
@@ -2244,6 +2371,13 @@ app.addEventListener('click', e => {
   if (b.hasAttribute('data-pedit')) { const P = planGet(); S.pq = P ? { goal: P.goal, level: P.level, min: String(P.min), weeks: String(P.weeks) } : {}; S.pedit = true; return render(); }
   if (d.planit) { const it = (planGet() || { items: [] }).items.find(x => x.id === d.planit); if (it) return planOpen(it); return; }
   if (b.hasAttribute('data-pics')) { planIcs(); return; }
+  if (b.hasAttribute('data-ckstart')) { ckStart(S.pt.slice(3)); scrollTo(0, 0); return render(); }
+  if (d.ckans != null && S.ck && S.ck.ans[S.ck.k] == null) { S.ck.ans[S.ck.k] = +d.ckans; return render(); }
+  if (b.hasAttribute('data-cknext') && S.ck) { S.ck.k++; if (S.ck.k >= S.ck.list.length) ckFinish(); scrollTo(0, 0); return render(); }
+  if (b.hasAttribute('data-hwsend')) { hwSend(S.pt.slice(3)); return; }
+  if (b.hasAttribute('data-hwedit')) { S.hwEdit = true; S.hwErr = ''; return render(); }
+  if (d.hwself != null) { S.hwSelf = S.hwSelf || []; S.hwSelf[+d.hwself] = !S.hwSelf[+d.hwself]; return render(); }
+  if (b.hasAttribute('data-hwsave')) { hwSave(S.pt.slice(3), { self: true, crit: (CK().find(x => x.id === S.pt.slice(3)).hw.crit).map((_, k) => !!(S.hwSelf || [])[k]) }); S.hwErr = ''; return render(); }
   if (b.hasAttribute('data-xstart')) { examStart(); scrollTo(0, 0); return render(); }
   if (d.xopt != null && S.exam && S.exam.k < S.exam.list.length) { examAnswer(d.xopt); return render(); }
   if (b.hasAttribute('data-xnum') && S.exam) { const el = document.getElementById('xnum'), v = el ? el.value.trim() : ''; if (!v) return; examAnswer(v); return render(); }

@@ -173,6 +173,9 @@ Practise a real PM interview: product sense, metrics, prioritisation and behavio
   <img src="docs/thinking.jpg" width="49%" alt="PM thinking">
 </p>
 
+### 📝 Modules, checkpoints and homework
+The step-by-step lessons of every course are grouped into **modules**. Each module ends with a **checkpoint**: 6 questions with an explanation after every answer. Get 4 of 6 right and the next module unlocks (you can take a checkpoint without the lessons if you already know the topic), and it tells you which lessons to review. Then comes **homework**: a real work task you answer in your own words, and the AI tutor Vera checks it against clear criteria, gives a score from 1 to 5 and says what is good and what to improve.
+
 ### 🗺 My learning plan
 Answer 4 questions (your goal, your level, minutes a day, how many weeks) and get a **day-by-day plan** for your course: lessons, cases, trainers, mock interviews, a portfolio project and the final exam. The home page shows **today's tasks**, they tick off by themselves as you finish them, and the plan tells you if you are ahead or behind. One tap adds a weekday reminder to your calendar.
 
