@@ -831,43 +831,79 @@ function ladderCard() {
 }
 const ARCH = ['linear-gradient(180deg,#5FD3A3,#2FA67A)', 'linear-gradient(180deg,#F59BC2,#D9608F)', 'linear-gradient(180deg,#8FB8FF,#5B7FE0)', 'linear-gradient(180deg,#FFD78A,#E9A93C)', 'linear-gradient(180deg,#C5B2FF,#8F72E8)', 'linear-gradient(180deg,#9FE3F2,#3FA9C4)'];
 function greetWord() { const h = new Date().getHours(); return h < 5 ? 'Доброй ночи' : h < 12 ? 'Доброе утро' : h < 18 ? 'Добрый день' : 'Добрый вечер'; }
+function nextStep() {
+  const P = planGet();
+  if (P) { const it = P.items.find(x => !planDone(x)); if (it) return { k: it.type, r: it.ref, pt: it.pt, it, label: `<span>Мой план</span> · <span>${PLAN_KIND[it.type]}</span>`, title: it.title, icon: it.type === 'case' ? (CASE_EMOJI[it.ref] || '💼') : PLAN_ICON[it.type], min: it.min }; }
+  const mods = CK();
+  for (let k = 0; k < mods.length; k++) {
+    const m = mods[k], lab = `<span>Модуль</span> ${k + 1} · ${NT(m.t)}`;
+    for (const id of m.lessons) { const l = lessonOf(id); if (!l) continue; const z = lessonStat(l); if (!z.n || z.d < z.n) return { k: 'lesson', r: id, label: `${lab} · <span>Урок</span> ${sectionNum(l, lessonList(l))}`, title: l.title, icon: '🎓', min: 10, started: z.d > 0 }; }
+    if (!ckPassed(m.id)) return { k: 'check', r: m.id, label: lab, title: 'Контрольная по модулю', icon: '📝', min: 6 };
+    if (!hwGet(m.id)) return { k: 'hw', r: m.id, label: lab, title: 'Домашнее задание', icon: '✍️', min: 15 };
+  }
+  const c = nextCase(); if (c && !PROG[c.id]) return { k: 'case', r: c.id, label: `<span>Кейс ${c.n}</span> · <span data-notr>${esc(c.company)}</span>`, title: c.title, icon: CASE_EMOJI[c.id] || '💼', min: 15 };
+  return P && !P.items.some(x => !planDone(x)) ? null : (ptypes().some(x => x[0] === 'exam') && !((store.get('becomepm-exam', {}) || {})[TRACK]) ? { k: 'exam', r: 'final', label: '<span>Финал курса</span>', title: 'Итоговый экзамен', icon: '🏅', min: 15 } : null);
+}
+function stepOpen(k, r) {
+  if (k === 'case') { if (!store.get('becomepm-seen2', false)) { store.set('becomepm-seen2', true); S.step = 0; return go('intro'); } return startCase(r); }
+  const P = planGet(), it = P && P.items.find(x => x.type === k && x.ref === r);
+  planOpen(it || { type: k, ref: r });
+}
 function home() {
   const list = SIMS(TRACK), cur = nextCase(), allDone = list.every(c => PROG[c.id]), any = list.some(c => PROG[c.id]);
   const done = list.filter(c => PROG[c.id]).length, name = user && user.name && user.name !== (user.email || '').split('@')[0] ? user.name.split(' ')[0] : '';
   const ci = allDone ? list.length - 1 : list.indexOf(cur);
   let start = Math.max(0, ci - 3), end = Math.min(list.length, start + 6); start = Math.max(0, end - 6);
   const win = list.slice(start, end);
-  const lead = !any ? `<span>Начни с первой компании — это займёт около 15 минут.</span>` : allDone ? `<span>Все кейсы курса пройдены! Загляни в реальные истории или в практику.</span>` : `<span>Ты прошла</span> <b>${done}</b> <span>из</span> <b>${list.length}</b> <span>компаний. Следующая ждёт тебя.</span>`;
-  const btn = !any ? `<button class="btn" data-go="start">Начать →</button>` : allDone ? `<button class="btn" data-nav="${TRACK !== 'product' ? 'practice' : 'real'}">${TRACK !== 'product' ? 'К практике' : 'Реальные кейсы'} →</button>` : `<button class="btn" data-case="${cur.id}">Продолжить →</button>`;
-  const shown = allDone ? list[list.length - 1] : cur;
+  const lesDone = LES().some(l => lessonStat(l).d > 0), fresh = !any && !lesDone && !planGet() && !Object.keys(store.get('becomepm-checks', {}) || {}).length;
+  const mods = CK(), modsDone = mods.filter(m => ckPassed(m.id)).length, step = nextStep();
   const node = (c, i) => {
     const d = !!PROG[c.id], isCur = !allDone && c === cur, open = d || isCur || unlocked(c);
     return `${i ? `<span class="aln ${d || isCur ? '' : 'off'}"></span>` : ''}<button class="anode ${open ? '' : 'lk'}" ${open ? `data-case="${c.id}"` : 'disabled'} aria-label="${esc(c.company)}"><span class="arch" style="${isCur || !open ? '' : `background:${ARCH[(c.n - 1) % ARCH.length]}`}" aria-hidden="true">${CASE_EMOJI[c.id] || '💼'}</span>${isCur ? `<b data-notr>${esc(c.company)}</b>` : `<span data-notr>${esc(c.company)}</span>`}${d && PROG[c.id].grade ? `<span class="gr">${PROG[c.id].grade}</span>` : ''}</button>`;
   };
   const dd = dailyDone(), st = dailyStreak();
+  const hello = `<div class="ahello"><span>${greetWord()}</span>${name ? `, <span data-notr>${esc(name)}</span>` : ''}</div>
+        <h1 class="abig"><span>Думай как</span><br><span class="holo">${TT({ product:'продакт.', project:'проджект.', marketing:'маркетолог.', data:'аналитик.' })}</span></h1>`;
+  const card = step ? `<section class="card acont astep">
+        <span class="label">${fresh ? '<span>Шаг 1</span>' : '<span>Следующий шаг</span>'}</span>
+        <span class="arch" aria-hidden="true">${step.icon}</span>
+        <span class="label" style="color:var(--mute)">${step.label}</span>
+        <p class="q">${step.title}</p>
+        <button class="btn" data-stepk="${step.k}" data-stepr="${step.r}"><span>${fresh ? 'Начать первый урок' : step.started ? 'Продолжить' : 'Начать'}</span> →</button>
+        <small style="color:var(--mute);margin-top:6px">~${step.min} <span>мин</span></small>
+      </section>` : `<section class="card acont astep"><span class="arch" aria-hidden="true">🎉</span><p class="q">Курс пройден!</p><button class="btn" data-nav="practice">К практике →</button></section>`;
+  if (fresh) return `<div class="pagein">
+    <div class="atop">
+      <div>${hello}
+        <p class="alead"><span>Курс из</span> ${mods.length} <span>модулей: короткие уроки, контрольные, домашние задания с проверкой ИИ и кейсы компаний, похожих на настоящие.</span></p>
+        <div class="amob">${card}</div>
+        <ol class="ahow">
+          <li><b>🎓 <span>Учись</span></b><span>Урок — 10 минут: объяснение и задания с разбором.</span></li>
+          <li><b>📝 <span>Проверяй себя</span></b><span>После модуля — контрольная и домашнее задание.</span></li>
+          <li><b>💼 <span>Применяй</span></b><span>Кейсы компаний, собеседование и проект для портфолио.</span></li>
+        </ol>
+        <p class="asave" style="margin-top:18px"><span>Мало времени?</span> <button class="navlink" data-go="plan" style="padding:0;min-height:0;color:var(--amber)">Составь план на каждый день</button></p>
+      </div>
+      <div class="adesk">${card}</div>
+    </div>
+  </div>`;
   return `<div class="pagein">
     <div class="atop">
-      <div>
-        <div class="ahello"><span>${greetWord()}</span>${name ? `, <span data-notr>${esc(name)}</span>` : ''}</div>
-        <h1 class="abig"><span>Думай как</span><br><span class="holo">${TT({ product:'продакт.', project:'проджект.', marketing:'маркетолог.', data:'аналитик.' })}</span></h1>
-        <p class="alead">${lead}</p>
+      <div>${hello}
+        <p class="alead">${mods.length ? `<span>Модулей пройдено:</span> <b>${modsDone}</b> <span>из</span> <b>${mods.length}</b> · <span>кейсов:</span> <b>${done}</b> <span>из</span> <b>${list.length}</b>.` : `<span>Ты прошла</span> <b>${done}</b> <span>из</span> <b>${list.length}</b> <span>компаний.</span>`}</p>
         <div class="apills">
+          <button class="apill" data-nav="practice">🎓 <span>Все уроки и практика</span></button>
           <button class="apill ${dd ? '' : 'hot'}" data-nav="daily">🎯 <span>${dd ? (st ? `Серия: ${st}` : 'Задача дня ✓') : 'Задача дня · 1 мин'}</span></button>
-          <button class="apill" data-nav="practice">✅ <span>Практика</span></button>
-          <button class="apill ${planGet() ? '' : 'hot'}" data-go="plan">🗺 <span>${planGet() ? 'Мой план' : 'Составить план'}</span></button>
-          <button class="apill" data-lib="glossary">📖 <span>${LATER.length ? `Повторить слов: ${LATER.length}` : 'Словарь'}</span></button>
+          ${planGet() ? '' : '<button class="apill" data-go="plan">🗺 <span>Составить план</span></button>'}
+          ${LATER.length ? `<button class="apill" data-lib="glossary">📖 <span>Повторить слов: ${LATER.length}</span></button>` : ''}
         </div>
         ${!user && (Object.keys(PROG).length || XP > 0) ? '<p class="asave"><button class="navlink" data-auth="signup" style="padding:0;min-height:0;color:var(--amber)">Войди</button>, <span>чтобы не потерять прогресс.</span></p>' : ''}
       </div>
-      <section class="card acont">
-        <span class="arch" aria-hidden="true">${CASE_EMOJI[shown.id] || '💼'}</span>
-        <span class="label"><span>Кейс ${shown.n}</span> · <span data-notr>${esc(shown.company)}</span></span>
-        <p class="q">${shown.title}</p>
-        ${btn}
-      </section>
+      ${card}
     </div>
-    <div class="card astrip" aria-label="Твой путь">${win.map(node).join('')}</div>
-    ${planHomeCard()}
+    ${planGet() ? planHomeCard() : ''}
+    <h2 class="serif ahead2">Кейсы компаний</h2>
+    <div class="card astrip" style="margin-top:12px" aria-label="Кейсы компаний">${win.map(node).join('')}</div>
   </div>`;
 }
 
@@ -2370,6 +2406,7 @@ app.addEventListener('click', e => {
   if (d.pans) { const [k, v] = d.pans.split(':'); S.pq = { ...(S.pq || {}), [k]: v }; return render(); }
   if (b.hasAttribute('data-pmake')) { const q = S.pq || {}; if (!q.goal || !q.level || !q.min || !q.weeks) { S.pqErr = true; return render(); } S.pqErr = false; planMake(q); S.pedit = false; scrollTo(0, 0); return render(); }
   if (b.hasAttribute('data-pedit')) { const P = planGet(); S.pq = P ? { goal: P.goal, level: P.level, min: String(P.min), weeks: String(P.weeks) } : {}; S.pedit = true; return render(); }
+  if (d.stepk) { stepOpen(d.stepk, d.stepr); return; }
   if (d.planit) { const it = (planGet() || { items: [] }).items.find(x => x.id === d.planit); if (it) return planOpen(it); return; }
   if (b.hasAttribute('data-pics')) { planIcs(); return; }
   if (b.hasAttribute('data-ckstart')) { ckStart(S.pt.slice(3)); scrollTo(0, 0); return render(); }
@@ -2436,6 +2473,7 @@ app.addEventListener('click', e => {
   if ('wnext' in d) { S.flip = false; S.fc = (S.fc || 0) + 1; return render(); }
   if (d.wknow) { if (LATER.includes(d.wknow)) setLater(d.wknow, false); if (!KNOWN.includes(d.wknow)) { KNOWN.push(d.wknow); XP += 5; store.set('becomepm-words', KNOWN); persist(); saveProgress(); } S.flip = false; return render(); }
   if ('wreset' in d) { KNOWN = []; store.set('becomepm-words', KNOWN); S.flip = false; return render(); }
+  if (d.case && !store.get('becomepm-seen2', false)) { store.set('becomepm-seen2', true); S.step = 0; return go('intro'); }
   if (d.case) return startCase(d.case);
   if (d.go) {
     if (d.go === 'intro') S.step = 0;

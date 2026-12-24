@@ -592,6 +592,7 @@ input:focus{outline:2px solid var(--amber);outline-offset:1px}
 .arch{border-radius:999px 999px 12px 12px;display:grid;place-items:center;box-shadow:inset 0 -6px 0 rgba(0,0,0,.12);background:linear-gradient(180deg,#E0805A,#C4673F)}
 .acont .arch{width:150px;height:180px;font-size:72px;margin-bottom:14px}
 .acont .q{font-family:Lora,Georgia,serif;font-size:28px;line-height:1.22;color:var(--ink);margin:6px 0 16px;max-width:460px}
+.ahow{list-style:none;margin:26px 0 0;padding:0;display:flex;flex-direction:column;gap:12px;max-width:520px}.ahow li{display:flex;flex-direction:column;gap:2px;padding:12px 16px;border-radius:14px;background:var(--panel);border:1px solid var(--line)}.ahow li>span{color:var(--soft);font-size:15px}.ahead2{font-weight:500;margin:40px 0 0;font-size:24px}.amob{display:none;margin-top:22px}@media(max-width:900px){.amob{display:block}.adesk{display:none}}
 .astrip{display:flex;align-items:center;margin-top:44px;padding:22px 30px;overflow-x:auto}
 .anode{display:flex;flex-direction:column;align-items:center;gap:8px;font-size:13px;color:var(--soft);width:96px;flex:none;background:none;border:0;padding:0;font-family:inherit}
 .anode .arch{width:56px;height:66px;font-size:26px;transition:transform .18s}
@@ -844,7 +845,7 @@ a.line-btn{text-decoration:none;color:inherit;display:inline-flex;align-items:ce
 </style>
 <script>
 /* If the browser shows an old saved copy of the site, load the newest version automatically. */
-(function () { var V = '59';
+(function () { var V = '60';
   fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
     t = (t || '').trim(); var key = 'bpm-upd-' + t;
     try { if (t && t !== V && !sessionStorage.getItem(key)) { sessionStorage.setItem(key, '1'); location.replace(location.pathname + '?v=' + t); } } catch (e) {}
@@ -854,16 +855,16 @@ a.line-btn{text-decoration:none;color:inherit;display:inline-flex;align-items:ce
 <body>
 <div id="app"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="cases.js?v=59"></script>
-<script src="library.js?v=59"></script>
-<script src="daily.js?v=59"></script>
-<script src="stories.js?v=59"></script>
-<script src="stories_long.js?v=59"></script>
-<script src="practice.js?v=59"></script>
-<script src="checks.js?v=59"></script>
-<script src="interview.js?v=59"></script>
-<script src="en.js?v=59"></script>
-<script src="labs.js?v=59"></script>
-<script src="app.js?v=59"></script>
+<script src="cases.js?v=60"></script>
+<script src="library.js?v=60"></script>
+<script src="daily.js?v=60"></script>
+<script src="stories.js?v=60"></script>
+<script src="stories_long.js?v=60"></script>
+<script src="practice.js?v=60"></script>
+<script src="checks.js?v=60"></script>
+<script src="interview.js?v=60"></script>
+<script src="en.js?v=60"></script>
+<script src="labs.js?v=60"></script>
+<script src="app.js?v=60"></script>
 </body>
 </html>
