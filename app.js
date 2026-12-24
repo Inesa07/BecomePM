@@ -46,7 +46,7 @@ const fresh = caseId => ({ diff: (() => { try { return JSON.parse(localStorage.g
 let S = fresh();
 /* Progress belongs to the account. Without an account it lives only in this browser tab (sessionStorage):
    a new visit starts clean from the course catalog. Settings (theme, language) always stay. */
-const PKEYS = ['becomepm-xp2', 'becomepm-cases', 'becomepm-words', 'becomepm-practice', 'becomepm-later', 'becomepm-wordtest', 'becomepm-mock', 'becomepm-track', 'becomepm-notify', 'becomepm-daily', 'becomepm-review', 'becomepm-exam', 'becomepm-docs'];
+const PKEYS = ['becomepm-xp2', 'becomepm-cases', 'becomepm-words', 'becomepm-practice', 'becomepm-later', 'becomepm-wordtest', 'becomepm-mock', 'becomepm-track', 'becomepm-notify', 'becomepm-daily', 'becomepm-review', 'becomepm-exam', 'becomepm-docs', 'becomepm-plan'];
 const signedIn = () => { try { return Object.keys(localStorage).some(k => /^sb-.+-auth-token$/.test(k)); } catch (e) { return false; } };
 const pstore = () => { try { return signedIn() ? localStorage : sessionStorage; } catch (e) { return localStorage; } };
 if (!signedIn()) { try { PKEYS.forEach(k => localStorage.removeItem(k)); ['becomepm-best', 'becomepm-xp'].forEach(k => localStorage.removeItem(k)); } catch (e) {} }
@@ -70,7 +70,7 @@ const persist = () => { store.set('becomepm-xp2', XP); store.set('becomepm-cases
 const C = () => CASES.find(c => c.id === S.caseId) || CASES[0];
 const INS = () => C().ins;
 const app = document.getElementById('app');
-const go = v => { if (v !== S.view) { track('page_view', ['brief', 'work', 'decide', 'result'].includes(v) ? S.caseId : null, { view: v, lang: LANG }); if (v === 'work' && S.view === 'brief') track('case_work', S.caseId); if (v === 'decide') track('case_decide', S.caseId); } S.view = v; S.last = null; render(); window.scrollTo(0, 0); };
+const go = v => { if (v !== S.view) { track('page_view', ['brief', 'work', 'decide', 'result'].includes(v) ? S.caseId : null, { view: v, lang: LANG, course: TRACK }); if (v === 'work' && S.view === 'brief') track('case_work', S.caseId); if (v === 'decide') track('case_decide', S.caseId); } S.view = v; S.last = null; render(); window.scrollTo(0, 0); };
 const level = () => { let i = 0; LEVELS.forEach((l, k) => { if (XP >= l[0]) i = k; }); const next = LEVELS[i + 1]; return { n: i + 1, name: LEVELS[i][1], from: LEVELS[i][0], to: next ? next[0] : LEVELS[i][0] + 300 }; };
 const levelPct = () => { const lv = level(); return Math.min(100, Math.round((XP - lv.from) / (lv.to - lv.from) * 100)); };
 /* tracks: product manager (default) and project manager */
@@ -299,12 +299,12 @@ const KIND_TIP = {
 const SPEECH = window.SpeechRecognition || window.webkitSpeechRecognition || null;
 let REC = null;
 const MIC_FIELD = { freeq:'freeDraft', ivq:'ivDraft' };
-function micToggle(target = 'freeq') {
+function micToggle(target = 'freeq', cont = false) {
   if (!SPEECH) return;
   const field = MIC_FIELD[target] || 'freeDraft';
   if (REC) { try { REC.stop(); } catch (e) {} return; }
   const r = new SPEECH(); REC = r;
-  r.lang = LANG === 'en' ? 'en-US' : 'ru-RU'; r.interimResults = true; r.continuous = false;
+  r.lang = LANG === 'en' ? 'en-US' : 'ru-RU'; r.interimResults = true; r.continuous = !!cont;
   const base = (S[field] || '').trim(); S.micTarget = target;
   S.listening = true; S.micErr = ''; render();
   r.onresult = ev => {
@@ -854,6 +854,7 @@ function home() {
         <div class="apills">
           <button class="apill ${dd ? '' : 'hot'}" data-nav="daily">🎯 <span>${dd ? (st ? `Серия: ${st}` : 'Задача дня ✓') : 'Задача дня · 1 мин'}</span></button>
           <button class="apill" data-nav="practice">✅ <span>Практика</span></button>
+          <button class="apill ${planGet() ? '' : 'hot'}" data-go="plan">🗺 <span>${planGet() ? 'Мой план' : 'Составить план'}</span></button>
           <button class="apill" data-lib="glossary">📖 <span>${LATER.length ? `Повторить слов: ${LATER.length}` : 'Словарь'}</span></button>
         </div>
         ${!user && (Object.keys(PROG).length || XP > 0) ? '<p class="asave"><button class="navlink" data-auth="signup" style="padding:0;min-height:0;color:var(--amber)">Войди</button>, <span>чтобы не потерять прогресс.</span></p>' : ''}
@@ -866,6 +867,7 @@ function home() {
       </section>
     </div>
     <div class="card astrip" aria-label="Твой путь">${win.map(node).join('')}</div>
+    ${planHomeCard()}
   </div>`;
 }
 
@@ -1398,6 +1400,106 @@ function labCheck() {
   if (ok && S.pt === 'dtproject') { const pq = store.get('becomepm-dtproj', {}); pq[S.pi] = L.q; store.set('becomepm-dtproj', pq); }
   if (ok) practiceFinish(L.tries || (t.time && (L.tEnd - L.t0) / 1000 > t.time) ? 0.6 : 1); else L.tries++;
 }
+/* ---------- personal learning plan ---------- */
+const planGet = () => { const all = store.get('becomepm-plan', {}) || {}; return all[TRACK] || null; };
+const PLAN_MIN = { lesson: 10, case: 15, practice: 8, mock: 12, project: 10, exam: 15, words: 5 };
+function planCandidates(goal, level) {
+  const out = [], push = (type, id, title, extra = {}) => out.push({ id: type + ':' + id, type, ref: id, title, min: PLAN_MIN[type], ...extra });
+  const lessons = LES().map(l => ['lesson', l.id, l.title]), cases = SIMS(TRACK).map(c => ['case', c.id, c.title]);
+  const prac = ptypes().filter(x => !x[4] && !LTYPES.includes(x[0]) && !['exam', 'words'].includes(x[0]) && !DOCMETA[x[0]] && x[0] !== 'dtproject' && (PRACTICE[x[0]] || []).length).map(x => x[0]);
+  const proj = TRACK === 'data' ? 'dtproject' : Object.keys(DOCMETA).find(k => ptypes().some(x => x[0] === k));
+  const projSteps = proj ? (PRACTICE[proj] || []).map((t, i) => ['project', proj + ':' + i, t.title]) : [];
+  const seq = [];
+  const L = [...lessons], Cs = [...cases];
+  if (level !== 'pro') { while (L.length || Cs.length) { seq.push(...L.splice(0, level === 'new' ? 2 : 1)); if (Cs.length) seq.push(Cs.shift()); } }
+  else { while (Cs.length || L.length) { seq.push(...Cs.splice(0, 2)); if (L.length) seq.push(L.shift()); } }
+  let pi = 0, mi = 0;
+  seq.forEach(([type, id, title], i) => {
+    push(type, id, title);
+    if (i % 3 === 2 && prac.length) { const pt = prac[pi % prac.length], tp = PTYPES.find(x => x[0] === pt); pi++; push('practice', pt + ':' + pi, tp[1], { pt, n: Math.min(3, (PRACTICE[pt] || []).length) }); }
+    if (goal === 'interview' && i % 4 === 3) { mi++; push('mock', 'm' + mi, 'Собеседование: 3 вопроса', { n: mi }); }
+    if (i % 6 === 5) push('words', 'w' + i, 'Тест по словам');
+  });
+  const main = out.splice(0);
+  if (goal !== 'work') projSteps.forEach(([type, id, title]) => push(type, id, title));
+  if (goal === 'interview') { mi++; push('mock', 'm' + mi, 'Собеседование: 3 вопроса', { n: mi }); }
+  push('exam', 'final', 'Итоговый экзамен');
+  return { main, tail: out };
+}
+function planMake(q) {
+  const min = +q.min, weeks = +q.weeks, days = weeks * 5, cap = min * days;
+  const { main, tail } = planCandidates(q.goal, q.level), keep = [];
+  let tl = [...tail]; const tsum = a => a.reduce((x, it) => x + it.min, 0);
+  while (tl.length > 1 && tsum(tl) > cap * 0.4) tl.splice(tl.findIndex(x => x.type === 'project') >= 0 ? tl.map(x => x.type).lastIndexOf('project') : 0, 1);
+  let total = tsum(tl);
+  for (const it of main) { if (total + it.min > cap) break; keep.push(it); total += it.min; }
+  keep.push(...tl);
+  const tot = keep.reduce((x, it) => x + it.min, 0), per = Math.max(min, tot / days); let cum = 0; keep.forEach(it => { it.day = Math.min(days, Math.floor((cum + it.min / 2) / per) + 1); cum += it.min; });
+  const all = store.get('becomepm-plan', {}) || {};
+  all[TRACK] = { goal: q.goal, level: q.level, min, weeks, days, start: new Date().toISOString().slice(0, 10), items: keep };
+  store.set('becomepm-plan', all); saveProgress();
+  track('plan_create', null, { course: TRACK, goal: q.goal, level: q.level, min, weeks, items: keep.length });
+}
+function planDone(it) {
+  if (it.type === 'lesson') { const l = lessonOf(it.ref); if (!l) return false; const z = lessonStat(l); return z.n > 0 && z.d === z.n; }
+  if (it.type === 'case') return !!PROG[it.ref];
+  if (it.type === 'practice') { const all = PRACTICE[it.pt] || [], done = all.filter((_, i) => PRAC[it.pt + i] != null).length, P = planGet(), before = P ? P.items.filter(x => x.type === 'practice' && x.pt === it.pt && x.day < it.day).length : 0; return done >= Math.min(all.length, (before + 1) * it.n); }
+  if (it.type === 'mock') return ((store.get('becomepm-mock', null) || {}).runs || 0) >= it.n;
+  if (it.type === 'project') { const [pt, i] = it.ref.split(':'); return PRAC[pt + i] != null; }
+  if (it.type === 'exam') return !!((store.get('becomepm-exam', {}) || {})[TRACK]);
+  if (it.type === 'words') return !!store.get('becomepm-wordtest', null);
+  return false;
+}
+function planOpen(it) {
+  if (it.type === 'case') { startCase(it.ref); return; }
+  S.rev = null; S.exam = null; S.qz = null;
+  if (it.type === 'lesson') { S.pt = it.ref; S.popen = true; S.pi = null; }
+  else if (it.type === 'practice') { S.pt = it.pt; S.popen = true; S.pi = null; }
+  else if (it.type === 'project') { const [pt, i] = it.ref.split(':'); S.pt = pt; S.popen = true; S.pi = +i; S.pdone = false; S.pchoice = null; S.lab = null; S.pord = []; }
+  else if (it.type === 'exam') { S.pt = 'exam'; S.popen = true; S.pi = null; }
+  else if (it.type === 'words') { S.pt = 'words'; S.popen = true; S.pi = null; }
+  else if (it.type === 'mock') { scrollTo(0, 0); return go('mock'); }
+  scrollTo(0, 0); go('practice');
+}
+const PLAN_ICON = { lesson: '🎓', case: '💼', practice: '✅', mock: '🎙', project: '📄', exam: '🏅', words: '📖' };
+const PLAN_KIND = { lesson: 'Урок', case: 'Кейс', practice: 'Тренажёр', mock: 'Собеседование', project: 'Проект для портфолио', exam: 'Экзамен', words: 'Слова' };
+function planItem(it) { const ok = planDone(it); return `<button class="card plitem ${ok ? 'ok' : ''}" data-planit="${it.id}"><span class="plic" aria-hidden="true">${ok ? '✓' : PLAN_ICON[it.type]}</span><span class="ptx"><span class="label">${PLAN_KIND[it.type]} · ~${it.min} <span>мин</span></span><b>${it.title}</b>${it.type === 'practice' ? `<small>${it.n} <span>задачи</span></small>` : ''}</span><span class="${ok ? 'pok' : 'line-btn'}">${ok ? '✓' : 'Открыть'}</span></button>`; }
+function planToday(P) { const d = P.items.find(x => !planDone(x)); return d ? d.day : null; }
+function planHomeCard() {
+  const P = planGet();
+  if (!P) return `<section class="card planhome"><div><span class="label">Личный план</span><p class="serif" style="margin:4px 0 0;font-size:20px">Составь план обучения за минуту</p><small>Скажи, сколько у тебя времени, — и каждый день будет понятно, что делать.</small></div><button class="btn" data-go="plan">Составить план</button></section>`;
+  const day = planToday(P), items = day ? P.items.filter(x => x.day === day) : [], done = P.items.filter(planDone).length;
+  return `<section class="card planhome col"><div class="planhd"><div><span class="label">Мой план · <span>день</span> ${day || P.days} <span>из</span> ${P.days}</span><div class="bar" style="height:4px;margin-top:8px;width:min(320px,60vw)"><i style="width:${Math.round(done / P.items.length * 100)}%"></i></div></div><button class="line-btn" data-go="plan">Весь план</button></div>
+    ${day ? `<div class="plitems">${items.map(planItem).join('')}</div>` : '<p style="margin:0">План выполнен! 🎉</p>'}</section>`;
+}
+function planView() {
+  const P = planGet();
+  if (!P || S.pedit) {
+    const q = S.pq || {};
+    const qs = [['goal', 'Какая у тебя цель?', [['job', 'Найти первую работу'], ['interview', 'Подготовиться к собеседованию'], ['work', 'Прокачаться для текущей работы']]], ['level', 'Сколько ты уже знаешь?', [['new', 'Я новичок'], ['some', 'Немного знаю'], ['pro', 'Уже работаю рядом с этим']]], ['min', 'Сколько минут в день готова учиться?', [['10', '10 минут'], ['20', '20 минут'], ['40', '40 минут']]], ['weeks', 'За сколько недель?', [['2', '2 недели'], ['4', '4 недели'], ['8', '8 недель']]]];
+    return `<div class="pagein"><h1 class="serif pageh">Мой план обучения</h1><p class="lead" style="margin:0 0 22px">4 вопроса — и получишь план на каждый день: уроки, кейсы, тренажёры, собеседования и итоговый экзамен. План для курса: <b data-notr>${CERT_COURSE[TRACK][LANG === 'en' ? 1 : 0]}</b>.</p>
+      <div class="card planq">${qs.map(([k, t, opts]) => `<div><span class="serif" style="font-size:19px">${t}</span><div class="chips">${opts.map(([v, l]) => `<button class="${q[k] === v ? 'on' : ''}" data-pans="${k}:${v}">${l}</button>`).join('')}</div></div>`).join('')}
+      ${S.pqErr ? '<div class="lerr">⚠️ <span>Ответь на все 4 вопроса.</span></div>' : ''}
+      <div class="lbtns"><button class="btn" data-pmake>${P ? 'Пересобрать план' : 'Составить план'}</button>${P ? '<button class="line-btn" data-go="plan" onclick="">Отмена</button>' : ''}</div></div></div>`;
+  }
+  const day = planToday(P), done = P.items.filter(planDone).length, el = Math.floor((Date.now() - new Date(P.start).getTime()) / 864e5), sched = Math.min(P.days, Math.floor(el * 5 / 7) + 1), behind = day ? day - sched : 0;
+  const GL = { job: 'Найти первую работу', interview: 'Подготовиться к собеседованию', work: 'Прокачаться для текущей работы' };
+  const weeks = []; for (let w = 0; w < P.weeks; w++) weeks.push(P.items.filter(x => Math.ceil(x.day / 5) === w + 1));
+  return `<div class="pagein">
+    <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap"><div><h1 class="serif pageh" style="margin-bottom:6px">Мой план обучения</h1><p class="lead" style="margin:0"><span>${GL[P.goal]}</span> · ${P.min} <span>мин в день</span> · ${P.weeks} <span>недели</span></p></div><div class="lbtns"><button class="line-btn" data-pics>📅 <span>Напоминание в календарь</span></button><button class="line-btn" data-pedit>Изменить план</button></div></div>
+    <div class="card planstat"><div><span class="label">Выполнено</span><span class="serif" style="font-size:30px">${done} <small>/ ${P.items.length}</small></span></div><div><span class="label">Сейчас</span><span class="serif" style="font-size:30px">${day ? `<span>день</span> ${day}` : '✓'}</span></div><div><span class="label">По графику</span><span style="font-size:16px">${!day ? 'План выполнен 🎉' : behind <= 0 ? (behind < 0 ? `<span>Опережаешь на</span> ${-behind} ${plural(-behind, 'день', 'дня', 'дней')}` : 'Всё по плану') : `<span>Отстаёшь на</span> ${behind} ${plural(behind, 'день', 'дня', 'дней')}`}</span></div></div>
+    ${day ? `<h2 class="serif" style="font-weight:500;margin:26px 0 12px"><span>Сегодня</span> · <span>день</span> ${day}</h2><div class="plitems">${P.items.filter(x => x.day === day).map(planItem).join('')}</div>` : ''}
+    <h2 class="serif" style="font-weight:500;margin:30px 0 12px">Весь план</h2>
+    ${weeks.map((list, w) => { const ok = list.filter(planDone).length; return `<details class="card plweek" ${list.some(x => x.day === day) ? 'open' : ''}><summary><b class="serif"><span>Неделя</span> ${w + 1}</b><span>${ok} / ${list.length}</span></summary><div class="plitems">${list.map(planItem).join('')}</div></details>`; }).join('')}
+  </div>`;
+}
+function planIcs() {
+  const P = planGet(); if (!P) return;
+  const d = new Date(), pad = n => String(n).padStart(2, '0'), st = `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate() + 1)}T190000`;
+  const t = LANG === 'en' ? `Become PM: ${P.min} minutes of learning` : `Become PM: ${P.min} минут учёбы`;
+  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Become PM//Plan//EN', 'BEGIN:VEVENT', 'UID:becomepm-plan-' + Date.now() + '@becomepm', 'DTSTAMP:' + new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z', 'DTSTART:' + st, 'DURATION:PT' + P.min + 'M', 'RRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR;COUNT=' + P.days, 'SUMMARY:' + t, 'DESCRIPTION:https://inesa07.github.io/BecomePM/', 'URL:https://inesa07.github.io/BecomePM/', 'BEGIN:VALARM', 'TRIGGER:-PT5M', 'ACTION:DISPLAY', 'DESCRIPTION:' + t, 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' })); a.download = 'become-pm-plan.ics'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
 /* ---------- portfolio projects: PRD, project plan, campaign plan ---------- */
 const DOCMETA = window.BPM_DOCMETA || {};
 const DOC_FILE = { prproject: 'prd-korzinka', pjproject: 'project-plan-health-plus', mkproject: 'campaign-plan-pulse' };
@@ -1578,6 +1680,7 @@ function revBanner() {
 }
 function revView() {
   const R = S.rev, n = R.list.length;
+  if (R.k >= n && !R.tracked) { R.tracked = true; track('review_done', null, { n, ok: R.ok, course: TRACK }); }
   if (R.k >= n) return `<div class="pagein"><div class="card revend"><span class="revemo" aria-hidden="true">🎉</span><h1 class="serif pageh" style="margin:0">Повторение завершено</h1><p style="margin:0;color:var(--soft)"><span>Вспомнила верно:</span> ${R.ok} <span>из</span> ${n}. <span>Ошибки вернутся завтра, а верные ответы — позже: через 3, 7 и 14 дней.</span></p><button class="btn" data-rexit>К тренажёрам</button></div></div>`;
   const r = REV[R.list[R.k]], g = WORDS().find(x => x.t === r.w) || { t: r.w, d: '', ex: '' };
   return `<div class="pagein">
@@ -1649,13 +1752,43 @@ function practiceFinish(score) {
 /* ---------- PM job interview practice ---------- */
 const IVB = window.BPM_INTERVIEW || {};
 const ivTopics = () => TT({ product:['product', 'metrics', 'prio', 'behavior'], project:['pjplan', 'pjpeople', 'behavior'], marketing:['mkgrowth', 'mkmetrics', 'behavior'], data:['dtsqlq', 'dtstats', 'dtcase', 'behavior'] });
+/* ---------- voice interview: the interviewer reads questions aloud, you answer by voice ---------- */
+const TTS = window.speechSynthesis || null, VOICE_OK = !!(SPEECH && TTS);
+function ttsStop() { try { if (TTS) TTS.cancel(); } catch (e) {} }
+function ttsSay(text, after) {
+  if (!TTS) { if (after) after(); return; }
+  ttsStop();
+  const u = new SpeechSynthesisUtterance(String(text).replace(/[«»“”]/g, '')), lang = LANG === 'en' ? 'en' : 'ru';
+  u.lang = lang === 'en' ? 'en-US' : 'ru-RU'; u.rate = 1;
+  const vs = TTS.getVoices().filter(v => v.lang && v.lang.toLowerCase().startsWith(lang)); if (vs.length) u.voice = vs.find(v => /female|google|milena|samantha|anna/i.test(v.name)) || vs[0];
+  u.onend = u.onerror = () => { S.ivSpeaking = false; render(); if (after) after(); };
+  S.ivSpeaking = true; TTS.speak(u);
+}
+const ivText = x => LANG === 'en' ? (trText(x, true) || x) : x;
+function ivSpeakQ() { if (!S.iv) return; const q = ivQ(); ttsSay(ivText(q.q), () => { if (S.iv && S.iv.phase === 'answer' && !REC && S.iv.voice && !S.ivDraft) { S.ivT0 = Date.now(); micToggle('ivq', true); } }); render(); }
+function ivSpeakFb() { const r = S.iv && S.iv.res[S.iv.k]; if (!r) return; const first = x => String(x || '').split(/(?<=[.!?])\s/)[0]; ttsSay((LANG === 'en' ? `Score ${r.score} out of 5. ` : `Оценка ${r.score} из 5. `) + first(r.good) + ' ' + first(r.improve)); render(); }
+function ivVoiceBody(q) {
+  const iv = S.iv;
+  if (!iv.spoken[iv.k]) { iv.spoken[iv.k] = true; setTimeout(ivSpeakQ, 350); }
+  const t0 = S.ivT0;
+  return `<div class="ivvoice">
+      <div class="ivvstate">${S.ivSpeaking ? '<span class="miclive"><i></i><span>Николь задаёт вопрос…</span></span>' : S.listening ? '<span class="miclive"><i></i><span>Слушаю твой ответ — говори спокойно, по шагам.</span></span>' : '<span class="ivvwait">Нажми на микрофон и отвечай вслух.</span>'}${t0 ? `<span class="ltimerbox" data-ltimer="${t0}" data-lmax="120"><span class="ltimer">⏱ <b data-notr>${fmtTime(Math.max(0, 120 - (Date.now() - t0) / 1000))}</b></span><span class="ltover">Обычно на ответ хватает 2 минут — пора подводить итог.</span></span>` : ''}</div>
+      <div class="ivvbtns"><button class="micbig ${S.listening ? 'on' : ''}" data-ivvmic aria-pressed="${!!S.listening}" aria-label="${S.listening ? 'Пауза' : 'Говорить'}">${MIC_SVG}</button>
+        <button class="line-btn" data-ivsay="q">🔊 <span>Повторить вопрос</span></button>${S.ivSpeaking ? '<button class="line-btn" data-ivvstop>⏹ <span>Остановить</span></button>' : ''}</div>
+      <label for="ivq" class="label">Твой ответ (можно поправить текст)</label>
+      <textarea id="ivq" rows="6" maxlength="3000" placeholder="Здесь появится то, что ты скажешь…">${esc(S.ivDraft || '')}</textarea>
+      ${S.micErr ? `<span style="font-size:13px;color:var(--rose)">${S.micErr}</span>` : ''}${S.ivErr ? `<span style="font-size:14px;color:var(--rose)">${S.ivErr}</span>` : ''}
+      <button class="btn" data-ivvsend ${S.ivBusy ? 'disabled' : ''} style="align-self:flex-start">${S.ivBusy ? 'Интервьюер читает…' : 'Закончить ответ и отправить'}</button>
+    </div>`;
+}
 function ivStart(topic) {
   const pick = t => { const qs = IVB[t].qs; return { t, i: Math.floor(Math.random() * qs.length) }; };
   let list;
   if (topic === 'mix') list = TT({ product:['product', 'metrics', 'prio'], project:['pjplan', 'pjpeople', 'behavior'], marketing:['mkgrowth', 'mkmetrics', 'behavior'], data:['dtsqlq', 'dtstats', 'behavior'] }).map(pick);
   else list = shuffle(IVB[topic].qs.map((_, i) => ({ t: topic, i }))).slice(0, 3);
-  S.iv = { topic, list, k: 0, res: [], phase: 'answer', role: TRACK }; S.ivDraft = ''; S.ivErr = ''; S.ivHint = false;
-  track('mock_start', null, { topic });
+  S.iv = { topic, list, k: 0, res: [], phase: 'answer', role: TRACK, voice: !!(S.ivVoice && VOICE_OK), spoken: {} }; S.ivDraft = ''; S.ivErr = ''; S.ivHint = false;
+  track('mock_start', null, { topic, voice: S.iv.voice });
+  if (S.iv.voice) track('voice_mode', null, { topic });
 }
 const ivQ = () => { const x = S.iv.list[S.iv.k]; return IVB[x.t].qs[x.i]; };
 async function ivSend() {
@@ -1695,7 +1828,7 @@ function mock() {
           <span class="ivface">${av('nicole', 120)}</span>
           <div class="ivwho"><b class="serif">${esc(PEOPLE.nicole.name)}</b><span>${TT({ product:'Head of Product · интервьюер', project:'Head of Delivery · интервьюер', marketing:'Head of Marketing · интервьюер', data:'Head of Data · интервьюер' })}</span></div>
           <p class="serif ivsay">«<span>${hello}</span>»</p>
-          <div class="ivctl"><span class="ivmode">✍️ <span>Текстом</span>${SPEECH ? ' · 🎙 <span>или голосом</span>' : ''}</span><button class="btn" data-ivtopic="${sel}">Начать собеседование →</button></div>
+          <div class="ivctl">${VOICE_OK ? `<span class="chips ivmodes"><button class="${S.ivVoice ? '' : 'on'}" data-ivvoice="0">✍️ <span>Текстом</span></button><button class="${S.ivVoice ? 'on' : ''}" data-ivvoice="1">🎙 <span>Голосом, как созвон</span></button></span>` : `<span class="ivmode">✍️ <span>Текстом</span>${SPEECH ? ' · 🎙 <span>или голосом</span>' : ''}</span>`}<button class="btn" data-ivtopic="${sel}">Начать собеседование →</button></div>
           <span class="ivself" aria-hidden="true">${av('me', 40)}<span>ты</span></span>
         </div>
         <aside class="card ivpan">
@@ -1725,7 +1858,8 @@ function mock() {
     <div class="bar" style="height:4px"><i style="width:${Math.round(iv.k / n * 100)}%"></i></div>`;
   const asker = `<div style="display:flex;gap:14px;align-items:flex-start">${av('nicole', 46)}<div style="display:flex;flex-direction:column;gap:6px"><span style="font-size:13px;color:var(--mute)">Николь, интервьюер</span><span class="serif" style="font-size:clamp(20px,2.4vw,24px);line-height:1.35">${q.q}</span></div></div>`;
   let body = '';
-  if (iv.phase === 'answer') body = `${S.ivHint ? `<p class="plesson" style="margin:0"><span>${q.hint}</span></p>` : `<button class="navlink" data-ivhint style="padding:0;min-height:0;color:var(--amber);align-self:flex-start;font-size:14px">Подсказка</button>`}
+  if (iv.phase === 'answer' && iv.voice) body = ivVoiceBody(q);
+  else if (iv.phase === 'answer') body = `${S.ivHint ? `<p class="plesson" style="margin:0"><span>${q.hint}</span></p>` : `<button class="navlink" data-ivhint style="padding:0;min-height:0;color:var(--amber);align-self:flex-start;font-size:14px">Подсказка</button>`}
     <label for="ivq" class="label">Твой ответ</label>
     <div class="ivbox"><textarea id="ivq" rows="7" maxlength="3000" placeholder="${S.listening ? 'Говори — я слушаю…' : 'Отвечай как на настоящем собеседовании: по шагам и с примерами.'}">${esc(S.ivDraft || '')}</textarea>${SPEECH ? `<button class="micbtn ${S.listening ? 'on' : ''}" data-mic="ivq" aria-pressed="${!!S.listening}" aria-label="${S.listening ? 'Остановить запись' : 'Сказать голосом'}" title="${S.listening ? 'Остановить запись' : 'Сказать голосом'}">${MIC_SVG}</button>` : ''}</div>
     ${S.listening ? '<span class="miclive"><i></i>Говори ответ. Нажми на микрофон ещё раз, чтобы закончить.</span>' : ''}${S.micErr ? `<span style="font-size:13px;color:var(--rose)">${S.micErr}</span>` : ''}${S.ivErr ? `<span style="font-size:14px;color:var(--rose)">${S.ivErr}</span>` : ''}
@@ -1736,6 +1870,7 @@ function mock() {
   else {
     const last = iv.k + 1 >= n;
     body = `<div class="ivscore"><span class="serif" style="font-size:40px">${r.score}</span><span style="color:var(--mute)">из 5</span><span class="ivdots">${[1, 2, 3, 4, 5].map(k => `<i class="${k <= r.score ? 'on' : ''}"></i>`).join('')}</span></div>
+      ${iv.voice ? `<button class="line-btn" data-ivsay="fb" style="align-self:flex-start">🔊 <span>Прослушать разбор</span></button>` : ''}
       ${r.good ? `<div class="presult good"><span class="label" style="color:var(--teal)">Что было сильным</span><p data-notr style="margin:0;line-height:1.65">${esc(r.good)}</p></div>` : ''}
       ${r.improve ? `<div class="presult bad"><span class="label" style="color:var(--rose)">Что улучшить</span><p data-notr style="margin:0;line-height:1.65">${esc(r.improve)}</p></div>` : ''}
       ${r.followup ? `<div class="plesson"><span class="label">Интервьюер мог бы спросить дальше</span><p data-notr style="margin:0;line-height:1.65">${esc(r.followup)}</p></div>` : ''}
@@ -1747,6 +1882,22 @@ function mock() {
   return `<div class="pagein">${head}<div class="card" style="padding:clamp(20px,3vw,28px);display:flex;flex-direction:column;gap:16px;max-width:820px">${bar}${asker}${body}</div></div>`;
 }
 
+function adminGrowth(a) {
+  const pct = (x, y) => y ? Math.round(x / y * 100) + '%' : '—', f = a.site_funnel || {}, r = a.retention || {}, ex = a.exams || {}, max = Math.max(1, f.visited || 0);
+  const steps = [['Пришли на сайт', f.visited], ['Попробовали учиться', f.tried], ['Закончили задание или кейс', f.finished], ['Вернулись в другой день', f.returned]];
+  const FN = { case_start:'Начали кейс', case_finish:'Закончили кейс', lesson_open:'Открыли урок', practice:'Решили задачу', exam_start:'Начали экзамен', exam_finish:'Закончили экзамен', cert_download:'Скачали сертификат', tutor:'Спросили наставника', doc_download:'Скачали проект', project_report:'Скачали SQL-отчёт', review_done:'Прошли повторение', mock_start:'Начали собеседование', mock_answer:'Ответы на собеседовании', daily:'Задача дня', word_quiz:'Тест по словам', plan_create:'Составили план', voice_mode:'Голосовое собеседование' };
+  const CN = { product:'Продукт', project:'Проекты', marketing:'Маркетинг', data:'Аналитика' };
+  const feats = (a.features || []).map(x => `<tr><td>${FN[x.name] || x.name}</td><td>${x.people}</td><td>${x.events}</td><td>${pct(x.people, f.visited)}</td></tr>`).join('');
+  const coh = (a.cohorts || []).map(c => `<tr><td data-notr>${fmtDate(c.week)}</td><td>${c.users}</td><td>${pct(c.w1, c.users)}</td><td>${pct(c.w2, c.users)}</td><td>${pct(c.w3, c.users)}</td></tr>`).join('');
+  return `<div class="agrid">
+    <section class="card apanel"><span class="label">Воронка сайта (люди)</span><div class="afunnel">${steps.map(([l, v]) => `<div><span>${l}</span><i style="width:${Math.max(2, Math.round((v || 0) / max * 100))}%"></i><b>${v || 0}</b><small>${pct(v || 0, f.visited)}</small></div>`).join('')}</div></section>
+    <section class="card apanel"><span class="label">Удержание новых посетителей</span><div class="atiles" style="grid-template-columns:repeat(2,1fr)"><div class="card atile"><span class="label">Вернулись на 2-й день и позже</span><span class="serif" style="font-size:30px">${pct(r.d1, r.d1_base)}</span><small>${r.d1 || 0} <span>из</span> ${r.d1_base || 0}</small></div><div class="card atile"><span class="label">Вернулись через неделю и позже</span><span class="serif" style="font-size:30px">${pct(r.d7, r.d7_base)}</span><small>${r.d7 || 0} <span>из</span> ${r.d7_base || 0}</small></div></div>
+      <span class="label" style="margin-top:6px">Курсы</span><div style="display:flex;gap:8px;flex-wrap:wrap">${Object.entries(a.courses || {}).map(([k, v]) => `<span class="pill" style="background:var(--panel2);color:var(--ink)">${CN[k] || k}: ${v}</span>`).join('') || '<span style="color:var(--mute)">Пока нет данных.</span>'}</div>
+      <span class="label" style="margin-top:6px">Экзамены</span><p style="margin:0;color:var(--soft)"><span>Начали:</span> ${ex.started || 0} · <span>закончили:</span> ${ex.finished || 0} · <span>сдали:</span> ${ex.passed || 0}</p></section>
+  </div>
+  <section class="card apanel"><span class="label">Когорты по неделям: какая доля вернулась</span>${coh ? `<div class="ptable"><table><thead><tr><th>Неделя первого визита</th><th>Людей</th><th>Через 1 неделю</th><th>Через 2 недели</th><th>Через 3 недели</th></tr></thead><tbody>${coh}</tbody></table></div>` : '<p style="color:var(--mute);margin:0">Пока нет данных.</p>'}</section>
+  <section class="card apanel"><span class="label">Чем пользуются</span>${feats ? `<div class="ptable"><table><thead><tr><th>Действие</th><th>Людей</th><th>Раз</th><th>Доля посетителей</th></tr></thead><tbody>${feats}</tbody></table></div>` : '<p style="color:var(--mute);margin:0">Пока нет данных.</p>'}</section>`;
+}
 function admin() {
   if (!IS_ADMIN) return `<div class="pagein"><h1 class="serif pageh">Аналитика</h1><p class="lead">Эта страница доступна только владельцу сайта.</p></div>`;
   const a = S.adminData || {}, t = a.totals || {}, days = S.adminDays || 30;
@@ -1765,6 +1916,7 @@ function admin() {
       <div class="chips">${[7, 30, 90].map(n => `<button class="${days === n ? 'on' : ''}" data-adays="${n}">${n} <span>дней</span></button>`).join('')}<button data-areload>Обновить</button></div></div>
     ${S.adminErr ? `<p style="color:var(--rose)">${S.adminErr}</p>` : ''}
     <div class="atiles">${tile('Посетители', t.visitors, `<span>за 7 дней:</span> ${t.visitors7 || 0}`)}${tile('Начали кейс', t.starts)}${tile('Закончили кейс', t.finishes, `<span>доходимость:</span> ${pct(t.finishes, t.starts)}`)}${tile('Ответы на собеседовании', t.mock)}${tile('Задачи практики', t.practice)}${tile('Тесты по словам', t.quiz)}${tile('Свои вопросы в интервью', t.free, `<span>голосом:</span> ${t.voice || 0}`)}${tile('Сообщения', (a.feedback || []).length)}</div>
+    ${adminGrowth(a)}
     <section class="card apanel"><span class="label">Посетители по дням</span>${daily.length ? `<div class="adaily">${daily.map(x => `<div title="${x.day}: ${x.visitors}"><i style="height:${Math.max(4, Math.round(x.visitors / maxV * 100))}%"></i><small>${new Date(x.day).getDate()}</small></div>`).join('')}</div>` : '<p style="color:var(--mute);margin:0">Пока нет данных.</p>'}</section>
     <section class="card apanel"><span class="label">Воронка по кейсам (уникальные посетители)</span>${funnel ? `<div class="ptable"><table><thead><tr><th>Кейс</th><th>Начали</th><th>Работа</th><th>Защита</th><th>Итог</th><th>Дошли</th></tr></thead><tbody>${funnel}</tbody></table></div>` : '<p style="color:var(--mute);margin:0">Пока нет данных.</p>'}</section>
     <div class="agrid">
@@ -1954,7 +2106,7 @@ const IC = {
   path:'<path d="M5 19c4 0 3-6 7-6s3-6 7-6"/><circle cx="5" cy="19" r="1.6"/><circle cx="19" cy="7" r="1.6"/>'
 };
 const MENU_BASE = [['home', 'Главная'], ['hub', 'Кейсы'], ['practice', 'Практика'], ['mock', 'Собеседование'], ['glossary', 'Словарь'], ['library', 'Библиотека']];
-const SHELL_VIEWS = ['cert', 'home', 'daily', 'hub', 'practice', 'mock', 'admin', 'library', 'learn', 'path'];
+const SHELL_VIEWS = ['plan', 'cert', 'home', 'daily', 'hub', 'practice', 'mock', 'admin', 'library', 'learn', 'path'];
 function shell(inner) {
   const MENU = (TRACK !== 'product' ? MENU_BASE.filter(([k]) => k !== 'library') : MENU_BASE).concat(IS_ADMIN ? [['admin', 'Аналитика']] : []);
   const cc = courseOf(TRACK), st = dailyStreak();
@@ -2010,8 +2162,8 @@ function glossaryHints(root) {
 }
 
 /* ---------- render & events ---------- */
-const VIEWS = { cert: certPublic, courses, home, daily, intro, hub, practice, mock, admin, brief, work, decide, result, library, learn, path };
-const TITLES = { cert:'Сертификат — Become PM', home:'Become PM — симулятор продакт-менеджера', daily:'Задача дня — Become PM', intro:'Как играть — Become PM', hub:'Кейсы — Become PM', practice:'Практика — Become PM', courses:'Курсы — Become PM', mock:'Собеседование — Become PM', admin:'Аналитика — Become PM', brief:'Брифинг — Become PM', work:'Работа над кейсом — Become PM', decide:'Защита решения — Become PM', result:'Итог кейса — Become PM', library:'Библиотека продакта — Become PM', learn:'Учить слова — Become PM', path:'Мой путь — Become PM' };
+const VIEWS = { plan: planView, cert: certPublic, courses, home, daily, intro, hub, practice, mock, admin, brief, work, decide, result, library, learn, path };
+const TITLES = { plan:'Мой план — Become PM', cert:'Сертификат — Become PM', home:'Become PM — симулятор продакт-менеджера', daily:'Задача дня — Become PM', intro:'Как играть — Become PM', hub:'Кейсы — Become PM', practice:'Практика — Become PM', courses:'Курсы — Become PM', mock:'Собеседование — Become PM', admin:'Аналитика — Become PM', brief:'Брифинг — Become PM', work:'Работа над кейсом — Become PM', decide:'Защита решения — Become PM', result:'Итог кейса — Become PM', library:'Библиотека продакта — Become PM', learn:'Учить слова — Become PM', path:'Мой путь — Become PM' };
 function render() {
   const focusQ = document.activeElement && document.activeElement.id === 'libq';
   const fresh_ = S.view !== render.last; render.last = S.view;
@@ -2066,15 +2218,20 @@ app.addEventListener('click', e => {
   if (b.hasAttribute('data-cpclose')) { S.coursePick = false; return render(); }
   if (d.notify) { const l = store.get('becomepm-notify', []) || []; if (!l.includes(d.notify)) { l.push(d.notify); store.set('becomepm-notify', l); track('course_notify', null, { course: d.notify }); } return render(); }
   if (d.ivsel) { S.ivSel = d.ivsel; return render(); }
-  if (d.ivtopic) { ivStart(d.ivtopic); scrollTo(0, 0); return render(); }
+  if (d.ivvoice != null) { S.ivVoice = d.ivvoice === '1'; return render(); }
+  if (d.ivsay) { if (d.ivsay === 'q') ivSpeakQ(); else ivSpeakFb(); return; }
+  if (b.hasAttribute('data-ivvstop')) { ttsStop(); S.ivSpeaking = false; return render(); }
+  if (b.hasAttribute('data-ivvmic')) { ttsStop(); S.ivSpeaking = false; if (!REC) S.ivT0 = S.ivT0 || Date.now(); return micToggle('ivq', true); }
+  if (b.hasAttribute('data-ivvsend')) { if (REC) { try { REC.stop(); } catch (e) {} setTimeout(ivSend, 400); } else ivSend(); S.ivT0 = null; return; }
+  if (d.ivtopic) { ttsStop(); ivStart(d.ivtopic); scrollTo(0, 0); return render(); }
   if (b.hasAttribute('data-ivexit')) { if (REC) try { REC.stop(); } catch (e) {} S.iv = null; return render(); }
   if (b.hasAttribute('data-ivhint')) { S.ivHint = true; return render(); }
   if (b.hasAttribute('data-ivsend')) { if (REC) try { REC.stop(); } catch (e) {} ivSend(); return; }
   if (d.ivcheck != null && S.iv) { const r = S.iv.res[S.iv.k], k = +d.ivcheck; r.covered = r.covered.includes(k) ? r.covered.filter(x => x !== k) : r.covered.concat(k); return render(); }
   if (b.hasAttribute('data-ivselfdone') && S.iv) { const r = S.iv.res[S.iv.k], q = ivQ(); r.score = Math.max(1, Math.round(1 + 4 * r.covered.length / q.rubric.length)); S.iv.phase = 'feedback'; XP += 10; persist(); saveProgress(); track('mock_answer', null, { topic: S.iv.list[S.iv.k].t, score: r.score, ai: false }); return render(); }
-  if (b.hasAttribute('data-ivnext') && S.iv) { S.iv.k++; S.ivDraft = ''; S.ivHint = false; S.ivErr = ''; if (S.iv.k >= S.iv.list.length) { S.iv.phase = 'done'; const sc = S.iv.res.map(r => r && r.score).filter(Boolean), avg = Math.round(sc.reduce((a, b) => a + b, 0) / Math.max(1, sc.length) * 10) / 10; const h = store.get('becomepm-mock', null) || { runs: 0, best: 0 }; h.runs++; h.best = Math.max(h.best, avg); store.set('becomepm-mock', h); track('mock_finish', null, { topic: S.iv.topic, avg }); } else S.iv.phase = 'answer'; scrollTo(0, 0); return render(); }
+  if (b.hasAttribute('data-ivnext') && S.iv) { ttsStop(); S.ivT0 = null; S.iv.k++; S.ivDraft = ''; S.ivHint = false; S.ivErr = ''; if (S.iv.k >= S.iv.list.length) { S.iv.phase = 'done'; const sc = S.iv.res.map(r => r && r.score).filter(Boolean), avg = Math.round(sc.reduce((a, b) => a + b, 0) / Math.max(1, sc.length) * 10) / 10; const h = store.get('becomepm-mock', null) || { runs: 0, best: 0 }; h.runs++; h.best = Math.max(h.best, avg); store.set('becomepm-mock', h); track('mock_finish', null, { topic: S.iv.topic, avg }); } else S.iv.phase = 'answer'; scrollTo(0, 0); return render(); }
   if (d.ptype) { S.pt = d.ptype; S.pi = null; S.qz = null; return render(); }
-  if (d.pgo) { S.pt = d.pgo; S.popen = true; S.qz = null; S.pi = null; if (d.pgi != null) { S.pi = +d.pgi; S.pord = []; S.pdone = false; S.pchoice = null; } scrollTo(0, 0); return render(); }
+  if (d.pgo) { if (lessonOf(d.pgo) && S.pt !== d.pgo) track('lesson_open', null, { lesson: d.pgo, course: TRACK }); S.pt = d.pgo; S.popen = true; S.qz = null; S.pi = null; if (d.pgi != null) { S.pi = +d.pgi; S.pord = []; S.pdone = false; S.pchoice = null; } scrollTo(0, 0); return render(); }
   if ('pboard' in d) { S.popen = false; S.pi = null; S.qz = null; scrollTo(0, 0); return render(); }
   if (d.ptask != null) { S.pi = +d.ptask; S.pord = []; S.pdone = false; S.pchoice = null; scrollTo(0, 0); return render(); }
   if (b.hasAttribute('data-pback')) { S.pi = null; S.pdone = false; scrollTo(0, 0); return render(); }
@@ -2082,6 +2239,11 @@ app.addEventListener('click', e => {
   if (b.hasAttribute('data-dsave')) { docSave(); return render(); }
   if (b.hasAttribute('data-drep')) { practiceFinish(1); return render(); }
   if (b.hasAttribute('data-dmd')) { docDownload(); return; }
+  if (d.pans) { const [k, v] = d.pans.split(':'); S.pq = { ...(S.pq || {}), [k]: v }; return render(); }
+  if (b.hasAttribute('data-pmake')) { const q = S.pq || {}; if (!q.goal || !q.level || !q.min || !q.weeks) { S.pqErr = true; return render(); } S.pqErr = false; planMake(q); S.pedit = false; scrollTo(0, 0); return render(); }
+  if (b.hasAttribute('data-pedit')) { const P = planGet(); S.pq = P ? { goal: P.goal, level: P.level, min: String(P.min), weeks: String(P.weeks) } : {}; S.pedit = true; return render(); }
+  if (d.planit) { const it = (planGet() || { items: [] }).items.find(x => x.id === d.planit); if (it) return planOpen(it); return; }
+  if (b.hasAttribute('data-pics')) { planIcs(); return; }
   if (b.hasAttribute('data-xstart')) { examStart(); scrollTo(0, 0); return render(); }
   if (d.xopt != null && S.exam && S.exam.k < S.exam.list.length) { examAnswer(d.xopt); return render(); }
   if (b.hasAttribute('data-xnum') && S.exam) { const el = document.getElementById('xnum'), v = el ? el.value.trim() : ''; if (!v) return; examAnswer(v); return render(); }
@@ -2172,10 +2334,10 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Enter' && S.auth && document.activeElement && document.activeElement.closest('.modal') && document.activeElement.tagName === 'INPUT') { e.preventDefault(); authSubmit(); return; }
   if (e.key === 'Escape' && (S.auth || S.help || S.fb || S.themeOpen || S.coursePick || S.story != null)) { S.coursePick = false; S.auth = null; S.help = false; S.fb = null; S.fbFocused = false; S.themeOpen = false; S.story = null; render(); }
 });
-track('page_view', null, { view: S.view, lang: LANG, first: true });
+track('page_view', null, { view: S.view, lang: LANG, course: TRACK, first: true });
 /* first visit: start from the course catalog; people who already played keep the product course */
 if (!COURSE_CHOSEN) { if (Object.keys(PROG).length || XP > 0) { COURSE_CHOSEN = true; store.set('becomepm-track', TRACK); } else S.view = 'courses'; }
 { const m = location.hash.match(/^#cert=([\w-]+)$/); const c = m ? certDecode(m[1]) : null; if (c) { S.certPub = c; S.view = 'cert'; } }
 render();
-window.__bpm = { get S() { return S; }, certLink: () => certUrl(certMine()) };
+window.__bpm = { get S() { return S; }, certLink: () => certUrl(certMine()), previewAdmin: d => { IS_ADMIN = true; S.adminData = d; S.view = 'admin'; render(); } };
 }

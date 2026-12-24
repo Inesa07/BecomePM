@@ -161,7 +161,7 @@ A 10-question test on the words. When you don't know a word, tap **Learn later**
 </p>
 
 ### 🎙 PM job interview with AI
-Practise a real PM interview: product sense, metrics, prioritisation and behavioural questions (and planning and stakeholders for project managers). Answer by text or voice. The AI scores your answer from 1 to 5, shows what was strong, what to improve, what a good answer should cover, and asks a follow-up question, like a real interviewer.
+Practise a real PM interview: product sense, metrics, prioritisation and behavioural questions (and planning and stakeholders for project managers). Answer in writing, or switch to **voice mode**: the interviewer reads the question aloud, you answer out loud like on a call (with a 2-minute timer), and you can listen to the feedback. The AI scores your answer from 1 to 5, shows what was strong, what to improve, what a good answer should cover, and asks a follow-up question, like a real interviewer.
 
 ![PM interview](docs/pm-interview.jpg)
 
@@ -172,6 +172,9 @@ Practise a real PM interview: product sense, metrics, prioritisation and behavio
   <img src="docs/stories.jpg" width="49%" alt="Product stories">
   <img src="docs/thinking.jpg" width="49%" alt="PM thinking">
 </p>
+
+### 🗺 My learning plan
+Answer 4 questions (your goal, your level, minutes a day, how many weeks) and get a **day-by-day plan** for your course: lessons, cases, trainers, mock interviews, a portfolio project and the final exam. The home page shows **today's tasks**, they tick off by themselves as you finish them, and the plan tells you if you are ahead or behind. One tap adds a weekday reminder to your calendar.
 
 ### 📈 My path
 Your level (from Intern to Head of Product), XP, solved cases, learned words and a **skill profile**: interviews, working with data, finding the cause, arguing your case, speed, prioritisation. It shows your strongest skill and the one worth improving.
@@ -230,6 +233,9 @@ The app sends anonymous events (which pages are opened, which cases are started 
 - How many people started and finished cases, answered interview questions and solved practice tasks
 - **Grades** (S, A, B, C, D) and the most popular pages
 - Feedback messages from the "Idea or problem?" button
+- **Site funnel**: visited → tried learning → finished a task or case → came back another day
+- **Retention** of new visitors on day 1 and day 7, and **weekly cohorts** (the share who return 1, 2 and 3 weeks later)
+- Which **course** people choose, how many start, finish and pass the **exam**, and which features they use (lessons, tutor, review, plan, voice interview)
 
 The main questions: *do people finish the first case,* and *do they come back for the second?*
 
