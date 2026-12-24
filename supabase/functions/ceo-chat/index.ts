@@ -293,7 +293,7 @@ kind — тип вопроса игрока. ins — ключ инсайта, е
 ${(p.insights ?? []).slice(0, 6).map((i) => "- " + String(i.key).slice(0, 30) + ": " + String(i.text).slice(0, 200)).join("\n")}`;
 
 // PM job interview practice: score one answer to one interview question against a rubric.
-const pmInterviewPrompt = (question: string, rubric: string[], en: boolean, role: string) => `Ты — опытный интервьюер, который нанимает ${({ project: "проджект-менеджеров (project managers)", marketing: "маркетологов (marketers)" } as Record<string, string>)[role] ?? "продакт-менеджеров (product managers)"}. Это учебная тренировка собеседования.
+const pmInterviewPrompt = (question: string, rubric: string[], en: boolean, role: string) => `Ты — опытный интервьюер, который нанимает ${({ project: "проджект-менеджеров (project managers)", marketing: "маркетологов (marketers)", data: "аналитиков данных (data analysts)" } as Record<string, string>)[role] ?? "продакт-менеджеров (product managers)"}. Это учебная тренировка собеседования.
 Вопрос кандидату: «${question.slice(0, 300)}»
 Что хочет услышать интервьюер (критерии):
 ${rubric.slice(0, 6).map((r) => "- " + String(r).slice(0, 200)).join("\n")}
@@ -302,6 +302,18 @@ ${rubric.slice(0, 6).map((r) => "- " + String(r).slice(0, 200)).join("\n")}
 {"score": 1-5, "covered": [номера критериев, которые кандидат раскрыл, начиная с 1], "good": "1–2 предложения: что было сильным", "improve": "1–2 предложения: что добавить или сделать иначе — конкретно", "followup": "один уточняющий вопрос, который задал бы настоящий интервьюер"}
 score: 1 — почти ничего по существу, 3 — основа есть, но не хватает структуры или конкретики, 5 — структурно, конкретно, с метриками и выводом.
 Пиши ${en ? "на английском языке (English), обращение на «you»" : "по-русски, обращение на «ты»"}. Если ответ не по теме или пустой — score 1 и мягко объясни почему.`;
+
+// Lesson tutor: explains the topic in simple words and helps the learner think, without giving ready answers.
+const tutorPrompt = (lesson: string, en: boolean, role?: string) => `Ты — Вера, доброжелательный наставник в учебной программе Become PM для будущих ${roleOf(role)[0]}. Ученик изучает материал ниже и задаёт вопросы.
+Материал (урок или задача):
+${lesson.slice(0, 3500)}
+Правила:
+- Объясняй простыми словами, коротко: до 6–8 предложений. Если помогает — дай пример из жизни или маленький расчёт.
+- Английские термины пиши в скобках.
+- Если ученик ещё не решил задачу и просит ответ, не называй готовый ответ: подскажи, как рассуждать, и задай наводящий вопрос.
+- Если вопрос не о работе, учёбе или теме курса, вежливо верни разговор к теме.
+- Не выдумывай факты о компаниях и людях. Если не уверена — скажи об этом.
+${en ? "Отвечай ТОЛЬКО на английском языке (English), обращение «you»." : "Отвечай по-русски, обращение на «ты»."}`;
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -314,7 +326,7 @@ const json = (data: unknown, status = 200) => new Response(JSON.stringify(data),
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   try {
-    const { mode, messages, caseId, lang, person, question, rubric, role, ctx } = await req.json();
+    const { mode, messages, caseId, lang, person, question, rubric, role, ctx, lesson } = await req.json();
     const en = lang === "en";
     const EN_CHAT = "\n\nВАЖНО: игрок играет на английском. Отвечай ТОЛЬКО на английском языке (English), коротко, 1–3 предложения.";
     const EN_EVAL = "\n\nВАЖНО: поле feedback напиши на английском языке (English), обращение на «you».";
@@ -328,11 +340,13 @@ Deno.serve(async (req) => {
       role: m.role === "assistant" ? "assistant" : "user",
       content: String(m.content ?? "").slice(0, 1200),
     }));
-    const evaluate = mode === "evaluate", interview = mode === "interview", pmint = mode === "pminterview";
+    const evaluate = mode === "evaluate", interview = mode === "interview", pmint = mode === "pminterview", tutor = mode === "tutor";
     const base: Record<string, unknown> = {
-      temperature: evaluate || pmint ? 0.2 : 0.7,
-      max_tokens: evaluate || pmint ? 500 : interview ? 350 : 260,
-      messages: pmint
+      temperature: evaluate || pmint ? 0.2 : tutor ? 0.5 : 0.7,
+      max_tokens: evaluate || pmint || tutor ? 500 : interview ? 350 : 260,
+      messages: tutor
+        ? [{ role: "system", content: tutorPrompt(String(lesson ?? ""), en, role) }, ...clean]
+        : pmint
         ? [{ role: "system", content: pmInterviewPrompt(String(question ?? ""), Array.isArray(rubric) ? rubric : [], en, String(role ?? "product")) }, { role: "user", content: (clean[clean.length - 1] ?? { content: "" }).content }]
         : interview
         ? [{ role: "system", content: interviewPrompt(c, person, en, role) }, ...clean]

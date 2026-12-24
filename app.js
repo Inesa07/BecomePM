@@ -46,7 +46,7 @@ const fresh = caseId => ({ diff: (() => { try { return JSON.parse(localStorage.g
 let S = fresh();
 /* Progress belongs to the account. Without an account it lives only in this browser tab (sessionStorage):
    a new visit starts clean from the course catalog. Settings (theme, language) always stay. */
-const PKEYS = ['becomepm-xp2', 'becomepm-cases', 'becomepm-words', 'becomepm-practice', 'becomepm-later', 'becomepm-wordtest', 'becomepm-mock', 'becomepm-track', 'becomepm-notify', 'becomepm-daily'];
+const PKEYS = ['becomepm-xp2', 'becomepm-cases', 'becomepm-words', 'becomepm-practice', 'becomepm-later', 'becomepm-wordtest', 'becomepm-mock', 'becomepm-track', 'becomepm-notify', 'becomepm-daily', 'becomepm-review', 'becomepm-exam', 'becomepm-docs'];
 const signedIn = () => { try { return Object.keys(localStorage).some(k => /^sb-.+-auth-token$/.test(k)); } catch (e) { return false; } };
 const pstore = () => { try { return signedIn() ? localStorage : sessionStorage; } catch (e) { return localStorage; } };
 if (!signedIn()) { try { PKEYS.forEach(k => localStorage.removeItem(k)); ['becomepm-best', 'becomepm-xp'].forEach(k => localStorage.removeItem(k)); } catch (e) {} }
@@ -1148,15 +1148,15 @@ function skillProfile() {
 /* ---------- practice: short PM tasks ---------- */
 const PRACTICE = window.BPM_PRACTICE || { prio: [], ab: [], feat: [] };
 const PCHOICE = t => t !== 'prio' && t !== 'pjprio';
-const PTYPES_ALL = [['prlessons', 'Уроки по шагам', 'от роли продакта до удержания', 'product'], ['prio', 'Что делать первым?', 'расставь задачи по порядку', 'product'], ['ab', 'Решение по A/B-тесту', 'прочитай результат и реши', 'product'], ['feat', 'Нужна ли фича?', 'делать, проверить или отказать', 'product'], ['pjlessons', 'Уроки по шагам', 'от устава проекта до Agile', 'project'], ['pjprio', 'Что делать первым?', 'порядок задач проджекта', 'project'], ['pjdec', 'Решения проджекта', 'сроки, риски, команда', 'project'], ['mklessons', 'Уроки по шагам', 'от аудитории до атрибуции', 'marketing'], ['mkchan', 'Какой канал выбрать?', 'бюджет, аудитория и цена клиента', 'marketing'], ['mkab', 'Что показал тест?', 'прочитай результат и реши', 'marketing'], ['dtlessons', 'Уроки по шагам', 'SQL, Excel и статистика', 'data'], ['dtsql', 'SQL-песочница', 'пиши запросы к настоящей базе', 'data'], ['dtsheet', 'Таблицы как в Excel', 'формулы SUM, SUMIF, MEDIAN…', 'data'], ['dtmath', 'Математика и статистика', 'проценты, медиана, выборки', 'data'], ['dtchart', 'Графики и дашборды', 'какой график выбрать и как не обмануться', 'data'], ['dtiv', 'SQL как на собеседовании', '6 задач по 5 минут', 'data'], ['dtproject', 'Проект для портфолио', 'анализ магазина от вопроса до отчёта', 'data'], ...Object.entries(window.BPM_LESSONS || {}).flatMap(([tr, ls]) => ls.map(l => [l.id, lessonLabel(l, ls) + ' · ' + l.title, l.short, tr, 'sub'])), ['words', 'Тест по словам', 'проверь, как знаешь слова', 'both']];
+const PTYPES_ALL = [['prlessons', 'Уроки по шагам', 'от роли продакта до удержания', 'product'], ['prio', 'Что делать первым?', 'расставь задачи по порядку', 'product'], ['ab', 'Решение по A/B-тесту', 'прочитай результат и реши', 'product'], ['feat', 'Нужна ли фича?', 'делать, проверить или отказать', 'product'], ['prproject', 'Проект для портфолио', 'PRD фичи: от проблемы до рисков', 'product'], ['pjlessons', 'Уроки по шагам', 'от устава проекта до Agile', 'project'], ['pjprio', 'Что делать первым?', 'порядок задач проджекта', 'project'], ['pjdec', 'Решения проджекта', 'сроки, риски, команда', 'project'], ['pjproject', 'Проект для портфолио', 'план проекта для заказчика', 'project'], ['mklessons', 'Уроки по шагам', 'от аудитории до атрибуции', 'marketing'], ['mkchan', 'Какой канал выбрать?', 'бюджет, аудитория и цена клиента', 'marketing'], ['mkab', 'Что показал тест?', 'прочитай результат и реши', 'marketing'], ['mkproject', 'Проект для портфолио', 'план кампании с бюджетом', 'marketing'], ['dtlessons', 'Уроки по шагам', 'SQL, Excel и статистика', 'data'], ['dtsql', 'SQL-песочница', 'пиши запросы к настоящей базе', 'data'], ['dtsheet', 'Таблицы как в Excel', 'формулы SUM, SUMIF, MEDIAN…', 'data'], ['dtmath', 'Математика и статистика', 'проценты, медиана, выборки', 'data'], ['dtchart', 'Графики и дашборды', 'какой график выбрать и как не обмануться', 'data'], ['dtiv', 'SQL как на собеседовании', '6 задач по 5 минут', 'data'], ['dtproject', 'Проект для портфолио', 'анализ магазина от вопроса до отчёта', 'data'], ...Object.entries(window.BPM_LESSONS || {}).flatMap(([tr, ls]) => ls.map(l => [l.id, lessonLabel(l, ls) + ' · ' + l.title, l.short, tr, 'sub'])), ['exam', 'Итоговый экзамен', '15 вопросов и сертификат', 'both'], ['words', 'Тест по словам', 'проверь, как знаешь слова', 'both']];
 const PTYPES = PTYPES_ALL;
 const ptypes = () => PTYPES_ALL.filter(x => x[3] === 'both' || x[3] === TRACK);
-const PEMO = { prio: '🧭', ab: '🧪', feat: '🤔', pjprio: '🧭', pjdec: '🗂️', mkchan: '📣', mkab: '🧪', dtsql: '🗄️', dtsheet: '📗', dtmath: '🧮', dtlessons: '🎓', prlessons: '🎓', pjlessons: '🎓', mklessons: '🎓', dtchart: '📈', dtiv: '⏱️', dtproject: '💼', words: '📖' };
-const PDESC = { prio: 'У команды всегда больше задач, чем времени. Расставь их по порядку и посмотри, как решил бы опытный продакт.', ab: 'Прочитай результаты теста и реши: запускать, не запускать или проверить ещё.', feat: 'Команда или CEO хотят новую фичу. Реши: делать, сначала проверить или отказаться.', pjprio: 'Задач больше, чем людей и времени. Расставь их так, чтобы проект успел к сроку.', pjdec: 'Сроки горят, риски растут, команда устала. Выбери лучшее решение проджекта.', mkchan: 'Есть бюджет и несколько каналов. Реши, куда вложить деньги, чтобы клиенты окупались.', mkab: 'Прочитай результаты теста рекламы, письма или цены и реши, что запускать.', dtsql: 'Пиши настоящие SQL-запросы к базе магазина: фильтры, группировки, JOIN. Запрос выполняется прямо здесь.', dtsheet: 'Пиши формулы как в Excel или Google Sheets: суммы, условия, медиана. Проверка сразу показывает ответ.', dtmath: 'Проценты, конверсия, медиана и случайность — математика, без которой аналитик ошибается.', dtlessons: 'Короткие уроки: объяснение, пример и задачи. SQL от SELECT до оконных функций, формулы Excel и основы статистики.', prlessons: '8 коротких уроков о работе продакта: проблема пользователя, метрики, гипотезы, A/B-тесты, приоритизация, юнит-экономика и удержание. В каждом — объяснение, пример из жизни и задачи.', pjlessons: '8 коротких уроков об управлении проектами: цель и границы, декомпозиция, оценка сроков, критический путь, риски, коммуникация и Agile. В каждом — объяснение, пример из жизни и задачи.', mklessons: '8 коротких уроков о маркетинге: аудитория, позиционирование, воронка, каналы, CAC и ROMI, лендинг, удержание и атрибуция. В каждом — объяснение, пример из жизни и задачи.', dtchart: 'Какой график выбрать для данных, как читать графики и как не обмануться обрезанной осью или неполным месяцем.', dtiv: 'Задачи, которые дают на собеседованиях аналитиков: второй по величине заказ, топ в каждой группе, рост месяц к месяцу. На каждую — 5 минут.', dtproject: 'Настоящий мини-проект: база магазина, 6 шагов анализа с графиками и выводы. В конце скачиваешь отчёт для GitHub и резюме.', words: 'До 10 вопросов по словарю. Ошибки можно отправить в «Учить позже».' };
+const PEMO = { prio: '🧭', ab: '🧪', feat: '🤔', pjprio: '🧭', pjdec: '🗂️', mkchan: '📣', mkab: '🧪', dtsql: '🗄️', dtsheet: '📗', dtmath: '🧮', dtlessons: '🎓', prlessons: '🎓', pjlessons: '🎓', mklessons: '🎓', dtchart: '📈', dtiv: '⏱️', dtproject: '💼', words: '📖', exam: '🏅', prproject: '💼', pjproject: '💼', mkproject: '💼' };
+const PDESC = { prproject: 'Напиши настоящий документ требований (PRD) по шагам: проблема, цель и метрики, гипотеза, решение, план A/B-теста и риски. В конце скачаешь документ для GitHub и резюме.', pjproject: 'Составь план проекта по шагам: цель, границы, вехи и сроки, риски, роли (RACI) и коммуникация. В конце скачаешь документ для портфолио.', mkproject: 'Составь план кампании по шагам: аудитория, позиционирование, бюджет по каналам с расчётом ROMI, оффер и план измерения. В конце скачаешь документ для портфолио.', exam: '15 вопросов по всему курсу без подсказок. Наберёшь 80% и больше — получишь именной сертификат, который можно скачать и добавить в LinkedIn.', prio: 'У команды всегда больше задач, чем времени. Расставь их по порядку и посмотри, как решил бы опытный продакт.', ab: 'Прочитай результаты теста и реши: запускать, не запускать или проверить ещё.', feat: 'Команда или CEO хотят новую фичу. Реши: делать, сначала проверить или отказаться.', pjprio: 'Задач больше, чем людей и времени. Расставь их так, чтобы проект успел к сроку.', pjdec: 'Сроки горят, риски растут, команда устала. Выбери лучшее решение проджекта.', mkchan: 'Есть бюджет и несколько каналов. Реши, куда вложить деньги, чтобы клиенты окупались.', mkab: 'Прочитай результаты теста рекламы, письма или цены и реши, что запускать.', dtsql: 'Пиши настоящие SQL-запросы к базе магазина: фильтры, группировки, JOIN. Запрос выполняется прямо здесь.', dtsheet: 'Пиши формулы как в Excel или Google Sheets: суммы, условия, медиана. Проверка сразу показывает ответ.', dtmath: 'Проценты, конверсия, медиана и случайность — математика, без которой аналитик ошибается.', dtlessons: 'Короткие уроки: объяснение, пример и задачи. SQL от SELECT до оконных функций, формулы Excel и основы статистики.', prlessons: '8 коротких уроков о работе продакта: проблема пользователя, метрики, гипотезы, A/B-тесты, приоритизация, юнит-экономика и удержание. В каждом — объяснение, пример из жизни и задачи.', pjlessons: '8 коротких уроков об управлении проектами: цель и границы, декомпозиция, оценка сроков, критический путь, риски, коммуникация и Agile. В каждом — объяснение, пример из жизни и задачи.', mklessons: '8 коротких уроков о маркетинге: аудитория, позиционирование, воронка, каналы, CAC и ROMI, лендинг, удержание и атрибуция. В каждом — объяснение, пример из жизни и задачи.', dtchart: 'Какой график выбрать для данных, как читать графики и как не обмануться обрезанной осью или неполным месяцем.', dtiv: 'Задачи, которые дают на собеседованиях аналитиков: второй по величине заказ, топ в каждой группе, рост месяц к месяцу. На каждую — 5 минут.', dtproject: 'Настоящий мини-проект: база магазина, 6 шагов анализа с графиками и выводы. В конце скачиваешь отчёт для GitHub и резюме.', words: 'До 10 вопросов по словарю. Ошибки можно отправить в «Учить позже».' };
 const PTINT = ['95,211,163', '245,155,194', '143,184,255', '255,215,138', '197,178,255', '159,227,242'];
 function practiceBoard() {
-  const types = ptypes().filter(x => !x[4]), wt = store.get('becomepm-wordtest', null);
-  const stat = k => { if (LTYPES.includes(k)) return { all: LES().length, done: LES().filter(l => { const z = lessonStat(l); return z.n && z.d === z.n; }).length }; const all = PRACTICE[k] || []; return { all: all.length, done: all.filter((_, i) => PRAC[k + i] != null).length }; };
+  const types = ptypes().filter(x => !x[4]), wt = store.get('becomepm-wordtest', null), revB = revBanner();
+  const stat = k => { if (k === 'exam') { const e = (store.get('becomepm-exam', {}) || {})[TRACK]; return { all: 1, done: e && e.passed ? 1 : 0 }; } if (LTYPES.includes(k)) return { all: LES().length, done: LES().filter(l => { const z = lessonStat(l); return z.n && z.d === z.n; }).length }; const all = PRACTICE[k] || []; return { all: all.length, done: all.filter((_, i) => PRAC[k + i] != null).length }; };
   const tasks = types.filter(x => x[0] !== 'words');
   const main = tasks.find(x => { const z = stat(x[0]); return z.done > 0 && z.done < z.all; }) || tasks.find(x => stat(x[0]).done < stat(x[0]).all) || tasks[0];
   const rest = types.filter(x => x !== main);
@@ -1167,7 +1167,7 @@ function practiceBoard() {
   const tile = (x, i, cls) => `<button class="card btile ${cls}" style="${tint(i + 1)}" data-pgo="${x[0]}"><span class="bemo" aria-hidden="true">${PEMO[x[0]] || '🧩'}</span><b class="serif">${x[1]}</b><span class="bsub">${x[2]}</span><span class="bprog">${x[0] === 'words' ? `<span><span>${WORDS().length} слов</span>${wt ? ` · <span>лучший результат ${wt.best} из ${wt.total}</span>` : ''}</span>` : dots(x[0])}</span></button>`;
   return `<div class="pagein">
     <div class="bhd"><span class="label">${TT({ product:'Тренажёр продакта', project:'Тренажёр проджекта', marketing:'Тренажёр маркетолога', data:'Тренажёр аналитика' })}</span><h1 class="serif hbig"><span>Короткие задачи,</span> <i class="holo">большие решения</i></h1><p class="lead">Каждая задача — пара минут и одно решение из настоящей работы. Выбери, что тренировать сегодня.</p>${all ? `<span class="bstat">✓ <span>Решено задач:</span> ${all}</span>` : ''}</div>
-    <div class="bento n${rest.length}">
+    ${revB}<div class="bento n${rest.length}">
       <div class="card btile big" style="${tint(0)}"><span class="bemo" aria-hidden="true">${PEMO[main[0]] || '🧩'}</span><span class="label">${mz.done ? 'Продолжить' : 'Начни отсюда'}</span><b class="serif">${main[1]}</b><span class="bsub">${PDESC[main[0]] || main[2]}</span><span class="bprog">${dots(main[0])}</span>
         <div class="bacts">${mi >= 0 ? `<button class="btn" data-pgo="${main[0]}" data-pgi="${mi}">${mz.done ? 'Следующая задача →' : 'Первая задача →'}</button>` : ''}<button class="line-btn" data-pgo="${main[0]}">${LTYPES.includes(main[0]) ? 'Все уроки' : 'Все задачи'}</button></div></div>
       ${rest.map((x, i) => tile(x, i, rest.length === 3 && i === 2 ? 'wide' : rest.length < 3 ? 'wide' : '')).join('')}
@@ -1178,6 +1178,8 @@ function practiceTask() { return S.pi == null ? null : (PRACTICE[S.pt] || [])[S.
 function practice() {
   if (!S.pt || !ptypes().some(x => x[0] === S.pt)) S.pt = ptypes()[0][0];
   const t = practiceTask();
+  if (S.pt === 'exam' && S.popen) return examView();
+  if (S.rev && (S.rev.k >= S.rev.list.length || (REV[S.rev.list[S.rev.k]] || {}).w)) return revView();
   if (!t && !S.popen) return practiceBoard();
   if (!t && LTYPES.includes(S.pt)) return lessonsPage();
   if (!t && lessonOf(S.pt)) return lessonPage(lessonOf(S.pt));
@@ -1186,7 +1188,7 @@ function practice() {
     return `<div class="pagein">
       <div style="margin-bottom:14px"><button class="navlink" data-pboard style="padding:0;min-height:0;color:var(--mute)">← <span>Все тренажёры</span></button></div>
       <div class="ptop"><span class="pemo" aria-hidden="true">${PEMO[S.pt] || '🧩'}</span><div><span class="label"><span>Тренажёр</span> · <span>${S.pt === 'words' ? WORDS().length + ' слов' : list.length + ' задачи'}</span></span><h1 class="serif hbig">${tp[1]}</h1><p class="lead" style="margin:6px 0 0">${PDESC[S.pt] || tp[2]}</p></div></div>
-      ${S.pt === 'dtproject' ? projectIntro() : ''}
+      ${S.pt === 'dtproject' ? projectIntro() : DOCMETA[S.pt] ? docIntro() : ''}
       ${S.pt === 'words' ? quiz() : `<div class="plist2">${list.map((x, i) => { const r = PRAC[S.pt + i], nx = r == null && list.findIndex((_, j) => PRAC[S.pt + j] == null) === i; return `<button class="card ptask2 ${nx ? 'nx' : ''}" data-ptask="${i}"><span class="ptx"><span class="label"><span>Задача</span> ${i + 1}</span><b class="serif">${x.title}</b><small>${x.ctx}</small></span>${r == null ? `<span class="${nx ? 'btn' : 'line-btn'}">Решить${nx ? ' →' : ''}</span>` : `<span class="pok ${r >= 1 ? '' : 'mid'}">${r >= 1 ? '✓ Решено верно' : '✓ Решено'}</span>`}</button>`; }).join('')}</div>`}
     </div>`;
   }
@@ -1204,7 +1206,8 @@ function practice() {
   const table = t.table ? `<div class="ptable"><table><thead><tr>${t.table.head.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${t.table.rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : '';
   const facts = (t.facts && t.facts.length ? `<ul class="pfacts">${t.facts.map(f => `<li>${f}</li>`).join('')}</ul>` : '') + (t.chart && !t.kind ? miniChart(t.chart) : '');
   let body = '';
-  if (t.kind === 'report') body = reportBody(t);
+  if (['doc', 'budget', 'docreport'].includes(t.kind)) body = docBody(t);
+  else if (t.kind === 'report') body = reportBody(t);
   else if (t.kind) body = labBody(t);
   else if (!PCHOICE(S.pt)) {
     const ord = S.pord || [];
@@ -1228,14 +1231,15 @@ function practice() {
   const next = S.pi + 1 < list.length;
   return `<div class="pagein ptaskview">
     <div style="margin-bottom:14px"><button class="navlink" data-pback style="padding:0;min-height:0;color:var(--mute)">← Все задачи</button></div>
-    <span class="label" style="color:var(--amber)"><span>${typeName}</span> · <span>задача ${S.pi + 1} из ${list.length}</span></span>
+    <span class="label" style="color:var(--amber)">${S.rev ? `🔁 <span>Повторение</span> · ${S.rev.k + 1} <span>из</span> ${S.rev.list.length} · <span>${typeName}</span>` : `<span>${typeName}</span> · <span>задача ${S.pi + 1} из ${list.length}</span>`}</span>
     <h1 class="serif pageh" style="margin-top:8px">${t.title}</h1>
     <div class="card" style="padding:24px;display:flex;flex-direction:column;gap:16px;max-width:820px">
       <p style="margin:0;line-height:1.7">${t.ctx}</p>${table}${facts}
       ${body}
       ${S.pdone ? `<div class="plesson"><span class="label">Главный вывод</span><p style="margin:0;line-height:1.65">${t.lesson}</p></div>
-      <div style="display:flex;gap:10px;flex-wrap:wrap">${next ? '<button class="btn" data-pnext>Следующая задача →</button>' : nextLes ? `<button class="btn" data-pgo="${nextLes.id}">Следующий урок →</button>` : les ? `<button class="btn" data-pgo="${LTYPE[TRACK]}">Все уроки</button>` : '<button class="btn" data-pback>Все задачи</button>'}<button class="line-btn" data-pretry>Решить заново</button></div>` : ''}
+      <div style="display:flex;gap:10px;flex-wrap:wrap">${S.rev ? `<button class="btn" data-rnext>${S.rev.k + 1 < S.rev.list.length ? 'Дальше →' : 'Завершить повторение'}</button>` : next ? '<button class="btn" data-pnext>Следующая задача →</button>' : nextLes ? `<button class="btn" data-pgo="${nextLes.id}">Следующий урок →</button>` : les ? `<button class="btn" data-pgo="${LTYPE[TRACK]}">Все уроки</button>` : '<button class="btn" data-pback>Все задачи</button>'}${S.rev ? '' : '<button class="line-btn" data-pretry>Решить заново</button>'}</div>` : ''}
     </div>
+    ${t.kind === 'report' ? '' : tutorBox()}
   </div>`;
 }
 /* ---------- data lab: SQL, spreadsheet and number tasks ---------- */
@@ -1289,6 +1293,7 @@ function lessonPage(l) {
       ${l.theory.map(p => `<p>${p}</p>`).join('')}
       ${example}
     </div>
+    ${tutorBox()}
     <h2 class="serif" style="font-weight:500;margin:28px 0 12px">Задачи урока</h2>
     <div class="plist2">${list.map((x, k) => { const r = PRAC[l.id + k], nx = r == null && list.findIndex((_, j) => PRAC[l.id + j] == null) === k; return `<button class="card ptask2 ${nx ? 'nx' : ''}" data-ptask="${k}"><span class="ptx"><span class="label"><span>Задача</span> ${k + 1}</span><b class="serif">${x.title}</b><small>${x.ask || x.ctx}</small></span>${r == null ? `<span class="${nx ? 'btn' : 'line-btn'}">Решить${nx ? ' →' : ''}</span>` : `<span class="pok ${r >= 1 ? '' : 'mid'}">${r >= 1 ? '✓ Решено верно' : '✓ Решено'}</span>`}</button>`; }).join('')}</div>
     ${z.d === z.n && nextL ? `<div style="margin-top:20px"><button class="btn" data-pgo="${nextL.id}">Следующий урок →</button></div>` : ''}
@@ -1393,11 +1398,251 @@ function labCheck() {
   if (ok && S.pt === 'dtproject') { const pq = store.get('becomepm-dtproj', {}); pq[S.pi] = L.q; store.set('becomepm-dtproj', pq); }
   if (ok) practiceFinish(L.tries || (t.time && (L.tEnd - L.t0) / 1000 > t.time) ? 0.6 : 1); else L.tries++;
 }
+/* ---------- portfolio projects: PRD, project plan, campaign plan ---------- */
+const DOCMETA = window.BPM_DOCMETA || {};
+const DOC_FILE = { prproject: 'prd-korzinka', pjproject: 'project-plan-health-plus', mkproject: 'campaign-plan-pulse' };
+const docMine = () => (store.get('becomepm-docs', {}) || {})[S.pt] || {};
+function docIntro() { const m = DOCMETA[S.pt]; return `<div class="card pjintro"><div class="person">${av('mentor', 40, 'happy')}<p><b>${m.doc}</b><br>${m.intro}</p></div><p class="pjdata">Заполняй шаги по порядку. После каждого шага увидишь, как написал бы опытный специалист. В конце скачаешь готовый документ.</p></div>`; }
+const fmtEur = n => Math.round(n).toLocaleString('ru-RU').replace(/\u00a0/g, ' ') + ' €';
+function budgetSum(t, mine) {
+  const spent = t.channels.reduce((a, c) => a + (+mine['b_' + c.id] || 0), 0), cust = t.channels.reduce((a, c) => a + Math.floor((+mine['b_' + c.id] || 0) / c.cac), 0), profit = cust * t.ltv, romi = spent ? Math.round((profit - spent) / spent * 100) : 0;
+  return `<span class="${spent === t.total ? 'ok' : 'off'}"><span>Распределено:</span> <b data-notr>${fmtEur(spent)}</b> <span>из</span> <b data-notr>${fmtEur(t.total)}</b></span><span><span>Клиентов:</span> <b data-notr>${cust}</b></span><span><span>Средний CAC:</span> <b data-notr>${cust ? fmtEur(spent / cust) : '—'}</b></span><span>ROMI: <b data-notr>${spent ? romi + '%' : '—'}</b></span>`;
+}
+function budgetBox(t, mine) {
+  return `<div class="ptable bud"><table><thead><tr><th>Канал</th><th>CAC</th><th>Предел</th><th>Бюджет, €</th></tr></thead><tbody>${t.channels.map(c => `<tr><td>${c.name}</td><td data-notr>${fmtEur(c.cac)}</td><td data-notr>${fmtEur(c.max)}</td><td><input id="bd_${c.id}" class="bdin" type="number" min="0" step="100" inputmode="numeric" value="${mine['b_' + c.id] || ''}" placeholder="0"></td></tr>`).join('')}</tbody></table></div><div class="bsum" id="bsum">${budgetSum(t, mine)}</div>`;
+}
+function docSave() {
+  const t = PRACTICE[S.pt][S.pi], D = store.get('becomepm-docs', {}), mine = D[S.pt] = D[S.pt] || {};
+  t.fields.forEach(f => { const el = document.getElementById('df_' + f.k); if (el) mine[f.k] = el.value; });
+  if (t.kind === 'budget') {
+    t.channels.forEach(c => { const el = document.getElementById('bd_' + c.id); if (el) mine['b_' + c.id] = Math.max(0, Math.round(+el.value || 0)); });
+    const spent = t.channels.reduce((a, c) => a + (mine['b_' + c.id] || 0), 0), over = t.channels.find(c => (mine['b_' + c.id] || 0) > c.max);
+    if (over) { store.set('becomepm-docs', D); S.derr = 'Канал «' + over.name + '»: не больше ' + fmtEur(over.max) + '.'; return; }
+    if (spent !== t.total) { store.set('becomepm-docs', D); S.derr = 'Сумма должна быть ровно ' + fmtEur(t.total) + '. Сейчас: ' + fmtEur(spent) + '.'; return; }
+  }
+  store.set('becomepm-docs', D);
+  if (t.fields.some(f => (mine[f.k] || '').trim().length < 15)) { S.derr = 'Заполни все поля — хотя бы одно-два предложения.'; return; }
+  S.derr = null; practiceFinish(1);
+}
+function docBody(t) {
+  if (t.kind === 'docreport') return docReport(t);
+  const mine = docMine(), done = S.pdone || PRAC[S.pt + S.pi] != null, hint = S.dhint === S.pt + S.pi;
+  const flds = t.fields.map(f => `<label class="lrep"><span class="label">${f.label}</span><textarea id="df_${f.k}" rows="4" placeholder="${esc(f.ph)}" data-notr>${esc(mine[f.k] || '')}</textarea></label>`).join('');
+  return `<div class="lask"><span class="label">Задание</span><p>${t.ask}</p></div>${t.kind === 'budget' ? budgetBox(t, mine) : ''}${hint ? `<div class="lhint">💡 <span>${t.hint}</span></div>` : ''}${flds}
+    ${S.derr ? `<div class="lerr">⚠️ <span>${S.derr}</span></div>` : ''}
+    <div class="lbtns"><button class="btn" data-dsave>${done ? 'Сохранить изменения' : 'Сохранить шаг'}</button>${hint ? '' : '<button class="line-btn" data-dhint>💡 <span>Подсказка</span></button>'}</div>
+    ${done ? `<div class="lsol"><span class="label">Как написал бы опытный специалист</span><p style="margin:0;line-height:1.7">${t.example}</p></div>` : ''}`;
+}
+function docSections() {
+  const mine = docMine();
+  return (PRACTICE[S.pt] || []).filter(t => t.kind === 'doc' || t.kind === 'budget').map(t => ({ t, rows: t.fields.map(f => [f.label, (mine[f.k] || '').trim()]), bud: t.kind === 'budget' ? t.channels.map(c => [c.name, mine['b_' + c.id] || 0, c.cac]) : null }));
+}
+function docReport(t) {
+  const sec = docSections(), filled = sec.filter(x => x.rows.every(r => r[1])).length, done = S.pdone || PRAC[S.pt + S.pi] != null;
+  return `<div class="lask"><span class="label">Задание</span><p>${t.ask}</p></div>
+    <p class="pjdata"><span>Заполнено шагов:</span> ${filled} <span>из</span> ${sec.length}</p>
+    <div class="docprev"><h2 class="serif">${DOCMETA[S.pt].doc}</h2>${sec.map(x => `<h3>${x.t.title}</h3>${x.bud ? `<p data-notr>${x.bud.filter(b => b[1]).map(b => `${esc(b[0])}: ${fmtEur(b[1])}`).join(' · ') || '—'}</p>` : ''}${x.rows.map(r => `<p><b>${r[0]}:</b> <span data-notr>${r[1] ? esc(r[1]) : '—'}</span></p>`).join('')}`).join('')}</div>
+    <div class="lbtns">${done ? '' : '<button class="btn" data-drep>Готово</button>'}<button class="${done ? 'btn' : 'line-btn'}" data-dmd>⬇ <span>Скачать документ (Markdown)</span></button></div>
+    ${done ? '<p class="pjdata">Положи файл в репозиторий на GitHub как README.md — получится проект для портфолио.</p>' : ''}`;
+}
+function docDownload() {
+  const en = LANG === 'en', tr = x => en ? (trText(String(x), true) || String(x)) : String(x), m = DOCMETA[S.pt], sec = docSections();
+  let md = `# ${tr(m.doc)}\n\n${tr(m.ctx || m.intro)}\n`;
+  sec.forEach(x => {
+    md += `\n## ${tr(x.t.title)}\n`;
+    if (x.bud) { const spent = x.bud.reduce((a, b) => a + b[1], 0), cust = x.bud.reduce((a, b) => a + Math.floor(b[1] / b[2]), 0), profit = cust * x.t.ltv; md += `\n| ${en ? 'Channel' : 'Канал'} | ${en ? 'Budget, €' : 'Бюджет, €'} | CAC, € | ${en ? 'Customers' : 'Клиентов'} |\n| --- | --- | --- | --- |\n` + x.bud.map(b => `| ${tr(b[0])} | ${b[1]} | ${b[2]} | ${Math.floor(b[1] / b[2])} |`).join('\n') + `\n\n${en ? 'Total' : 'Итого'}: ${spent} € · ${en ? 'customers' : 'клиентов'}: ${cust} · ROMI: ${spent ? Math.round((profit - spent) / spent * 100) : 0}%\n`; }
+    x.rows.forEach(r => { md += `\n**${tr(r[0])}:** ${r[1] || '—'}\n`; });
+  });
+  md += `\n---\n_${en ? 'Made in Become PM' : 'Сделано в Become PM'}: https://inesa07.github.io/BecomePM/_\n`;
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([md], { type: 'text/markdown' })); a.download = DOC_FILE[S.pt] + '.md'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  track('doc_download', null, { pt: S.pt });
+}
+/* ---------- final exam and certificate ---------- */
+const EXAM_N = 15, EXAM_PASS = 0.8;
+const CERT_COURSE = { product: ['Продакт-менеджмент', 'Product Management'], project: ['Управление проектами', 'Project Management'], marketing: ['Маркетинг', 'Marketing'], data: ['Аналитика данных', 'Data Analytics'] };
+function examPool() {
+  const out = [];
+  ptypes().forEach(([k]) => { if (k === 'words' || k === 'exam' || LTYPES.includes(k)) return; (PRACTICE[k] || []).forEach((t, i) => { if ((!t.kind && t.opts && t.right) || t.kind === 'num') out.push({ pt: k, pi: i }); }); });
+  return out;
+}
+function examStart() { const list = shuffle(examPool()).slice(0, EXAM_N).map(x => { const t = PRACTICE[x.pt][x.pi]; return { ...x, order: t.opts ? shuffle(t.opts.map(o => o.id)) : null }; }); S.exam = { list, k: 0, ans: {} }; track('exam_start', null, { track: TRACK }); }
+const examTask = q => PRACTICE[q.pt][q.pi];
+const examRight = (q, a) => { const t = examTask(q); if (t.kind === 'num') { const v = parseFloat(String(a).replace(',', '.').replace(/[^\d.\-]/g, '')); return !isNaN(v) && Math.abs(v - t.answer) <= (t.tol ?? 0.1) + 1e-9; } return a === t.right; };
+function examAnswer(a) {
+  const X = S.exam; X.ans[X.k] = a; X.k++;
+  if (X.k >= X.list.length) {
+    const right = X.list.filter((q, i) => examRight(q, X.ans[i])).length, score = right / X.list.length, passed = score >= EXAM_PASS;
+    X.right = right; X.score = score; X.passed = passed;
+    X.list.forEach((q, i) => { if (!examRight(q, X.ans[i])) revAdd('t:' + q.pt + ':' + q.pi, { pt: q.pt, pi: q.pi }); });
+    const E = store.get('becomepm-exam', {}), prev = E[TRACK] || {}, nx = { ...prev, best: Math.max(score, prev.best || 0), name: prev.name || (user && user.name) || '' };
+    if (passed && !prev.passed) Object.assign(nx, { passed: true, score, date: new Date().toISOString().slice(0, 10), id: 'BPM-' + TRACK.slice(0, 2).toUpperCase() + '-' + Date.now().toString(36).toUpperCase().slice(-6) });
+    else if (passed && score > (prev.score || 0)) nx.score = score;
+    E[TRACK] = nx; store.set('becomepm-exam', E);
+    if (passed) XP += 50; persist(); saveProgress(); track('exam_finish', null, { track: TRACK, score: Math.round(score * 100) });
+  }
+}
+function certMine() { const e = (store.get('becomepm-exam', {}) || {})[TRACK] || {}; return { n: e.name || '', c: TRACK, s: Math.round((e.score || e.best || 0) * 100), d: e.date || new Date().toISOString().slice(0, 10), i: e.id || '' }; }
+const b64u = str => btoa(unescape(encodeURIComponent(str))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+function certDecode(x) { try { const j = JSON.parse(decodeURIComponent(escape(atob(x.replace(/-/g, '+').replace(/_/g, '/'))))); if (!j || !CERT_COURSE[j.c] || typeof j.n !== 'string') return null; return { n: j.n.slice(0, 60), c: j.c, s: Math.max(0, Math.min(100, +j.s || 0)), d: String(j.d || '').slice(0, 10), i: String(j.i || '').slice(0, 20) }; } catch (e) { return null; } }
+const certUrl = p => location.origin + location.pathname + '#cert=' + b64u(JSON.stringify(p));
+const fmtDate = d => { const [y, m, dd] = String(d).split('-').map(Number); if (!y) return d; const MR = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'], ME = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']; return LANG === 'en' ? `${ME[m - 1]} ${dd}, ${y}` : `${dd} ${MR[m - 1]} ${y}`; };
+function certCard(p) {
+  const course = CERT_COURSE[p.c][LANG === 'en' ? 1 : 0];
+  return `<div class="certcard"><div class="certin">
+    <span class="certbrand">Become PM</span>
+    <span class="certkind">Сертификат</span>
+    <span class="certsub">Настоящим подтверждается, что</span>
+    <span class="certname" data-notr>${esc(p.n || '—')}</span>
+    <span class="certsub">успешно сдал(а) итоговый экзамен курса</span>
+    <span class="certcourse" data-notr>${course}</span>
+    <div class="certmeta"><span><span>Результат</span><b data-notr>${p.s}%</b></span><span><span>Дата</span><b data-notr>${fmtDate(p.d)}</b></span><span><span>Номер</span><b data-notr>${esc(p.i || '—')}</b></span></div>
+  </div></div>`;
+}
+function certPublic() {
+  const p = S.certPub;
+  if (!p) return `<div class="pagein"><h1 class="serif pageh">Сертификат не найден</h1><button class="btn" data-go="home">На главную</button></div>`;
+  return `<div class="pagein certpage">${certCard(p)}<p class="certnote">Учебный сертификат программы Become PM: человек прошёл курс и сдал итоговый экзамен с результатом не ниже 80%.</p><div class="lbtns"><button class="btn" data-go="home">Попробовать Become PM</button></div></div>`;
+}
+async function certDownload(p) {
+  try { await document.fonts.ready; } catch (e) {}
+  const W = 2000, H = 1414, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
+  const en = LANG === 'en', course = CERT_COURSE[p.c][en ? 1 : 0];
+  g.fillStyle = '#FBF6EC'; g.fillRect(0, 0, W, H);
+  g.strokeStyle = '#C98A4B'; g.lineWidth = 6; g.strokeRect(60, 60, W - 120, H - 120); g.lineWidth = 2; g.strokeRect(84, 84, W - 168, H - 168);
+  g.textAlign = 'center'; g.fillStyle = '#2B2238';
+  g.font = 'italic 500 56px "Playfair Display", Georgia, serif'; g.fillText('Become PM', W / 2, 230);
+  g.font = '600 30px Manrope, Inter, sans-serif'; g.fillStyle = '#C98A4B'; g.fillText((en ? 'CERTIFICATE OF COMPLETION' : 'СЕРТИФИКАТ').split('').join(String.fromCharCode(8202)), W / 2, 310);
+  g.fillStyle = '#5C5547'; g.font = '400 34px Lora, Georgia, serif'; g.fillText(en ? 'This certifies that' : 'Настоящим подтверждается, что', W / 2, 450);
+  g.fillStyle = '#2B2238'; let fs = 104; g.font = `500 ${fs}px "Playfair Display", Georgia, serif`; while (g.measureText(p.n || '—').width > W - 400 && fs > 50) { fs -= 4; g.font = `500 ${fs}px "Playfair Display", Georgia, serif`; } g.fillText(p.n || '—', W / 2, 590);
+  g.strokeStyle = '#C98A4B'; g.lineWidth = 2; g.beginPath(); g.moveTo(W / 2 - 420, 630); g.lineTo(W / 2 + 420, 630); g.stroke();
+  g.fillStyle = '#5C5547'; g.font = '400 34px Lora, Georgia, serif'; g.fillText(en ? 'has successfully passed the final exam of the course' : 'успешно сдал(а) итоговый экзамен курса', W / 2, 720);
+  g.fillStyle = '#2B2238'; g.font = '600 72px Lora, Georgia, serif'; g.fillText(course, W / 2, 830);
+  const cols = [[en ? 'Score' : 'Результат', p.s + '%'], [en ? 'Date' : 'Дата', fmtDate(p.d)], [en ? 'Certificate ID' : 'Номер', p.i || '—']];
+  cols.forEach(([a, v], i) => { const x = W / 2 + (i - 1) * 520; g.fillStyle = '#8A8070'; g.font = '600 24px Manrope, Inter, sans-serif'; g.fillText(a.toUpperCase(), x, 1010); g.fillStyle = '#2B2238'; g.font = '500 40px Lora, Georgia, serif'; g.fillText(v, x, 1070); });
+  g.fillStyle = '#8A8070'; g.font = '400 24px Manrope, Inter, sans-serif'; g.fillText('inesa07.github.io/BecomePM', W / 2, 1250);
+  cv.toBlob(bl => { const a = document.createElement('a'); a.href = URL.createObjectURL(bl); a.download = 'become-pm-certificate.png'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); }, 'image/png');
+  track('cert_download', null, { track: p.c });
+}
+function examView() {
+  const X = S.exam, E = (store.get('becomepm-exam', {}) || {})[TRACK] || null, course = CERT_COURSE[TRACK][LANG === 'en' ? 1 : 0], back = `<div style="margin-bottom:14px"><button class="navlink" data-pboard style="padding:0;min-height:0;color:var(--mute)">← <span>Все тренажёры</span></button></div>`;
+  if (X && X.cert || (!X && false)) {
+    const p = certMine(), li = `https://www.linkedin.com/profile/add?startTask=CERTIFICATION_NAME&name=${encodeURIComponent('Become PM — ' + CERT_COURSE[TRACK][1])}&organizationName=${encodeURIComponent('Become PM')}&issueYear=${p.d.slice(0, 4)}&issueMonth=${+p.d.slice(5, 7)}&certUrl=${encodeURIComponent(certUrl(p))}&certId=${encodeURIComponent(p.i)}`;
+    return `<div class="pagein">${back}<h1 class="serif pageh">Твой сертификат</h1>
+      <label class="lrep" style="max-width:520px;margin-bottom:16px"><span class="label">Имя на сертификате</span><input id="certname" class="certinput" value="${esc(p.n)}" placeholder="Имя и фамилия" maxlength="60"></label>
+      ${certCard(p)}
+      <div class="lbtns" style="margin-top:18px"><button class="btn" data-cdown ${p.n ? '' : 'disabled'}>⬇ <span>Скачать PNG</span></button><a class="line-btn" href="${li}" target="_blank" rel="noopener">in <span>Добавить в LinkedIn</span></a><button class="line-btn" data-ccopy>🔗 <span>${S.ccopied ? 'Ссылка скопирована' : 'Скопировать ссылку'}</span></button></div>
+      ${p.n ? '' : '<p class="certnote certhint">Впиши имя — так оно появится на сертификате.</p>'}
+    </div>`;
+  }
+  if (!X) {
+    return `<div class="pagein">${back}
+      <div class="ptop"><span class="pemo" aria-hidden="true">🏅</span><div><span class="label"><span>Итоговый экзамен</span> · <span data-notr>${course}</span></span><h1 class="serif hbig">Проверь себя по всему курсу</h1><p class="lead" style="margin:6px 0 0">${PDESC.exam}</p></div></div>
+      <div class="card examintro"><ul><li><span>Вопросов:</span> ${Math.min(EXAM_N, examPool().length)}</li><li>Подсказок и разборов во время экзамена нет — ответы покажем в конце.</li><li><span>Проходной балл:</span> 80%</li><li>Ошибки попадут в повторение, чтобы ты могла к ним вернуться.</li></ul>
+      ${E ? `<p class="pjdata"><span>Лучший результат:</span> ${Math.round((E.best || 0) * 100)}%${E.passed ? ' · <span>Сертификат получен</span> ✓' : ''}</p>` : ''}
+      <div class="lbtns"><button class="btn" data-xstart>${E ? 'Сдать ещё раз' : 'Начать экзамен'}</button>${E && E.passed ? '<button class="line-btn" data-xcert>🏅 <span>Мой сертификат</span></button>' : ''}</div></div>
+    </div>`;
+  }
+  if (X.k < X.list.length) {
+    const q = X.list[X.k], t = examTask(q), n = X.list.length;
+    const table = t.table ? labTable(t.table.head, t.table.rows, 20) : '', facts = (t.facts && t.facts.length ? `<ul class="pfacts">${t.facts.map(f => `<li>${f}</li>`).join('')}</ul>` : '') + (t.chart ? miniChart(t.chart) : '');
+    const ans = t.kind === 'num' ? `<p style="margin:0;font-weight:500">${t.ask}</p><div class="lform"><input id="xnum" inputmode="decimal" autocomplete="off" placeholder="Ответ">${t.unit ? `<span class="lunit">${t.unit}</span>` : ''}<button class="btn" data-xnum>Ответить</button></div>` : `<div class="xopts">${q.order.map(id => `<button class="card xopt" data-xopt="${id}">${t.opts.find(o => o.id === id).t}</button>`).join('')}</div>`;
+    return `<div class="pagein"><div style="margin-bottom:14px"><button class="navlink" data-xquit style="padding:0;min-height:0;color:var(--mute)">← <span>Прервать экзамен</span></button></div>
+      <span class="label" style="color:var(--amber)">🏅 <span>Экзамен</span> · <span>вопрос</span> ${X.k + 1} <span>из</span> ${n}</span>
+      <div class="bar" style="height:4px;margin:10px 0 14px;max-width:820px"><i style="width:${X.k / n * 100}%"></i></div>
+      <h1 class="serif pageh" style="margin-top:4px">${t.title}</h1>
+      <div class="card" style="padding:24px;display:flex;flex-direction:column;gap:16px;max-width:820px"><p style="margin:0;line-height:1.7">${t.ctx}</p>${table}${facts}${ans}</div></div>`;
+  }
+  const pct = Math.round(X.score * 100), wrong = X.list.map((q, i) => ({ q, i })).filter(({ q, i }) => !examRight(q, X.ans[i]));
+  return `<div class="pagein">${back}
+    <div class="card examres ${X.passed ? 'ok' : ''}"><span class="revemo" aria-hidden="true">${X.passed ? '🏅' : '📚'}</span><h1 class="serif pageh" style="margin:0">${X.passed ? 'Экзамен сдан!' : 'Пока не хватило'}</h1>
+      <p style="margin:0;font-size:18px"><span>Верных ответов:</span> <b>${X.right}</b> <span>из</span> ${X.list.length} · <b>${pct}%</b></p>
+      <p style="margin:0;color:var(--soft);line-height:1.6">${X.passed ? 'Поздравляем! Сертификат готов — впиши имя, скачай его и добавь в LinkedIn.' : 'Нужно 80%. Ошибки уже добавлены в повторение — разбери их и попробуй снова.'}</p>
+      <div class="lbtns">${X.passed ? '<button class="btn" data-xcert>🏅 <span>Получить сертификат</span></button>' : '<button class="btn" data-xstart>Попробовать снова</button>'}${wrong.length ? '<button class="line-btn" data-xreview>🔁 <span>Разобрать ошибки</span></button>' : ''}</div></div>
+    ${wrong.length ? `<h2 class="serif" style="font-weight:500;margin:26px 0 12px">Где были ошибки</h2><div class="plist2">${wrong.map(({ q }) => { const t = examTask(q); return `<div class="card ptask2"><span class="ptx"><b class="serif">${t.title}</b><small>${t.kind === 'num' ? `<span>Правильный ответ:</span> ${String(t.answer).replace('.', ',')} ${t.unit || ''}` : `<span>Правильный ответ:</span> ${t.opts.find(o => o.id === t.right).t}`}</small><small style="color:var(--mute)">${t.lesson}</small></span></div>`; }).join('')}</div>` : ''}
+  </div>`;
+}
+/* ---------- spaced repetition: mistakes come back after 1, 3, 7 and 14 days ---------- */
+const RINT = [1, 3, 7, 14], DAYMS = 864e5;
+let REV = store.get('becomepm-review', {});
+const revSave = () => { store.set('becomepm-review', REV); saveProgress(); };
+function revAdd(key, item) { REV[key] = { ...item, step: 0, due: Date.now() + DAYMS }; revSave(); }
+function revGrade(key, ok) { const r = REV[key]; if (!r) return; if (ok) { r.step++; if (r.step >= RINT.length) delete REV[key]; else r.due = Date.now() + RINT[r.step] * DAYMS; } else { r.step = 0; r.due = Date.now() + DAYMS; } revSave(); }
+const revOk = r => r.w ? WORDS().some(g => g.t === r.w) : !!(PRACTICE[r.pt] && PRACTICE[r.pt][r.pi]) && ptypes().some(x => x[0] === r.pt);
+const revAll = () => Object.entries(REV).filter(([, r]) => revOk(r));
+const revDue = () => revAll().filter(([, r]) => r.due <= Date.now()).sort((a, b) => a[1].due - b[1].due);
+function revOpen() { const k = S.rev.list[S.rev.k], r = REV[k]; if (!r || r.w) return; S.pt = r.pt; S.pi = r.pi; S.popen = true; S.pord = []; S.pdone = false; S.pchoice = null; S.lab = null; }
+function revBanner() {
+  const all = revAll(); if (!all.length) return '';
+  const due = revDue().length, next = all.map(([, r]) => r.due).sort((a, b) => a - b)[0], days = Math.max(1, Math.ceil((next - Date.now()) / DAYMS));
+  return `<div class="card revbar"><span class="revemo" aria-hidden="true">🔁</span><div class="revtx"><b class="serif">Повторение ошибок</b><span>${due ? `<span>Сегодня на повторение:</span> ${due}` : `<span>Всё повторено. Следующее повторение через</span> ${days} <span>${plural(days, 'день', 'дня', 'дней')}</span>`} · <span>всего в очереди:</span> ${all.length}</span></div>${due ? '<button class="btn" data-rstart>Повторить</button>' : ''}</div>`;
+}
+function revView() {
+  const R = S.rev, n = R.list.length;
+  if (R.k >= n) return `<div class="pagein"><div class="card revend"><span class="revemo" aria-hidden="true">🎉</span><h1 class="serif pageh" style="margin:0">Повторение завершено</h1><p style="margin:0;color:var(--soft)"><span>Вспомнила верно:</span> ${R.ok} <span>из</span> ${n}. <span>Ошибки вернутся завтра, а верные ответы — позже: через 3, 7 и 14 дней.</span></p><button class="btn" data-rexit>К тренажёрам</button></div></div>`;
+  const r = REV[R.list[R.k]], g = WORDS().find(x => x.t === r.w) || { t: r.w, d: '', ex: '' };
+  return `<div class="pagein">
+    <div style="margin-bottom:14px"><button class="navlink" data-rexit style="padding:0;min-height:0;color:var(--mute)">← <span>Выйти из повторения</span></button></div>
+    <span class="label" style="color:var(--amber)">🔁 <span>Повторение</span> · ${R.k + 1} <span>из</span> ${n} · <span>Слово</span></span>
+    <div class="card revword"><span class="label">Помнишь, что это значит?</span><span class="serif revterm">${g.t}</span>
+      ${S.rshow ? `<p style="margin:0;line-height:1.7">${g.d}</p>${g.ex ? `<p style="margin:0;color:var(--soft);font-style:italic;line-height:1.6">${g.ex}</p>` : ''}<div class="lbtns"><button class="btn" data-rword="1">Помню</button><button class="line-btn" data-rword="0">Не помню</button></div>` : '<div class="lbtns"><button class="btn" data-rshow>Показать значение</button></div>'}
+    </div>
+  </div>`;
+}
+/* ---------- AI tutor: explains the lesson or task in simple words ---------- */
+const tutorKey = () => S.pt + ':' + (S.pi == null ? 'L' : S.pi);
+function tutorBox() {
+  const key = tutorKey(), T = S.tutor && S.tutor.key === key ? S.tutor : null;
+  if (!T || !T.open) return `<div class="tutorbar"><button class="line-btn" data-topen="${key}">💬 <span>Спросить наставника</span></button><span class="tutorhint">ИИ-наставник объяснит тему простыми словами и ответит на твой вопрос.</span></div>`;
+  const md = x => esc(x).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>');
+  const sug = ['Объясни проще', 'Приведи пример из жизни', 'Зачем это на работе?'];
+  return `<div class="card tutor"><div class="tutorhd">${av('mentor', 36, 'happy')}<div><b class="serif">Наставник Вера</b><span><span>ИИ</span> · <span>объясняет, но не решает за тебя</span></span></div><button class="navlink" data-tclose aria-label="Закрыть">✕</button></div>
+    <div class="tutormsgs">${T.msgs.length ? T.msgs.map(m => `<div class="tmsg ${m.role === 'user' ? 'me' : ''}" data-notr>${md(m.content)}</div>`).join('') : '<p class="tutorhint" style="margin:0">Спроси, что непонятно, или выбери вопрос ниже.</p>'}${T.busy ? '<div class="tmsg typing"><i></i><i></i><i></i></div>' : ''}</div>
+    ${T.err ? `<div class="lerr">⚠️ <span>${T.err}</span></div>` : ''}
+    <div class="chips tsugs">${sug.map(x => `<button data-tsug="${x}" ${T.busy ? 'disabled' : ''}>${x}</button>`).join('')}</div>
+    <div class="tutorin"><textarea id="tutorq" rows="2" placeholder="Твой вопрос…" ${T.busy ? 'disabled' : ''}>${esc(T.draft || '')}</textarea><button class="btn" data-tsend ${T.busy ? 'disabled' : ''}>Спросить</button></div>
+  </div>`;
+}
+function tutorCtx() {
+  const strip = x => String(x || '').replace(/<[^>]+>/g, ''), tr = x => { const v = strip(x); return LANG === 'en' ? (trText(v, true) || v) : v; };
+  const l = lessonOf(S.pt), t = S.pi != null && PRACTICE[S.pt] ? PRACTICE[S.pt][S.pi] : null, tp = PTYPES.find(x => x[0] === S.pt);
+  let s = '';
+  if (l) s += 'Урок: ' + tr(l.title) + '\n' + l.theory.map(tr).join('\n') + (l.story ? '\nПример из жизни: ' + tr(l.story) : '') + (l.example ? '\nПример запроса:\n' + l.example : '');
+  else if (tp) s += 'Тренажёр: ' + tr(tp[1]) + '. ' + tr(PDESC[S.pt] || tp[2]);
+  if (t) {
+    s += '\n\nЗадача: ' + tr(t.title) + '. ' + tr(t.ctx) + ' ' + tr(t.ask);
+    if (t.opts) s += '\nВарианты ответа: ' + t.opts.map(o => tr(o.t)).join(' | ');
+    if (S.pdone) s += '\nУченик уже решил задачу и видел разбор. Правильный ответ: ' + tr(t.opts ? (t.opts.find(o => o.id === t.right) || {}).t : t.solution || t.answer) + '. Объяснение: ' + tr(t.explain || (t.why && t.why[t.right]) || '') + ' Вывод: ' + tr(t.lesson);
+    else s += '\nУченик ещё не решил задачу: не называй готовый ответ, помоги рассуждать.';
+  }
+  return s.slice(0, 3500);
+}
+async function tutorSend(q) {
+  q = String(q || '').trim(); const T = S.tutor;
+  if (!q || !T || T.busy) return;
+  if (LANG === 'en') { const m = { 'Объясни проще': 'Explain it more simply', 'Приведи пример из жизни': 'Give a real-life example', 'Зачем это на работе?': 'Why does this matter at work?' }; q = m[q] || q; }
+  T.msgs.push({ role: 'user', content: q }); T.busy = true; T.err = ''; T.draft = ''; render();
+  const ctrl = new AbortController(), to = setTimeout(() => ctrl.abort(), 30000);
+  try {
+    if (!AI_URL || window.BPM_NO_AI) throw new Error('no ai');
+    const r = await fetch(AI_URL, { method: 'POST', signal: ctrl.signal, headers: { 'Content-Type': 'application/json', apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY }, body: JSON.stringify({ mode: 'tutor', lang: LANG, role: TRACK, lesson: tutorCtx(), messages: T.msgs.slice(-10) }) });
+    if (!r.ok) throw new Error('http ' + r.status);
+    const reply = String((await r.json()).reply || '').trim();
+    if (!reply) throw new Error('empty');
+    T.msgs.push({ role: 'assistant', content: reply });
+    track('tutor', null, { pt: S.pt });
+  } catch (e) {
+    console.warn('tutor AI failed', e); T.msgs.pop(); T.draft = q;
+    T.err = 'Наставник сейчас недоступен. Попробуй ещё раз чуть позже.';
+  } finally { clearTimeout(to); T.busy = false; render(); const box = app.querySelector('.tutormsgs'); if (box) box.scrollTop = box.scrollHeight; }
+}
 function practiceFinish(score) {
   const key = S.pt + S.pi, first = PRAC[key] == null;
   if (first) XP += Math.round(score * 15) + 5;
   PRAC[key] = Math.max(PRAC[key] ?? 0, score); store.set('becomepm-practice', PRAC);
-  S.pdone = true; persist(); saveProgress();
+  S.pdone = true;
+  if (S.rev) { const k = S.rev.list[S.rev.k]; if (!S.rev.graded[k]) { S.rev.graded[k] = 1; revGrade(k, score >= 1); if (score >= 1) S.rev.ok++; } }
+  else if (score < 1 && !(PRACTICE[S.pt] && PRACTICE[S.pt][S.pi] && PRACTICE[S.pt][S.pi].kind === 'report')) revAdd('t:' + S.pt + ':' + S.pi, { pt: S.pt, pi: S.pi });
+  persist(); saveProgress();
   track('practice', null, { type: S.pt, task: S.pi, score: Math.round(score * 100) / 100 });
 }
 
@@ -1709,7 +1954,7 @@ const IC = {
   path:'<path d="M5 19c4 0 3-6 7-6s3-6 7-6"/><circle cx="5" cy="19" r="1.6"/><circle cx="19" cy="7" r="1.6"/>'
 };
 const MENU_BASE = [['home', 'Главная'], ['hub', 'Кейсы'], ['practice', 'Практика'], ['mock', 'Собеседование'], ['glossary', 'Словарь'], ['library', 'Библиотека']];
-const SHELL_VIEWS = ['home', 'daily', 'hub', 'practice', 'mock', 'admin', 'library', 'learn', 'path'];
+const SHELL_VIEWS = ['cert', 'home', 'daily', 'hub', 'practice', 'mock', 'admin', 'library', 'learn', 'path'];
 function shell(inner) {
   const MENU = (TRACK !== 'product' ? MENU_BASE.filter(([k]) => k !== 'library') : MENU_BASE).concat(IS_ADMIN ? [['admin', 'Аналитика']] : []);
   const cc = courseOf(TRACK), st = dailyStreak();
@@ -1765,8 +2010,8 @@ function glossaryHints(root) {
 }
 
 /* ---------- render & events ---------- */
-const VIEWS = { courses, home, daily, intro, hub, practice, mock, admin, brief, work, decide, result, library, learn, path };
-const TITLES = { home:'Become PM — симулятор продакт-менеджера', daily:'Задача дня — Become PM', intro:'Как играть — Become PM', hub:'Кейсы — Become PM', practice:'Практика — Become PM', courses:'Курсы — Become PM', mock:'Собеседование — Become PM', admin:'Аналитика — Become PM', brief:'Брифинг — Become PM', work:'Работа над кейсом — Become PM', decide:'Защита решения — Become PM', result:'Итог кейса — Become PM', library:'Библиотека продакта — Become PM', learn:'Учить слова — Become PM', path:'Мой путь — Become PM' };
+const VIEWS = { cert: certPublic, courses, home, daily, intro, hub, practice, mock, admin, brief, work, decide, result, library, learn, path };
+const TITLES = { cert:'Сертификат — Become PM', home:'Become PM — симулятор продакт-менеджера', daily:'Задача дня — Become PM', intro:'Как играть — Become PM', hub:'Кейсы — Become PM', practice:'Практика — Become PM', courses:'Курсы — Become PM', mock:'Собеседование — Become PM', admin:'Аналитика — Become PM', brief:'Брифинг — Become PM', work:'Работа над кейсом — Become PM', decide:'Защита решения — Become PM', result:'Итог кейса — Become PM', library:'Библиотека продакта — Become PM', learn:'Учить слова — Become PM', path:'Мой путь — Become PM' };
 function render() {
   const focusQ = document.activeElement && document.activeElement.id === 'libq';
   const fresh_ = S.view !== render.last; render.last = S.view;
@@ -1786,7 +2031,7 @@ function render() {
   document.documentElement.lang = LANG;
   document.title = LANG === 'en' ? trText(TITLES[S.view]) : TITLES[S.view];
 }
-app.addEventListener('input', e => { if (['psql', 'pform', 'pnum'].includes(e.target.id)) { labState().q = e.target.value; return; } if (/^rp_/.test(e.target.id)) { const R = repState(); R[e.target.id.slice(3)] = e.target.value; store.set('becomepm-dtreport', R); return; } if (e.target.id === 'ivq') { S.ivDraft = e.target.value; if (S.ivErr) { S.ivErr = ''; } return; } if (e.target.id === 'fb-text') { S.fbText = e.target.value; if (S.fbErr) { S.fbErr = ''; const x = app.querySelector('.fberr'); if (x) x.remove(); } return; } if (e.target.id === 'fb-mail') { S.fbMail = e.target.value; return; } if (e.target.id === 'freeq') { S.freeDraft = e.target.value; return; } if (e.target.id === 'libq') { S.q = e.target.value; render(); } });
+app.addEventListener('input', e => { if (['psql', 'pform', 'pnum'].includes(e.target.id)) { labState().q = e.target.value; return; } if (/^rp_/.test(e.target.id)) { const R = repState(); R[e.target.id.slice(3)] = e.target.value; store.set('becomepm-dtreport', R); return; } if (e.target.id === 'ivq') { S.ivDraft = e.target.value; if (S.ivErr) { S.ivErr = ''; } return; } if (e.target.id === 'fb-text') { S.fbText = e.target.value; if (S.fbErr) { S.fbErr = ''; const x = app.querySelector('.fberr'); if (x) x.remove(); } return; } if (e.target.id === 'fb-mail') { S.fbMail = e.target.value; return; } if (e.target.id === 'freeq') { S.freeDraft = e.target.value; return; } if (/^df_/.test(e.target.id)) { const D = store.get('becomepm-docs', {}); (D[S.pt] = D[S.pt] || {})[e.target.id.slice(3)] = e.target.value; store.set('becomepm-docs', D); return; } if (/^bd_/.test(e.target.id)) { const D = store.get('becomepm-docs', {}); (D[S.pt] = D[S.pt] || {})['b_' + e.target.id.slice(3)] = Math.max(0, Math.round(+e.target.value || 0)); store.set('becomepm-docs', D); const t = PRACTICE[S.pt][S.pi], el = document.getElementById('bsum'); if (el && t) { el.innerHTML = budgetSum(t, D[S.pt]); translateDom(el); } return; } if (e.target.id === 'certname') { const E = store.get('becomepm-exam', {}); if (E[TRACK]) { E[TRACK].name = e.target.value.slice(0, 60); store.set('becomepm-exam', E); saveProgress(); const n = app.querySelector('.certname'); if (n) n.textContent = E[TRACK].name || '—'; const bt = app.querySelector('[data-cdown]'); if (bt) bt.disabled = !E[TRACK].name; const ch = app.querySelector('.certhint'); if (ch && E[TRACK].name) ch.remove(); } return; } if (e.target.id === 'tutorq') { if (S.tutor) S.tutor.draft = e.target.value; return; } if (e.target.id === 'libq') { S.q = e.target.value; render(); } });
 app.addEventListener('click', e => {
   if (S.themeOpen && !e.target.closest('.themewrap')) { S.themeOpen = false; render(); }
   if (e.target.matches('[data-auth-bg]')) { S.auth = null; return render(); }
@@ -1833,7 +2078,29 @@ app.addEventListener('click', e => {
   if ('pboard' in d) { S.popen = false; S.pi = null; S.qz = null; scrollTo(0, 0); return render(); }
   if (d.ptask != null) { S.pi = +d.ptask; S.pord = []; S.pdone = false; S.pchoice = null; scrollTo(0, 0); return render(); }
   if (b.hasAttribute('data-pback')) { S.pi = null; S.pdone = false; scrollTo(0, 0); return render(); }
-  if (b.hasAttribute('data-pnext')) { S.pi += 1; S.pord = []; S.pdone = false; S.pchoice = null; scrollTo(0, 0); return render(); }
+  if (b.hasAttribute('data-dhint')) { S.dhint = S.pt + S.pi; return render(); }
+  if (b.hasAttribute('data-dsave')) { docSave(); return render(); }
+  if (b.hasAttribute('data-drep')) { practiceFinish(1); return render(); }
+  if (b.hasAttribute('data-dmd')) { docDownload(); return; }
+  if (b.hasAttribute('data-xstart')) { examStart(); scrollTo(0, 0); return render(); }
+  if (d.xopt != null && S.exam && S.exam.k < S.exam.list.length) { examAnswer(d.xopt); return render(); }
+  if (b.hasAttribute('data-xnum') && S.exam) { const el = document.getElementById('xnum'), v = el ? el.value.trim() : ''; if (!v) return; examAnswer(v); return render(); }
+  if (b.hasAttribute('data-xreview') && S.exam && S.exam.list) { const X = S.exam, keys = X.list.filter((q, i) => !examRight(q, X.ans[i])).map(q => 't:' + q.pt + ':' + q.pi); S.exam = null; S.rev = { list: keys, k: 0, ok: 0, graded: {} }; S.rshow = false; revOpen(); scrollTo(0, 0); return render(); }
+  if (b.hasAttribute('data-xquit')) { S.exam = null; return render(); }
+  if (b.hasAttribute('data-xcert')) { S.exam = { cert: true }; scrollTo(0, 0); return render(); }
+  if (b.hasAttribute('data-cdown')) { certDownload(certMine()); return; }
+  if (b.hasAttribute('data-ccopy')) { const u = certUrl(certMine()); (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(() => { S.ccopied = true; render(); }, () => { prompt('Ссылка на сертификат', u); }); return; }
+  if (b.hasAttribute('data-rstart')) { S.rev = { list: revDue().slice(0, 15).map(([k]) => k), k: 0, ok: 0, graded: {} }; S.rshow = false; revOpen(); scrollTo(0, 0); return S.view === 'practice' ? render() : go('practice'); }
+  if (b.hasAttribute('data-rnext') && S.rev) { S.rev.k++; S.rshow = false; revOpen(); scrollTo(0, 0); return render(); }
+  if (b.hasAttribute('data-rshow')) { S.rshow = true; return render(); }
+  if (d.rword != null && S.rev) { const k = S.rev.list[S.rev.k]; if (!S.rev.graded[k]) { S.rev.graded[k] = 1; revGrade(k, d.rword === '1'); if (d.rword === '1') S.rev.ok++; } S.rev.k++; S.rshow = false; revOpen(); return render(); }
+  if (b.hasAttribute('data-rexit')) { S.rev = null; S.pi = null; S.popen = false; scrollTo(0, 0); return render(); }
+  if (d.topen) { S.tutor = { key: d.topen, open: true, msgs: [], busy: false, err: '' }; return render(); }
+  if (b.hasAttribute('data-tclose')) { if (S.tutor) S.tutor.open = false; return render(); }
+  if (d.tsug) { tutorSend(d.tsug); return; }
+  if (b.hasAttribute('data-tsend')) { const el = document.getElementById('tutorq'); tutorSend(el ? el.value : ''); return; }
+  if (b.hasAttribute('data-pnext')) { S.derr = null; S.pi += 1; S.pord = []; S.pdone = false; S.pchoice = null; scrollTo(0, 0); return render(); }
+  if (b.hasAttribute('data-pback') && S.rev) { S.rev = null; }
   if (b.hasAttribute('data-pretry')) { S.pord = []; S.pdone = false; S.pchoice = null; S.lab = null; return render(); }
   if (b.hasAttribute('data-preset')) { S.pord = []; return render(); }
   if (d.pitem) { const o = S.pord || (S.pord = []); const i = o.indexOf(d.pitem); if (i >= 0) o.splice(i, 1); else o.push(d.pitem); return render(); }
@@ -1858,7 +2125,7 @@ app.addEventListener('click', e => {
   if (b.hasAttribute('data-qstart')) { quizStart(); return render(); }
   if (b.hasAttribute('data-qnew')) { S.qz = null; return render(); }
   if (d.dopt != null) return dailyAnswer(+d.dopt);
-  if (d.qopt != null && S.qz && S.qz.picked == null) { const z = S.qz, q = z.list[z.i]; z.picked = +d.qopt; if (q.opts[z.picked] === q.w) { z.right++; XP += 2; persist(); } else z.wrong.push(q.w); return render(); }
+  if (d.qopt != null && S.qz && S.qz.picked == null) { const z = S.qz, q = z.list[z.i]; z.picked = +d.qopt; if (q.opts[z.picked] === q.w) { z.right++; XP += 2; persist(); } else { z.wrong.push(q.w); revAdd('w:' + q.w, { w: q.w }); } return render(); }
   if (b.hasAttribute('data-qnext') && S.qz) { const z = S.qz; z.i++; z.picked = null; if (z.i >= z.list.length) { track('word_quiz', null, { src: S.qsrc, right: z.right, total: z.list.length }); const wt = store.get('becomepm-wordtest', null) || { best: 0, total: z.list.length, runs: 0 }; if (z.right / z.list.length >= wt.best / wt.total) { wt.best = z.right; wt.total = z.list.length; } wt.last = z.right / z.list.length; wt.runs++; store.set('becomepm-wordtest', wt); saveProgress(); } return render(); }
   if (b.hasAttribute('data-qback') && S.qz) { KNOWN = KNOWN.filter(t => !S.qz.wrong.includes(t)); store.set('becomepm-words', KNOWN); persist(); saveProgress(); S.qz = null; S.tab = 'glossary'; S.gmode = 'train'; S.tgroup = 'later'; S.flip = false; S.fc = 0; S.q = ''; return go('library'); }
   if (b.hasAttribute('data-golater')) { S.tab = 'glossary'; S.gmode = 'train'; S.tgroup = 'later'; S.fc = 0; S.flip = false; return S.view === 'library' ? render() : go('library'); }
@@ -1900,11 +2167,15 @@ document.addEventListener('keydown', e => {
   if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('.dcard[data-wflip]')) { e.preventDefault(); S.flip = !S.flip; render(); const c = document.querySelector('.dcard.d1'); if (c) c.focus(); return; }
   if (S.story != null && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { const max = storyPages(STORIES[S.story]).length - 1; S.spage = Math.max(0, Math.min(max, (S.spage || 0) + (e.key === 'ArrowRight' ? 1 : -1))); return render(); }
   if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'freeq') { e.preventDefault(); askFree(); return; }
+  if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'xnum') { e.preventDefault(); const v = document.activeElement.value.trim(); if (v && S.exam) { examAnswer(v); render(); } return; }
+  if (e.key === 'Enter' && !e.shiftKey && document.activeElement && document.activeElement.id === 'tutorq') { e.preventDefault(); tutorSend(document.activeElement.value); return; }
   if (e.key === 'Enter' && S.auth && document.activeElement && document.activeElement.closest('.modal') && document.activeElement.tagName === 'INPUT') { e.preventDefault(); authSubmit(); return; }
   if (e.key === 'Escape' && (S.auth || S.help || S.fb || S.themeOpen || S.coursePick || S.story != null)) { S.coursePick = false; S.auth = null; S.help = false; S.fb = null; S.fbFocused = false; S.themeOpen = false; S.story = null; render(); }
 });
 track('page_view', null, { view: S.view, lang: LANG, first: true });
 /* first visit: start from the course catalog; people who already played keep the product course */
 if (!COURSE_CHOSEN) { if (Object.keys(PROG).length || XP > 0) { COURSE_CHOSEN = true; store.set('becomepm-track', TRACK); } else S.view = 'courses'; }
+{ const m = location.hash.match(/^#cert=([\w-]+)$/); const c = m ? certDecode(m[1]) : null; if (c) { S.certPub = c; S.view = 'cert'; } }
 render();
+window.__bpm = { get S() { return S; }, certLink: () => certUrl(certMine()) };
 }

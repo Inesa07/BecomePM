@@ -123,6 +123,13 @@ Every course has **step-by-step lessons** in Practice. Each lesson has a short e
 - **Marketing (8 lessons):** target audience, positioning, the marketing funnel, acquisition channels, CAC, LTV and ROMI, landing page and offer, retention and CRM, attribution.
 - **Data analytics (16 lessons):** 10 SQL lessons, 3 Excel lessons (formulas, IF/COUNTIF/SUMIF, VLOOKUP) and 3 statistics lessons (mean and median, percentage points, samples and significance).
 
+Tools that help you learn and show your skills:
+
+- **Portfolio project in every course.** Product: a PRD for a feature (problem, goal and metrics, hypothesis, solution, A/B test plan, risks). Project: a project plan (goal, scope, milestones, risks, RACI, communication). Marketing: a campaign plan with a budget calculator (CAC, customers, ROMI). Data: a SQL analysis with charts. After each step you see how an experienced specialist would write it, and at the end you download a Markdown document for GitHub and your CV.
+- **Final exam and certificate.** 15 questions across the whole course, no hints, pass mark 80%. Passing gives a personal certificate: download it as PNG, add it to LinkedIn, or share a link that opens it.
+- **Reviewing mistakes (spaced repetition).** Wrong answers in practice, lessons, the exam and the word test come back after 1 day; correct answers in review come back after 3, 7 and 14 days.
+- **AI tutor.** On lesson pages and tasks you can ask the tutor Vera to explain the topic, give an example or say why it matters at work. Before a task is solved, she helps you think instead of giving the answer.
+
 After every case there is now a **“Traps explained”** section: why each false hypothesis looked convincing, what disproves it, and what is wrong with each weaker solution.
 
 The data analytics course has a small lab that runs right in the browser, with no installation:
