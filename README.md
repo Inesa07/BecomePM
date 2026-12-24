@@ -116,6 +116,15 @@ Short tasks from a PM's work, each takes a couple of minutes:
 
 The project course has its own tasks: prioritising a project backlog and project decisions (a sponsor wants more scope, a key person is sick, a dependency is late).
 
+Every course has **step-by-step lessons** in Practice. Each lesson has a short explanation, a real-life example and three tasks:
+
+- **Product (8 lessons):** the product manager’s role, the user’s problem and interviews, metrics, hypotheses and MVP, A/B tests, prioritization, unit economics, retention and cohorts.
+- **Project (8 lessons):** what a project is, charter and scope, breakdown and milestones, time estimates, the critical path, risks, stakeholders and communication, Agile, Scrum and Kanban.
+- **Marketing (8 lessons):** target audience, positioning, the marketing funnel, acquisition channels, CAC, LTV and ROMI, landing page and offer, retention and CRM, attribution.
+- **Data analytics (16 lessons):** 10 SQL lessons, 3 Excel lessons (formulas, IF/COUNTIF/SUMIF, VLOOKUP) and 3 statistics lessons (mean and median, percentage points, samples and significance).
+
+After every case there is now a **“Traps explained”** section: why each false hypothesis looked convincing, what disproves it, and what is wrong with each weaker solution.
+
 The data analytics course has a small lab that runs right in the browser, with no installation:
 
 - **SQL sandbox:** write real queries (WHERE, GROUP BY, HAVING, JOIN, LEFT JOIN) against a small shop database. The query runs, you see the result table, and the check compares it with the expert’s answer. Errors are explained in plain words.
