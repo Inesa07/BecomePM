@@ -844,7 +844,7 @@ a.line-btn{text-decoration:none;color:inherit;display:inline-flex;align-items:ce
 </style>
 <script>
 /* If the browser shows an old saved copy of the site, load the newest version automatically. */
-(function () { var V = '57';
+(function () { var V = '58';
   fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
     t = (t || '').trim(); var key = 'bpm-upd-' + t;
     try { if (t && t !== V && !sessionStorage.getItem(key)) { sessionStorage.setItem(key, '1'); location.replace(location.pathname + '?v=' + t); } } catch (e) {}
@@ -854,16 +854,16 @@ a.line-btn{text-decoration:none;color:inherit;display:inline-flex;align-items:ce
 <body>
 <div id="app"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="cases.js?v=57"></script>
-<script src="library.js?v=57"></script>
-<script src="daily.js?v=57"></script>
-<script src="stories.js?v=57"></script>
-<script src="stories_long.js?v=57"></script>
-<script src="practice.js?v=57"></script>
-<script src="checks.js?v=57"></script>
-<script src="interview.js?v=57"></script>
-<script src="en.js?v=57"></script>
-<script src="labs.js?v=57"></script>
-<script src="app.js?v=57"></script>
+<script src="cases.js?v=58"></script>
+<script src="library.js?v=58"></script>
+<script src="daily.js?v=58"></script>
+<script src="stories.js?v=58"></script>
+<script src="stories_long.js?v=58"></script>
+<script src="practice.js?v=58"></script>
+<script src="checks.js?v=58"></script>
+<script src="interview.js?v=58"></script>
+<script src="en.js?v=58"></script>
+<script src="labs.js?v=58"></script>
+<script src="app.js?v=58"></script>
 </body>
 </html>
